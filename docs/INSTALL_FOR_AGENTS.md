@@ -20,6 +20,7 @@ Follow the section matching the host harness you are currently running inside (o
 - **OpenAI Codex (`codex`)** — you use `$acw:*` skills, `AGENTS.md`, and `codex plugin` → **Section 2c**
 - **DeepSeek Harness (`dsh`)** — you run inside DeepSeek Harness (Desktop or Web), have `plugin_manager` or `dsh plugin`, and invoke `/acw-*` skills → **Section 2d**
 - **Grok Build (`grok`)** — you run inside xAI Grok Build CLI and manage plugins via `grok plugin` → **Section 2e**
+- **Cursor (`cursor-agent` / `agent`)** — you use `/acw-*` skills, load plugins from **Customize → Plugins** or `~/.cursor/plugins/local/`, and the checkout ships an Agent Plugins 1.0.0 `plugin.json` → **Section 2f**
 
 ## 2a. Antigravity (`agy`) — Install / Upgrade
 
@@ -147,17 +148,49 @@ grok plugin update acw
 
 Restart Grok Build afterwards so the bundled `skills/` and `acw` MCP server load cleanly into the active session.
 
+## 2f. Cursor — Install / Upgrade (Agent Plugins 1.0.0)
+
+AxisCrossWeave ships two Agent Plugins 1.0.0 surfaces for Cursor:
+
+- **Local plugin (recommended)** — `acw install --host cursor` writes a self-contained bundle to `~/.cursor/plugins/local/acw/` (`plugin.json` + `mcp.json` + `skills/` at the plugin root).
+- **Repository manifest** — the checkout root has a spec-conformant `plugin.json` + `mcp.json`, so the repository can also be imported as an Agent Plugin from GitHub.
+
+**Install** (set `ACW_CURSOR_PLUGINS_DIR` to override the destination):
+
+```bash
+git clone https://github.com/maplebluewei/cospan.git ~/.acw/repo
+node ~/.acw/repo/bin/acw.mjs install --host cursor
+```
+
+`install --host cursor` detects installed peer CLIs (`agy`, `codex`, `claude`, `dsh`, `grok`, `cursor`) and writes one `/acw-<target>` skill per installed target plus `/acw-flow` (and the internal, non-invocable `acw-jobs`). Pass `--force` to mount skills for targets not installed yet. It also copies the zero-dependency `bin/` + `src/` into the bundle, so the `acw` MCP server (`acw_send`, `acw_wait`, `acw_flow`, ...) is self-contained.
+
+Open **Customize → Plugins** in Cursor (or run **Developer: Reload Window**) and confirm the `acw` plugin, its `/acw-*` skills, and the `acw` MCP server appear. Skills are invoked as `/acw-codex`, `/acw-flow`, etc.
+
+> [!NOTE]
+> `/acw-cursor` from a Cursor host is **self-delegation**: acw starts a separate headless `agent` CLI process with its own session, never your current chat. Use it only when you explicitly want a detached second Cursor session.
+>
+> When the repository is imported directly as a plugin instead of using `install --host cursor`, Agent Plugins discovers skills by directory name, so they appear as `/agy`, `/codex`, ..., `/flow` (the same `skills/` tree Codex uses). Prefer the local bundle for the consistent `/acw-*` experience.
+
+**Upgrade** an existing `~/.acw/repo` install:
+
+```bash
+git -C ~/.acw/repo pull --ff-only
+node ~/.acw/repo/bin/acw.mjs install --host cursor
+```
+
+Restart Cursor (or reload the window) afterwards. The Cursor Agent CLI itself (`agent`) remains a delegation target — install it with `curl https://cursor.com/install -fsS | bash` + `agent login` if it is missing.
+
 ## 3. Verification & Optional Smoke Test
 
 1. **Zero-token CLI & contract verification (run this automatically):**
-   Locate the installed `acw` root (`~/.acw/repo` for `agy`; `installPath` from `~/.claude/plugins/installed_plugins.json` for `claude`; `codex plugin list` path for `codex`) and run:
+   Locate the installed `acw` root (`~/.acw/repo` for `agy` / `cursor`; `~/.cursor/plugins/local/acw` for the generated Cursor bundle; `installPath` from `~/.claude/plugins/installed_plugins.json` for `claude`; `codex plugin list` path for `codex`) and run:
 
    ```bash
    node "<acw-root>/bin/acw.mjs" doctor --check
    ```
 
    This probes installed peer binaries and verifies `--help` CLI flag contracts without spending any model tokens.
-   - If a peer CLI shows `NOT FOUND` even though it is installed in a non-standard path, tell the user they can set `AGY_BIN` / `CODEX_BIN` / `CLAUDE_BIN` / `DSH_BIN` / `GROK_BIN` or pin binaries via `acw install`.
+   - If a peer CLI shows `NOT FOUND` even though it is installed in a non-standard path, tell the user they can set `AGY_BIN` / `CODEX_BIN` / `CLAUDE_BIN` / `DSH_BIN` / `GROK_BIN` / `CURSOR_BIN` or pin binaries via `acw install`.
 
 2. **Optional live smoke test (ask the user before spending model quota):**
    After restarting the host harness (or invoking `acw` directly), ask the user if they want to run a quick zero-tool check on a target of their choice:
@@ -177,5 +210,5 @@ Summarize cleanly in the user's language:
 
 1. Whether install/upgrade succeeded (and from GitHub or a local checkout).
 2. The `doctor --check` inventory (which of `agy`, `codex`, `claude`, `dsh`, `grok`, `cursor` are `READY` vs `NOT FOUND`).
-3. Whether the user needs to **restart/reload** their host client before using `/acw-*` / `/acw:*` / `$acw:*`.
+3. Whether the user needs to **restart/reload** their host client before using `/acw-*` / `/acw:*` / `$acw:*` (Claude Code, Codex, Grok Build, and Cursor all cache plugins).
 4. Offer the optional live smoke test if not already run.

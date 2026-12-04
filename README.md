@@ -208,15 +208,14 @@ grok plugin marketplace add maplebluewei/cospan
 grok plugin install acw@acw --trust
 ```
 
-**Cursor Agent CLI (`cursor-agent` / `agent`)** — target only (delegation destination, not a plugin host):
+**Cursor (Agent Plugins 1.0.0)**
 
 ```bash
-curl https://cursor.com/install -fsS | bash
-agent login            # or export CURSOR_API_KEY=...
-agent --version
+git clone https://github.com/maplebluewei/cospan.git ~/.acw/repo
+node ~/.acw/repo/bin/acw.mjs install --host cursor
 ```
 
-Any installed AxisCrossWeave host (Claude Code, Codex, Antigravity, DeepSeek Harness, Grok Build, or the stdio MCP server) can then dispatch to it with `send --to cursor`. Restart Claude Code, Codex, or Grok Build afterwards so the plugin loads.
+This writes a self-contained Agent Plugin to `~/.cursor/plugins/local/acw/` — a strict 1.0.0 `plugin.json`, a root `mcp.json`, and `skills/` exposing `/acw-*` skills plus the `acw` MCP server. Open **Customize → Plugins** or reload the window to load it. The repository root also ships the same spec-conformant `plugin.json` + `mcp.json`, so it can be imported as a plugin from GitHub by any Agent Plugins–compatible client. The Cursor Agent CLI (`agent`, installed via `curl https://cursor.com/install -fsS | bash` + `agent login`) remains available as a delegation target with `send --to cursor`.
 
 </details>
 
@@ -228,8 +227,9 @@ Any installed AxisCrossWeave host (Claude Code, Codex, Antigravity, DeepSeek Har
 - **OpenAI Codex (`codex`)**: `codex plugin marketplace upgrade && codex plugin add acw@acw`
 - **DeepSeek Harness (`dsh`)**: `dsh plugin --profile desktop add 'github:maplebluewei/cospan#<tag-or-commit>'`
 - **Grok Build (`grok`)**: `grok plugin update acw`
+- **Cursor**: `git -C ~/.acw/repo pull --ff-only && node ~/.acw/repo/bin/acw.mjs install --host cursor` (then reload the window)
 
-Claude Code and Codex cache plugins by version and require a restart after upgrading. Run `node <acw-repo>/bin/acw.mjs doctor --check` (zero tokens) at any time to verify installed CLI binaries and flag contracts; see [docs/INSTALL_FOR_AGENTS.md](docs/INSTALL_FOR_AGENTS.md) for cache-refresh and Windows notes.
+Claude Code, Codex, and Cursor cache plugins by version and require a restart after upgrading. Run `node <acw-repo>/bin/acw.mjs doctor --check` (zero tokens) at any time to verify installed CLI binaries and flag contracts; see [docs/INSTALL_FOR_AGENTS.md](docs/INSTALL_FOR_AGENTS.md) for cache-refresh and Windows notes.
 
 </details>
 
@@ -242,7 +242,7 @@ Claude Code and Codex cache plugins by version and require a restart after upgra
 | **Claude Code** (`claude`)      | Anthropic · Claude          | `/acw:*`   | `sonnet`, `opus`, `haiku`, `fable`                             |
 | **DeepSeek Harness** (`dsh`)    | DeepSeek & custom providers | `/acw-*`   | `v4.1-flash` / `flash`, `v4-pro` / `pro`, `<provider>/<model>` |
 | **Grok Build** (`grok`)         | xAI · Grok                  | `/acw:*`   | `build`, `fast`                                                |
-| **Cursor Agent CLI** (`cursor`) | Cursor · multi-provider     | `/acw:*`   | `auto` (inherit) / full model IDs                              |
+| **Cursor Agent CLI** (`cursor`) | Cursor · multi-provider     | `/acw-*`   | `auto` (inherit) / full model IDs                              |
 
 Cursor has no built-in model aliases and no `--effort` flag: `auto` keeps the account default (no `--model` emitted), full IDs come from `agent models`, and custom aliases can be added under `mappings.cursor` in `~/.acw/config.json`. Read-only delegation uses `--mode ask` (plain `-p` can still write files).
 
@@ -271,7 +271,7 @@ _For a deeper trade-off breakdown, see [Appendix: Comparison with Related Approa
 
 ### Can I call OpenAI Codex from Claude Code (and vice versa)?
 
-Yes. AxisCrossWeave supports bidirectional, peer-to-peer delegation across **Antigravity (`agy`)**, **OpenAI Codex (`codex`)**, **Claude Code (`claude`)**, **DeepSeek Harness (`dsh`)**, **Grok Build (`grok`)**, and **Cursor Agent CLI (`cursor`)** via native host slash commands (`/acw:codex` in Claude Code, `$acw:claude` or `$acw:agy` in Codex, `/acw-*` in Antigravity and DSH) and its stdio MCP server.
+Yes. AxisCrossWeave supports bidirectional, peer-to-peer delegation across **Antigravity (`agy`)**, **OpenAI Codex (`codex`)**, **Claude Code (`claude`)**, **DeepSeek Harness (`dsh`)**, **Grok Build (`grok`)**, and **Cursor Agent CLI (`cursor`)** via native host slash commands (`/acw:codex` in Claude Code, `$acw:claude` or `$acw:agy` in Codex, `/acw-*` in Antigravity, DSH, and Cursor) and its stdio MCP server.
 
 ### How do I orchestrate Claude Code, Codex, and Antigravity together in one workflow?
 
@@ -284,6 +284,10 @@ No. AxisCrossWeave runs locally as a pure ESM Node.js CLI, native plugin, and MC
 ### How does AxisCrossWeave avoid bloating my main context window?
 
 Detached background workers write raw event streams out-of-tree under `~/.acw/trajectories/`. Your host agent stays unblocked, pulls bounded `<= 8 KiB` `observe` snapshots only when needed, and receives concise final deliverables—or compact L0 git change manifests during `refine()` loops.
+
+### Why is there no `.cursor-plugin/` directory?
+
+Cursor supports the vendor-neutral [Agent Plugins 1.0.0](https://agent-plugins.org/) standard, which discovers `plugin.json`, `skills/`, and `mcp.json` at the **plugin root** — no client-specific hidden directory needed. `acw install --host cursor` generates exactly that layout under `~/.cursor/plugins/local/acw/`, and the checkout root carries the same manifest so the repo can be imported from GitHub. `.claude-plugin/` / `.codex-plugin/` / etc. remain for clients with their own private formats; `/acw-*` skills and the `acw` MCP server behave identically in Cursor.
 
 ## Roadmap
 

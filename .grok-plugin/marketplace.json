@@ -1,6 +1,6 @@
 {
   "name": "acw",
-  "description": "Unified orchestration across coding agents — connect Antigravity, OpenAI Codex, Claude Code, DeepSeek Harness, and Grok Build via async delegation and programmable cross-harness workflows (acw-flow).",
+  "description": "Unified orchestration across coding agents — connect Antigravity, OpenAI Codex, Claude Code, DeepSeek Harness, Grok Build, and Cursor Agent CLI via async delegation and programmable cross-harness workflows (acw-flow).",
   "owner": {
     "name": "Keli Wen",
     "url": "https://github.com/keli-wen"
@@ -13,7 +13,7 @@
         "url": "https://github.com/maplebluewei/cospan.git"
       },
       "category": "development",
-      "description": "Cross-harness async delegation and programmable workflows (acw-flow) connecting Antigravity (agy), OpenAI Codex (codex), Claude Code (claude), DeepSeek Harness (dsh), and Grok Build (grok).",
+      "description": "Cross-harness async delegation and programmable workflows (acw-flow) connecting Antigravity (agy), OpenAI Codex (codex), Claude Code (claude), DeepSeek Harness (dsh), Grok Build (grok), and Cursor Agent CLI (cursor).",
       "homepage": "https://github.com/maplebluewei/cospan",
       "keywords": [
         "acw",

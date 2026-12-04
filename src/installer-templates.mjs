@@ -342,7 +342,7 @@ export function renderAgySidecarManifest({ sidecarServerPath = SIDECAR_SERVER_PA
     display_name: 'AxisCrossWeave',
     description:
       'Live workspace delegation board for AxisCrossWeave tasks across Antigravity, Codex, ' +
-      'Claude Code, DeepSeek Harness, and Grok Build.',
+      'Claude Code, DeepSeek Harness, Grok Build, and Cursor Agent CLI.',
     has_web_ui: true,
     agent_permissions: {
       allows_user_interactions: false,
@@ -467,6 +467,72 @@ export function renderCodexHostJobsSkill() {
     `- \`acw_status\` — list recorded jobs for \`cwd\`.\n` +
     `- \`acw_flow\` — launch, list, or inspect traces of programmable cross-harness ` +
     `workflows.\n`
+  );
+}
+
+/**
+ * Cursor host skills follow the Agent Plugins `/skill-name` convention instead of
+ * Codex's `$acw:<name>` namespace. The MCP-first body is shared with the Codex
+ * renderer; only the invocation prefix, frontmatter name and self-delegation
+ * note differ.
+ */
+export function renderCursorHostTargetSkill({ targetId, acwBin }) {
+  const doc = TARGET_DOCS[targetId];
+  const cmd = cliCommandPrefix(acwBin);
+  const invocation = `/acw-${targetId}`;
+  const selfNote =
+    targetId === 'cursor'
+      ? ' When invoked from a Cursor host this is self-delegation: acw starts a separate ' +
+        '`agent` CLI process with its own headless session, never your current chat.'
+      : '';
+  const desc =
+    `Point-to-point headless delegation to ${doc.title} via AxisCrossWeave ` +
+    `(${invocation}). ` +
+    `${doc.strengths} Model shortcuts include ${formatTargetModelShortcuts(targetId)}.${selfNote}`;
+  const extraSection = renderCodexTargetExtraSection(targetId);
+  return (
+    `---\nname: acw-${targetId}\ndescription: ${desc}\n---\n\n` +
+    `# ${invocation} — Delegate to ${doc.title}\n\n` +
+    `\`${invocation}\` is a **persona-free** point-to-point delegation primitive, invoked ` +
+    `as \`${invocation}\` in Cursor's \`/skill-name\` convention. State the concrete task ` +
+    `directly in \`prompt\`, and select \`readonly: true\` (research/review/verification) vs ` +
+    `\`readonly: false\` (default writable workspace edits). Runs \`unrestricted\` by default ` +
+    `unless \`restricted: true\` or \`config.json\` opts into OS sandboxing.\n\n` +
+    renderCodexMcpDetails(targetId, doc) +
+    `4. **Result Handling & Evidence Boundaries:**\n` +
+    `   - Preserve ${targetId}'s \`file:line\` citations, observed facts vs inferences, ` +
+    `and severity ordering verbatim.\n` +
+    `   - Never mask a failed or incomplete delegation with a silent host-side ` +
+    `substitute—surface the delegation failure first.\n` +
+    `   - When \`readonly: true\` was used for a review, present the findings before ` +
+    `auto-applying controversial edits if the user only asked for a review.\n\n` +
+    `## 2. CLI Fallback (only if \`acw\` MCP server is unavailable)\n\n` +
+    `Run unsandboxed in your workspace directory:\n` +
+    `\`\`\`bash\n${cmd} send --to ${targetId} [--readonly] --prompt "<task>"\n` +
+    `${cmd} wait <job-id...> --timeout 10m\n\`\`\`\n` +
+    extraSection
+  );
+}
+
+export function renderCursorHostJobsSkill() {
+  return (
+    `---\nname: acw-jobs\ndescription: Internal lifecycle reference for AxisCrossWeave ` +
+    `detached jobs inside Cursor.\nuser-invocable: false\n---\n\n` +
+    `# acw-jobs (Cursor Host Protocol)\n\n` +
+    `Use the \`acw\` MCP tools with \`cwd\` set to your active workspace root ` +
+    `(state & trajectories live under \`~/.acw/trajectories/\`):\n` +
+    `- \`acw_wait\` — block cleanly on a single \`id\` or batch WaitAll \`ids: [...]\` ` +
+    `(batch when all parallel outputs are needed together; separate calls when runtimes are ` +
+    `uneven and you want to act on whichever finishes first).\n` +
+    `- \`acw_observe\` — bounded <= 8 KiB JSON progress snapshot without reading the full ` +
+    `result body.\n` +
+    `- \`acw_continue\` — continue a prior \`job_id\`'s native conversation thread ` +
+    `(or \`last: true\`).\n` +
+    `- \`acw_result\` — read the stored output of a finished \`job_id\`.\n` +
+    `- \`acw_cancel\` — cancel a running \`job_id\`.\n` +
+    `- \`acw_status\` — list recorded jobs for \`cwd\`.\n` +
+    `- \`acw_flow\` — launch, list, or inspect traces of programmable cross-harness ` +
+    `workflows (invoke \`/acw-flow\` for the full authoring guide).\n`
   );
 }
 

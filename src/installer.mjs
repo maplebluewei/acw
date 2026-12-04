@@ -10,7 +10,11 @@ import {
   savePinnedTargets,
 } from './targets.mjs';
 import { renderCodexDrawReference } from './codex-draw-reference.mjs';
-import { renderAgyFlowSkill, renderCodexFlowSkill } from './flow/skill-template.mjs';
+import {
+  renderAgyFlowSkill,
+  renderCodexFlowSkill,
+  renderCursorFlowSkill,
+} from './flow/skill-template.mjs';
 import {
   ACW_BIN_PATH,
   MOUNTABLE_TARGET_IDS,
@@ -20,6 +24,8 @@ import {
   renderAgySidecarManifest,
   renderCodexHostJobsSkill,
   renderCodexHostTargetSkill,
+  renderCursorHostJobsSkill,
+  renderCursorHostTargetSkill,
   renderGrokSearchReference,
 } from './installer-templates.mjs';
 import { syncDshClient } from './ui/sync-dsh-client.mjs';
@@ -102,8 +108,8 @@ export function installForAgyHost({
     version: PACKAGE_VERSION,
     description:
       'Unified orchestration across coding agents — connect Antigravity (agy), OpenAI Codex, ' +
-      'Claude Code, DeepSeek Harness (dsh), and Grok Build (grok) via async delegation and ' +
-      'programmable cross-harness workflows (acw-flow).',
+      'Claude Code, DeepSeek Harness (dsh), Grok Build (grok), and Cursor Agent CLI (cursor) ' +
+      'via async delegation and programmable cross-harness workflows (acw-flow).',
     ...(hasIconSvg ? { logo: 'assets/icon.svg' } : {}),
     author: 'Keli Wen',
     repository: 'https://github.com/maplebluewei/cospan',
@@ -359,6 +365,149 @@ export function installForCodexHost({
   };
 }
 
+const AGENT_PLUGIN_MANIFEST_SCHEMA = 'https://agent-plugins.org/schemas/1.0.0/plugin.schema.json';
+const AGENT_PLUGIN_MCP_SCHEMA = 'https://agent-plugins.org/schemas/1.0.0/mcp.schema.json';
+const CURSOR_PLUGIN_KEYWORDS = (
+  'acw acw-flow workflows orchestration multi-agent coding-agent subagents code-review ' +
+  'mcp agent-skills agent-plugins agy antigravity codex claude-code deepseek-harness ' +
+  'dsh grok cursor multi-harness delegation'
+).split(' ');
+
+function writeCursorAgentPluginBundle({
+  bundleRoot,
+  discovered,
+  force,
+  acwBin,
+  mcpCommand,
+  mcpArgs,
+}) {
+  const skillsRoot = path.join(bundleRoot, 'skills');
+  fs.rmSync(skillsRoot, { recursive: true, force: true });
+  fs.mkdirSync(skillsRoot, { recursive: true });
+
+  const mountedTargets = [];
+  for (const targetId of MOUNTABLE_TARGET_IDS) {
+    if (force || discovered[targetId]?.installed) {
+      mountedTargets.push(targetId);
+      const skillDir = path.join(skillsRoot, `acw-${targetId}`);
+      writeCleanDirFile(
+        path.join(skillDir, 'SKILL.md'),
+        renderCursorHostTargetSkill({ targetId, acwBin })
+      );
+      writeTargetReferences(skillDir, targetId, 'mcp', acwBin);
+    }
+  }
+  writeCleanDirFile(
+    path.join(skillsRoot, 'acw-flow', 'SKILL.md'),
+    renderCursorFlowSkill({ acwBin })
+  );
+  writeCleanDirFile(path.join(skillsRoot, 'acw-jobs', 'SKILL.md'), renderCursorHostJobsSkill());
+
+  copyPluginAssets(bundleRoot);
+
+  // Agent Plugins 1.0.0 has a strict manifest whitelist; skills/ and mcp.json
+  // are discovered from their fixed locations instead of manifest fields.
+  const manifest = {
+    $schema: AGENT_PLUGIN_MANIFEST_SCHEMA,
+    name: 'acw',
+    version: PACKAGE_VERSION,
+    description:
+      'Persona-free cross-harness delegation & programmable workflows for Cursor ' +
+      '(/acw-agy, /acw-codex, /acw-claude, /acw-dsh, /acw-grok, /acw-cursor, ' +
+      '/acw-flow + acw MCP).',
+    author: { name: 'Keli Wen', url: 'https://github.com/keli-wen' },
+    homepage: 'https://github.com/maplebluewei/cospan',
+    repository: 'https://github.com/maplebluewei/cospan',
+    license: 'MIT',
+    keywords: CURSOR_PLUGIN_KEYWORDS,
+  };
+  writeCleanDirFile(path.join(bundleRoot, 'plugin.json'), JSON.stringify(manifest, null, 2) + '\n');
+
+  const mcpJson = {
+    $schema: AGENT_PLUGIN_MCP_SCHEMA,
+    mcpServers: {
+      acw: {
+        type: 'stdio',
+        command: mcpCommand,
+        cwd: './',
+        ...(mcpArgs.length ? { args: mcpArgs } : {}),
+      },
+    },
+  };
+  writeCleanDirFile(path.join(bundleRoot, 'mcp.json'), JSON.stringify(mcpJson, null, 2) + '\n');
+  return mountedTargets;
+}
+
+/**
+ * Generate a self-contained Agent Plugins 1.0.0 bundle for Cursor at
+ * `~/.cursor/plugins/local/acw/` (Cursor's official local-plugin root).
+ */
+export function installForCursorHost({
+  discovered,
+  force = false,
+  packageRoot = PACKAGE_ROOT,
+  pluginsRoot = process.env.ACW_CURSOR_PLUGINS_DIR ||
+    path.join(os.homedir(), '.cursor', 'plugins', 'local'),
+}) {
+  const bundleRoot = path.join(pluginsRoot, 'acw');
+  fs.rmSync(bundleRoot, { recursive: true, force: true });
+  fs.mkdirSync(bundleRoot, { recursive: true });
+
+  // Bundle the zero-dependency CLI so the plugin keeps working when the
+  // original checkout is moved or upgraded.
+  for (const dir of ['bin', 'src']) {
+    const src = path.join(packageRoot, dir);
+    if (fs.existsSync(src)) fs.cpSync(src, path.join(bundleRoot, dir), { recursive: true });
+  }
+  for (const file of ['package.json', 'LICENSE']) {
+    const src = path.join(packageRoot, file);
+    if (fs.existsSync(src)) fs.copyFileSync(src, path.join(bundleRoot, file));
+  }
+
+  const useLauncher = process.platform !== 'win32';
+  const mountedTargets = writeCursorAgentPluginBundle({
+    bundleRoot,
+    discovered,
+    force,
+    acwBin: '<skill-dir>/../../bin/acw.mjs',
+    mcpCommand: useLauncher ? './mcp/run-mcp.sh' : 'node',
+    mcpArgs: useLauncher ? [] : ['mcp/acw-mcp.mjs'],
+  });
+  copyMarketplaceMcpFiles({
+    packageRoot,
+    marketPluginRoot: bundleRoot,
+    acwBin: path.join(bundleRoot, 'bin', 'acw.mjs'),
+    useLauncher,
+  });
+  if (useLauncher) {
+    const launcherPath = path.join(bundleRoot, 'mcp', 'run-mcp.sh');
+    writeCleanDirFile(
+      launcherPath,
+      '#!/bin/sh\n' +
+        'ROOT="$(cd "$(dirname "$0")/.." && pwd)"\n' +
+        'export ACW_BIN="$ROOT/bin/acw.mjs"\n' +
+        `exec "${process.execPath}" "$ROOT/mcp/acw-mcp.mjs"\n`
+    );
+    fs.chmodSync(launcherPath, 0o755);
+  }
+
+  writeCleanDirFile(
+    path.join(bundleRoot, 'README.md'),
+    `# AxisCrossWeave (Cursor Agent Plugin)\n\n` +
+      `Generated by \`acw install --host cursor\`. Agent Plugins 1.0.0 bundle:\n` +
+      `- \`plugin.json\`, \`mcp.json\`, and \`skills/\` live at the plugin root.\n` +
+      `- Skills: ${[...mountedTargets.map((t) => `/acw-${t}`), '/acw-flow'].join(', ')}\n` +
+      `- MCP server: \`acw\` (\`acw_send\`, \`acw_wait\`, \`acw_flow\`, ...).\n` +
+      `- Bundled \`bin/\` + \`src/\` make the CLI self-contained.\n`
+  );
+
+  return {
+    host: 'cursor',
+    pluginDir: bundleRoot,
+    skills: [...mountedTargets.map((t) => `/acw-${t}`), '/acw-flow', 'acw-jobs'],
+  };
+}
+
 export function runInstall({ host = 'all', force = false, registerWithCodexCli = true } = {}) {
   try {
     syncDshClient();
@@ -379,6 +528,9 @@ export function runInstall({ host = 'all', force = false, registerWithCodexCli =
   }
   if (host === 'all' || host === 'codex') {
     results.push(installForCodexHost({ discovered, force, registerWithCodexCli }));
+  }
+  if (host === 'all' || host === 'cursor') {
+    results.push(installForCursorHost({ discovered, force }));
   }
   return { configFile, targetsPath, discovered, results };
 }

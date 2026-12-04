@@ -1,0 +1,33 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "acw",
+  "version": "0.2.0",
+  "description": "Persona-free cross-harness delegation and programmable workflows as a portable Agent Plugin: /acw-* skills plus the acw stdio MCP server, connecting Antigravity, OpenAI Codex, Claude Code, DeepSeek Harness, Grok Build, and Cursor Agent CLI.",
+  "author": {
+    "name": "Keli Wen",
+    "url": "https://github.com/keli-wen"
+  },
+  "homepage": "https://github.com/maplebluewei/cospan",
+  "repository": "https://github.com/maplebluewei/cospan",
+  "license": "MIT",
+  "keywords": [
+    "acw",
+    "acw-flow",
+    "axis-cross-weave",
+    "agent-plugins",
+    "agent-skills",
+    "mcp",
+    "cross-harness",
+    "delegation",
+    "coding-agent",
+    "cursor",
+    "cursor-agent",
+    "codex",
+    "claude-code",
+    "antigravity",
+    "deepseek-harness",
+    "grok",
+    "multi-agent",
+    "orchestration"
+  ]
+}

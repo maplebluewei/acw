@@ -249,8 +249,8 @@ function formatCodexRegistrationStatus(reg) {
 
 export function cmdInstall(opts) {
   const host = (opts.host || 'all').toLowerCase();
-  if (!['all', 'agy', 'codex'].includes(host)) {
-    die(`invalid --host "${opts.host}" (expected all|agy|codex)`);
+  if (!['all', 'agy', 'codex', 'cursor'].includes(host)) {
+    die(`invalid --host "${opts.host}" (expected all|agy|codex|cursor)`);
   }
   const outcome = runInstall({
     host,
@@ -280,6 +280,10 @@ export function cmdInstall(opts) {
         `Generated Codex host bundle -> ${r.packageRoot} (marketplace: ${r.marketplaceRoot})\n` +
           `  skills: ${r.skills.join(', ')}\n` +
           `  codex plugin registration: ${regStatus}\n`
+      );
+    } else if (r.host === 'cursor') {
+      process.stdout.write(
+        `Installed Cursor Agent Plugin -> ${r.pluginDir}\n` + `  skills: ${r.skills.join(', ')}\n`
       );
     }
   }

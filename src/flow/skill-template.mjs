@@ -201,14 +201,18 @@ export function renderAgyFlowSkill({ acwBin = ACW_BIN_PATH, platform = process.p
   );
 }
 
-export function renderCodexFlowSkill({ acwBin = ACW_BIN_PATH } = {}) {
+export function renderCodexFlowSkill({
+  acwBin = ACW_BIN_PATH,
+  name = 'flow',
+  invocation = '$acw:flow',
+} = {}) {
   const cmd = cliCommandPrefix(acwBin);
   const desc =
     'Programmable cross-harness workflows via AxisCrossWeave (`acw_flow` MCP ' +
     'or `acw flow` CLI) using `agent`, `synthesize`, `orchestrate`, and `refine` primitives.';
   return (
-    `---\nname: flow\ndescription: ${desc}\n---\n\n` +
-    `# $acw:flow — Cross-Harness Programmable Workflows\n\n` +
+    `---\nname: ${name}\ndescription: ${desc}\n---\n\n` +
+    `# ${invocation} — Cross-Harness Programmable Workflows\n\n` +
     `${FLOW_STORAGE_NOTE} via \`acw_flow\` (preferred) or CLI:\n\n` +
     `- **MCP**: \`acw_flow({ cwd, flow: "<name-or-path>", prompt: "<prompt>" })\` -> ` +
     `\`acw_wait({ cwd, id: "<flow-id>", timeout: "30m" })\`\n` +
@@ -217,4 +221,9 @@ export function renderCodexFlowSkill({ acwBin = ACW_BIN_PATH } = {}) {
     `[--markdown|--json]\`)\n\n` +
     renderPrimitivesBody()
   );
+}
+
+/** Cursor Agent Plugin variant: `/acw-flow` instead of Codex's `$acw:flow`. */
+export function renderCursorFlowSkill(options = {}) {
+  return renderCodexFlowSkill({ ...options, name: 'acw-flow', invocation: '/acw-flow' });
 }

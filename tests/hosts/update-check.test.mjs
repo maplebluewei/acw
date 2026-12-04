@@ -41,6 +41,7 @@ function startJsonServer(handler) {
 test('all plugin manifests share the exact PACKAGE_VERSION', () => {
   const manifestPaths = [
     'package.json',
+    'plugin.json',
     '.antigravity-plugin/plugin.json',
     '.claude-plugin/plugin.json',
     '.codex-plugin/plugin.json',
@@ -51,6 +52,30 @@ test('all plugin manifests share the exact PACKAGE_VERSION', () => {
     const data = JSON.parse(fs.readFileSync(path.join(ROOT_DIR, rel), 'utf8'));
     assert.equal(data.version, PACKAGE_VERSION, `${rel} version must match package.json`);
   }
+});
+
+test('root Agent Plugins manifest follows the strict 1.0.0 whitelist', () => {
+  const allowed = new Set(
+    '$schema name version description author homepage repository license keywords extensions'.split(
+      ' '
+    )
+  );
+  const manifest = JSON.parse(fs.readFileSync(path.join(ROOT_DIR, 'plugin.json'), 'utf8'));
+  assert.equal(manifest.$schema, 'https://agent-plugins.org/schemas/1.0.0/plugin.schema.json');
+  assert.equal(manifest.name, 'acw');
+  assert.equal(manifest.version, PACKAGE_VERSION);
+  for (const key of Object.keys(manifest)) {
+    assert.ok(allowed.has(key), `unexpected root plugin.json key: ${key}`);
+  }
+  const mcp = JSON.parse(fs.readFileSync(path.join(ROOT_DIR, 'mcp.json'), 'utf8'));
+  assert.equal(mcp.$schema, 'https://agent-plugins.org/schemas/1.0.0/mcp.schema.json');
+  assert.equal(mcp.mcpServers.acw.command, 'node');
+  assert.deepEqual(mcp.mcpServers.acw.args, ['src/mcp/acw-mcp.mjs']);
+  assert.ok(fs.existsSync(path.join(ROOT_DIR, 'skills', 'cursor', 'SKILL.md')));
+  assert.match(
+    fs.readFileSync(path.join(ROOT_DIR, 'skills', 'cursor', 'SKILL.md'), 'utf8'),
+    /\$acw:cursor/
+  );
 });
 
 test('compareSemver orders stable and pre-release versions accurately', () => {

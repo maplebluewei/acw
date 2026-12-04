@@ -27,7 +27,7 @@
   "mcpServers": "./.mcp.json",
   "interface": {
     "displayName": "AxisCrossWeave",
-    "shortDescription": "Delegate tasks or run programmable cross-harness workflows across Antigravity, Codex, Claude Code, DeepSeek Harness, and Grok Build.",
+    "shortDescription": "Delegate tasks or run programmable cross-harness workflows across Antigravity, Codex, Claude Code, DeepSeek Harness, Grok Build, and Cursor Agent CLI.",
     "developerName": "Keli Wen",
     "category": "Developer Tools",
     "capabilities": [

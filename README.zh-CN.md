@@ -207,15 +207,14 @@ grok plugin marketplace add maplebluewei/cospan
 grok plugin install acw@acw --trust
 ```
 
-**Cursor Agent CLI (`cursor-agent` / `agent`)** — 仅作为被委派的目标端（不是插件宿主）：
+**Cursor（Agent Plugins 1.0.0）**
 
 ```bash
-curl https://cursor.com/install -fsS | bash
-agent login            # 或 export CURSOR_API_KEY=...
-agent --version
+git clone https://github.com/maplebluewei/cospan.git ~/.acw/repo
+node ~/.acw/repo/bin/acw.mjs install --host cursor
 ```
 
-之后任意已装 acw 的宿主（Claude Code、Codex、Antigravity、DeepSeek Harness、Grok Build 或 stdio MCP）都可以用 `send --to cursor` 把任务派给它。装完记得重启一次 Claude Code、Codex 或 Grok Build 让插件生效。
+该命令会在 `~/.cursor/plugins/local/acw/` 生成一个自包含的 Agent Plugin：严格符合 1.0.0 规范的根 `plugin.json`、根 `mcp.json` 和 `skills/`，提供 `/acw-*` 技能与 `acw` MCP Server。在 Cursor 里打开 **Customize → Plugins** 或重载窗口即可加载。仓库根同样带有标准清单，因此也可以直接从 GitHub 导入给任何兼容 Agent Plugins 的客户端。Cursor Agent CLI（`agent`，用 `curl https://cursor.com/install -fsS | bash` 安装并 `agent login` 登录）仍可作为被委派的目标端，用 `send --to cursor` 调用。
 
 </details>
 
@@ -227,8 +226,9 @@ agent --version
 - **OpenAI Codex (`codex`)**：`codex plugin marketplace upgrade && codex plugin add acw@acw`
 - **DeepSeek Harness (`dsh`)**：`dsh plugin --profile desktop add 'github:maplebluewei/cospan#<tag-or-commit>'`
 - **Grok Build (`grok`)**：`grok plugin update acw`
+- **Cursor**：`git -C ~/.acw/repo pull --ff-only && node ~/.acw/repo/bin/acw.mjs install --host cursor`（然后重载窗口）
 
-Claude Code 和 Codex 会按版本号缓存插件，更新完要重启客户端才能生效。随时可以跑 `node <acw路径>/bin/acw.mjs doctor --check`（不消耗任何模型额度）检查各家 CLI（`agy`、`codex`、`claude`、`dsh`、`grok`、`cursor-agent`）路径和参数是否正常；Windows 写法和缓存强制刷新细节见 [docs/INSTALL_FOR_AGENTS.md](docs/INSTALL_FOR_AGENTS.md)。
+Claude Code、Codex 和 Cursor 会按版本号缓存插件，更新完要重启客户端才能生效。随时可以跑 `node <acw路径>/bin/acw.mjs doctor --check`（不消耗任何模型额度）检查各家 CLI（`agy`、`codex`、`claude`、`dsh`、`grok`、`cursor-agent`）路径和参数是否正常；Windows 写法和缓存强制刷新细节见 [docs/INSTALL_FOR_AGENTS.md](docs/INSTALL_FOR_AGENTS.md)。
 
 </details>
 
@@ -241,7 +241,7 @@ Claude Code 和 Codex 会按版本号缓存插件，更新完要重启客户端�
 | **Claude Code** (`claude`)      | Anthropic · Claude       | `/acw:*` | `sonnet`, `opus`, `haiku`, `fable`                             |
 | **DeepSeek Harness** (`dsh`)    | DeepSeek 及自定义提供商  | `/acw-*` | `v4.1-flash` / `flash`, `v4-pro` / `pro`, `<provider>/<model>` |
 | **Grok Build** (`grok`)         | xAI · Grok               | `/acw:*` | `build`, `fast`                                                |
-| **Cursor Agent CLI** (`cursor`) | Cursor · 多模型          | `/acw:*` | `auto`（继承）/ 完整模型 ID                                    |
+| **Cursor Agent CLI** (`cursor`) | Cursor · 多模型          | `/acw-*` | `auto`（继承）/ 完整模型 ID                                    |
 
 Cursor CLI 没有内置模型别名，也没有 `--effort` 参数：`auto` 表示沿用账号默认模型（不传 `--model`），完整 ID 用 `agent models` 查看，自定义别名可写在 `~/.acw/config.json` 的 `mappings.cursor` 里。只读委派用 `--mode ask`（普通 `-p` 仍可能写文件）。
 
@@ -272,7 +272,7 @@ _更详细的架构取舍对比可参考深度介绍文中的 [Appendix：与常
 
 ### Claude Code 和 Codex 可以互相调用吗？
 
-可以。AxisCrossWeave 支持 **Antigravity (`agy`)**、**OpenAI Codex (`codex`)**、**Claude Code (`claude`)**、**DeepSeek Harness (`dsh`)**、**Grok Build (`grok`)** 与 **Cursor Agent CLI (`cursor`)** 多端双向互调（例如在 Claude Code 里用 `/acw:codex`，在 Codex 里用 `$acw:claude` 或 `$acw:agy`），同时也提供标准 stdio MCP 工具。
+可以。AxisCrossWeave 支持 **Antigravity (`agy`)**、**OpenAI Codex (`codex`)**、**Claude Code (`claude`)**、**DeepSeek Harness (`dsh`)**、**Grok Build (`grok`)** 与 **Cursor Agent CLI (`cursor`)** 多端双向互调（例如在 Claude Code 里用 `/acw:codex`，在 Codex 里用 `$acw:claude` 或 `$acw:agy`，在 Antigravity / DSH / Cursor 里用 `/acw-*`），同时也提供标准 stdio MCP 工具。
 
 ### 怎么把 Claude Code、Codex、Antigravity 串成一个工作流？
 
@@ -285,6 +285,10 @@ _更详细的架构取舍对比可参考深度介绍文中的 [Appendix：与常
 ### 后台同时跑多个 Agent 会不会撑爆主对话上下文？
 
 不会。后台子进程的完整事件流会写入仓库外的 `~/.acw/trajectories/`；主对话默认只拿简洁的最终结论，必要时通过 `observe` 拉取不超过 `8 KiB` 的活动快照，`refine()` 评审循环也只基于轻量 L0 Git 变更清单交换信息。
+
+### 为什么没有 `.cursor-plugin/` 目录？
+
+因为 Cursor 支持厂商中立的 [Agent Plugins 1.0.0](https://agent-plugins.org/) 标准：它直接在**插件根目录**发现 `plugin.json`、`skills/` 和 `mcp.json`，不需要各家专属的隐藏目录。`acw install --host cursor` 会按这个布局生成 `~/.cursor/plugins/local/acw/`，仓库根也带有同一份清单，方便从 GitHub 直接导入。`.claude-plugin/`、`.codex-plugin/` 等目录保留给各有私有格式的客户端；Cursor 里的 `/acw-*` 技能和 `acw` MCP 工具与其他宿主完全一致。
 
 ## 路线图
 

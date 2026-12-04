@@ -21,6 +21,8 @@
   "keywords": [
     "cursor-cli",
     "cursor-agent",
+    "cursor-plugin",
+    "agent-plugins",
     "axiscrossweave",
     "axis-cross-weave",
     "acw",
@@ -67,6 +69,8 @@
     ".grok-plugin/",
     ".agents/",
     ".mcp.json",
+    "plugin.json",
+    "mcp.json",
     "README.md",
     "README.zh-CN.md",
     "LICENSE"

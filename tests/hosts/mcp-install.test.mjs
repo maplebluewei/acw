@@ -12,7 +12,12 @@ import {
   repoRoot,
   workspaceStateDir,
 } from '../../src/cli.mjs';
-import { installForAgyHost, installForCodexHost } from '../../src/installer.mjs';
+import {
+  installForAgyHost,
+  installForCodexHost,
+  installForCursorHost,
+  PACKAGE_ROOT,
+} from '../../src/installer.mjs';
 import { TARGET_MODEL_SHORTCUTS } from '../../src/config.mjs';
 import { listWorkspaceBoard } from '../../src/sidebar-state.mjs';
 import { apply as applyDshPlugin } from '../../dsh/index.mjs';
@@ -351,10 +356,96 @@ test('host installer mounts all detected targets and adheres to host schemas', a
     } finally {
       await marketMcp.close();
     }
+
     assert.equal(durationToMs('5m'), 300000);
     assert.equal(JOB_EXIT_CODES.done, 0);
     for (const fn of [parseCliArgs, repoRoot, workspaceStateDir, main]) {
       assert.equal(typeof fn, 'function');
+    }
+  } finally {
+    fs.rmSync(tmp, { recursive: true, force: true, maxRetries: 5, retryDelay: 50 });
+  }
+});
+
+test('installForCursorHost writes a spec-conformant Agent Plugins bundle', async () => {
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'acw-cursor-plugin-'));
+  try {
+    const targets = ['agy', 'codex', 'claude', 'dsh', 'grok', 'cursor'];
+    const discovered = Object.fromEntries(
+      targets.map((id) => [
+        id,
+        {
+          id,
+          installed: true,
+          binary: FAKE_FILES[id],
+          version: '1.0-fake',
+          phase: 1,
+          driverReady: true,
+        },
+      ])
+    );
+    const res = installForCursorHost({
+      discovered,
+      packageRoot: PACKAGE_ROOT,
+      pluginsRoot: path.join(tmp, 'cursor-plugins'),
+    });
+    assert.deepEqual(res.skills, [...targets.map((t) => `/acw-${t}`), '/acw-flow', 'acw-jobs']);
+    const bundle = res.pluginDir;
+    const allowed = new Set(
+      (
+        '$schema name version description author homepage repository ' +
+        'license keywords extensions'
+      ).split(' ')
+    );
+    const manifest = JSON.parse(fs.readFileSync(path.join(bundle, 'plugin.json'), 'utf8'));
+    assert.equal(manifest.$schema, 'https://agent-plugins.org/schemas/1.0.0/plugin.schema.json');
+    assert.equal(manifest.name, 'acw');
+    assert.equal(
+      manifest.version,
+      JSON.parse(fs.readFileSync(path.join(PACKAGE_ROOT, 'package.json'), 'utf8')).version
+    );
+    for (const key of Object.keys(manifest)) {
+      assert.ok(allowed.has(key), `unexpected key in Cursor plugin.json: ${key}`);
+    }
+    const mcp = JSON.parse(fs.readFileSync(path.join(bundle, 'mcp.json'), 'utf8'));
+    assert.equal(mcp.$schema, 'https://agent-plugins.org/schemas/1.0.0/mcp.schema.json');
+    assert.match(mcp.mcpServers.acw.cwd, MCP_CWD_SCHEMA_RE);
+    assert.ok(fs.existsSync(path.join(bundle, 'bin', 'acw.mjs')));
+    assert.ok(fs.existsSync(path.join(bundle, 'src', 'cli.mjs')));
+    assert.ok(fs.existsSync(path.join(bundle, 'mcp', 'tools.mjs')));
+    assert.ok(fs.existsSync(path.join(bundle, 'skills', 'acw-flow', 'SKILL.md')));
+    if (process.platform === 'win32') {
+      assert.equal(mcp.mcpServers.acw.command, 'node');
+      assert.deepEqual(mcp.mcpServers.acw.args, ['mcp/acw-mcp.mjs']);
+    } else {
+      assert.equal(mcp.mcpServers.acw.command, './mcp/run-mcp.sh');
+      assert.match(
+        fs.readFileSync(path.join(bundle, 'mcp', 'run-mcp.sh'), 'utf8'),
+        /export ACW_BIN=/
+      );
+    }
+    for (const id of targets) {
+      const skill = fs.readFileSync(path.join(bundle, 'skills', `acw-${id}`, 'SKILL.md'), 'utf8');
+      assertVerbatimSkillContract(skill, id);
+      assert.match(skill, new RegExp(`name: acw-${id}`));
+      assert.match(skill, new RegExp(`/acw-${id}`));
+      assert.doesNotMatch(skill, /\$acw:/);
+    }
+    assert.match(
+      fs.readFileSync(path.join(bundle, 'skills', 'acw-cursor', 'SKILL.md'), 'utf8'),
+      /self-delegation/i
+    );
+    const flow = fs.readFileSync(path.join(bundle, 'skills', 'acw-flow', 'SKILL.md'), 'utf8');
+    assert.match(flow, /name: acw-flow/);
+    assert.match(flow, /# \/acw-flow/);
+    assert.doesNotMatch(flow, /\$acw:flow/);
+    const session = openMcpSession(path.join(bundle, 'mcp', 'acw-mcp.mjs'));
+    try {
+      const list = await session.rpc('tools/list', {});
+      assert.ok(list.result.tools.some((t) => t.name === 'acw_send'));
+      assert.ok(list.result.tools.some((t) => t.name === 'acw_flow'));
+    } finally {
+      await session.close();
     }
   } finally {
     fs.rmSync(tmp, { recursive: true, force: true, maxRetries: 5, retryDelay: 50 });

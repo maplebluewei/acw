@@ -262,7 +262,7 @@ export function printHelp() {
     '  acw config [--init [--global | --workspace | --trajectory] [--force]]',
     '    [--config <path>] [--json]',
     '  acw doctor [--check] [--ping] [--offline] [--json]',
-    '  acw install [--host all|agy|codex] [--force] [--no-codex-cli] [--json]',
+    '  acw install [--host all|agy|codex|cursor] [--force] [--no-codex-cli] [--json]',
     '',
     'Exit codes for `wait` / `--wait` / `status <id>`:',
     '  0 = done | 2 = running | 3 = error/crashed | 4 = canceled | 5 = attention (resumable)',
