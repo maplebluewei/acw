@@ -1,4 +1,4 @@
-<p align="center"><img src="assets/logo/acw.svg" width="330" alt="AXISCROSSWEAVE"></p>
+<p align="center"><img src="assets/logo/acw.svg" width="330" alt="ACW (AxisCrossWeave)"></p>
 
 <h1 align="center">AxisCrossWeave：跨 Coding Agent 统一编排 CLI、插件与 MCP</h1>
 
