@@ -617,7 +617,7 @@ test('Grok Build plugin manifests expose valid catalog source and acw stdio MCP'
   assert.notEqual(typeof entry?.source, 'string');
   assert.deepEqual(entry?.source, {
     source: 'url',
-    url: 'https://github.com/maplebluewei/cospan.git',
+    url: 'https://github.com/maplebluewei/acw.git',
   });
   assert.ok(fs.existsSync(path.join(pkgRoot, 'skills', 'grok', 'SKILL.md')));
   assert.ok(fs.existsSync(path.join(pkgRoot, 'skills', 'grok', 'references', 'live-search.md')));

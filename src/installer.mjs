@@ -112,7 +112,7 @@ export function installForAgyHost({
       'via async delegation and programmable cross-harness workflows (acw-flow).',
     ...(hasIconSvg ? { logo: 'assets/icon.svg' } : {}),
     author: 'Keli Wen',
-    repository: 'https://github.com/maplebluewei/cospan',
+    repository: 'https://github.com/maplebluewei/acw',
     suggestedPrompts: [
       'Use acw-codex in --readonly mode to review our current git diff',
       'Use acw-agy with --model hydrogen --effort xhigh to review this design',
@@ -416,8 +416,8 @@ function writeCursorAgentPluginBundle({
       '(/acw-agy, /acw-codex, /acw-claude, /acw-dsh, /acw-grok, /acw-cursor, ' +
       '/acw-flow + acw MCP).',
     author: { name: 'Keli Wen', url: 'https://github.com/keli-wen' },
-    homepage: 'https://github.com/maplebluewei/cospan',
-    repository: 'https://github.com/maplebluewei/cospan',
+    homepage: 'https://github.com/maplebluewei/acw',
+    repository: 'https://github.com/maplebluewei/acw',
     license: 'MIT',
     keywords: CURSOR_PLUGIN_KEYWORDS,
   };

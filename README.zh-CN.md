@@ -164,7 +164,7 @@ export default async ({ prompt: taskPrompt }) => {
 > <img src="assets/icons/acw-pixel.svg" width="16" height="16" alt=""> **推荐方式：直接让 AI 帮你安装**。把下面这段话发给你正在用的任意 Coding Agent，它会自动识别你的系统与客户端完成安装并做体检：
 >
 > ```text
-> 请读取 https://raw.githubusercontent.com/maplebluewei/cospan/master/docs/INSTALL_FOR_AGENTS.md 的原始内容
+> 请读取 https://raw.githubusercontent.com/maplebluewei/acw/master/docs/INSTALL_FOR_AGENTS.md 的原始内容
 > （用 curl 拉取原文，不要只看摘要），按里面的步骤为当前客户端安装并验证 AxisCrossWeave，最后用中文告诉我结果。
 > ```
 
@@ -174,43 +174,43 @@ export default async ({ prompt: taskPrompt }) => {
 **Antigravity (`agy`)**
 
 ```bash
-git clone https://github.com/maplebluewei/cospan.git ~/.acw/repo
+git clone https://github.com/maplebluewei/acw.git ~/.acw/repo
 node ~/.acw/repo/bin/acw.mjs install --host agy
 ```
 
 **Claude Code (`claude`)**
 
 ```bash
-claude plugin marketplace add maplebluewei/cospan
+claude plugin marketplace add maplebluewei/acw
 claude plugin install acw@acw
 ```
 
 **OpenAI Codex (`codex`)**
 
 ```bash
-codex plugin marketplace add https://github.com/maplebluewei/cospan
+codex plugin marketplace add https://github.com/maplebluewei/acw
 codex plugin add acw@acw
 ```
 
 **DeepSeek Harness (`dsh`)**
 
 ```bash
-dsh plugin --profile desktop add github:maplebluewei/cospan
+dsh plugin --profile desktop add github:maplebluewei/acw
 ```
 
-_（也可以直接在 DeepSeek Harness 桌面端侧边栏 **Plugins** 里填 `github:maplebluewei/cospan` 安装。）_
+_（也可以直接在 DeepSeek Harness 桌面端侧边栏 **Plugins** 里填 `github:maplebluewei/acw` 安装。）_
 
 **Grok Build (`grok`)**
 
 ```bash
-grok plugin marketplace add maplebluewei/cospan
+grok plugin marketplace add maplebluewei/acw
 grok plugin install acw@acw --trust
 ```
 
 **Cursor（Agent Plugins 1.0.0）**
 
 ```bash
-git clone https://github.com/maplebluewei/cospan.git ~/.acw/repo
+git clone https://github.com/maplebluewei/acw.git ~/.acw/repo
 node ~/.acw/repo/bin/acw.mjs install --host cursor
 ```
 
@@ -224,7 +224,7 @@ node ~/.acw/repo/bin/acw.mjs install --host cursor
 - **Antigravity (`agy`)**：`git -C ~/.acw/repo pull --ff-only && node ~/.acw/repo/bin/acw.mjs install --host agy`
 - **Claude Code (`claude`)**：`claude plugin marketplace update acw && claude plugin update acw@acw`
 - **OpenAI Codex (`codex`)**：`codex plugin marketplace upgrade && codex plugin add acw@acw`
-- **DeepSeek Harness (`dsh`)**：`dsh plugin --profile desktop add 'github:maplebluewei/cospan#<tag-or-commit>'`
+- **DeepSeek Harness (`dsh`)**：`dsh plugin --profile desktop add 'github:maplebluewei/acw#<tag-or-commit>'`
 - **Grok Build (`grok`)**：`grok plugin update acw`
 - **Cursor**：`git -C ~/.acw/repo pull --ff-only && node ~/.acw/repo/bin/acw.mjs install --host cursor`（然后重载窗口）
 

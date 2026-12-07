@@ -164,7 +164,7 @@ Requires **Node.js `>= 20.6`** plus whichever coding agent CLIs you want to conn
 > <img src="assets/icons/acw-pixel.svg" width="16" height="16" alt=""> **Recommended — For agents:** Paste this into any coding agent to let it detect your environment, install AxisCrossWeave, and verify CLI contracts automatically:
 >
 > ```text
-> Read the raw text of https://raw.githubusercontent.com/maplebluewei/cospan/master/docs/INSTALL_FOR_AGENTS.md
+> Read the raw text of https://raw.githubusercontent.com/maplebluewei/acw/master/docs/INSTALL_FOR_AGENTS.md
 > (curl it — do not work from a summary) and follow it to install and verify AxisCrossWeave for the harness you are running in.
 > Respond in the user's language.
 > ```
@@ -175,43 +175,43 @@ Requires **Node.js `>= 20.6`** plus whichever coding agent CLIs you want to conn
 **Antigravity (`agy`)**
 
 ```bash
-git clone https://github.com/maplebluewei/cospan.git ~/.acw/repo
+git clone https://github.com/maplebluewei/acw.git ~/.acw/repo
 node ~/.acw/repo/bin/acw.mjs install --host agy
 ```
 
 **Claude Code (`claude`)**
 
 ```bash
-claude plugin marketplace add maplebluewei/cospan
+claude plugin marketplace add maplebluewei/acw
 claude plugin install acw@acw
 ```
 
 **OpenAI Codex (`codex`)**
 
 ```bash
-codex plugin marketplace add https://github.com/maplebluewei/cospan
+codex plugin marketplace add https://github.com/maplebluewei/acw
 codex plugin add acw@acw
 ```
 
 **DeepSeek Harness (`dsh`)**
 
 ```bash
-dsh plugin --profile desktop add github:maplebluewei/cospan
+dsh plugin --profile desktop add github:maplebluewei/acw
 ```
 
-_(Or in the DeepSeek Harness desktop app: **Plugins** → install from `github:maplebluewei/cospan`.)_
+_(Or in the DeepSeek Harness desktop app: **Plugins** → install from `github:maplebluewei/acw`.)_
 
 **Grok Build (`grok`)**
 
 ```bash
-grok plugin marketplace add maplebluewei/cospan
+grok plugin marketplace add maplebluewei/acw
 grok plugin install acw@acw --trust
 ```
 
 **Cursor (Agent Plugins 1.0.0)**
 
 ```bash
-git clone https://github.com/maplebluewei/cospan.git ~/.acw/repo
+git clone https://github.com/maplebluewei/acw.git ~/.acw/repo
 node ~/.acw/repo/bin/acw.mjs install --host cursor
 ```
 
@@ -225,7 +225,7 @@ This writes a self-contained Agent Plugin to `~/.cursor/plugins/local/acw/` — 
 - **Antigravity (`agy`)**: `git -C ~/.acw/repo pull --ff-only && node ~/.acw/repo/bin/acw.mjs install --host agy`
 - **Claude Code (`claude`)**: `claude plugin marketplace update acw && claude plugin update acw@acw`
 - **OpenAI Codex (`codex`)**: `codex plugin marketplace upgrade && codex plugin add acw@acw`
-- **DeepSeek Harness (`dsh`)**: `dsh plugin --profile desktop add 'github:maplebluewei/cospan#<tag-or-commit>'`
+- **DeepSeek Harness (`dsh`)**: `dsh plugin --profile desktop add 'github:maplebluewei/acw#<tag-or-commit>'`
 - **Grok Build (`grok`)**: `grok plugin update acw`
 - **Cursor**: `git -C ~/.acw/repo pull --ff-only && node ~/.acw/repo/bin/acw.mjs install --host cursor` (then reload the window)
 

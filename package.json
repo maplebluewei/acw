@@ -14,10 +14,10 @@
   "icon": "./assets/icon.svg",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/maplebluewei/cospan.git"
+    "url": "git+https://github.com/maplebluewei/acw.git"
   },
-  "homepage": "https://github.com/maplebluewei/cospan",
-  "bugs": "https://github.com/maplebluewei/cospan/issues",
+  "homepage": "https://github.com/maplebluewei/acw",
+  "bugs": "https://github.com/maplebluewei/acw/issues",
   "keywords": [
     "cursor-cli",
     "cursor-agent",

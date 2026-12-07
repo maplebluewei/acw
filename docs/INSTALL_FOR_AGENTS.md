@@ -3,7 +3,7 @@
 You are a coding agent asked to install, upgrade, or verify **AxisCrossWeave**. Follow this guide top to bottom. When you finish (or get blocked), report the outcome to the user **in the user's own language** — the language they have been using with you, not necessarily English.
 
 > [!IMPORTANT]
-> If you reached this file through a URL, read its **raw** text — `curl -fsSL https://raw.githubusercontent.com/maplebluewei/cospan/master/docs/INSTALL_FOR_AGENTS.md` — or clone the repo. Fetching a rendered HTML page through a web-summarizing tool can paraphrase commands and break installation.
+> If you reached this file through a URL, read its **raw** text — `curl -fsSL https://raw.githubusercontent.com/maplebluewei/acw/master/docs/INSTALL_FOR_AGENTS.md` — or clone the repo. Fetching a rendered HTML page through a web-summarizing tool can paraphrase commands and break installation.
 
 ## 0. Prerequisites
 
@@ -29,14 +29,14 @@ Follow the section matching the host harness you are currently running inside (o
 - macOS / Linux (bash/zsh):
 
   ```bash
-  git clone https://github.com/maplebluewei/cospan.git ~/.acw/repo
+  git clone https://github.com/maplebluewei/acw.git ~/.acw/repo
   node ~/.acw/repo/bin/acw.mjs install --host agy
   ```
 
 - Windows (PowerShell):
 
   ```powershell
-  git clone https://github.com/maplebluewei/cospan.git "$HOME\.acw\repo"
+  git clone https://github.com/maplebluewei/acw.git "$HOME\.acw\repo"
   node "$HOME\.acw\repo\bin\acw.mjs" install --host agy
   ```
 
@@ -57,10 +57,10 @@ Tell the user to **reload/restart Antigravity** if skills or the `AxisCrossWeave
 
 Use the `claude` CLI (humans can type `/plugin ...` in the TUI; from shell tools, run `claude plugin ...`):
 
-**Install** (use a local path instead of `maplebluewei/cospan` if the user supplied a local checkout):
+**Install** (use a local path instead of `maplebluewei/acw` if the user supplied a local checkout):
 
 ```bash
-claude plugin marketplace add maplebluewei/cospan
+claude plugin marketplace add maplebluewei/acw
 claude plugin install acw@acw
 ```
 
@@ -85,7 +85,7 @@ Verify with `claude plugin list` that `acw@acw` is enabled. **A Claude Code rest
 **Install** (or pass a local checkout path if the user supplied one):
 
 ```bash
-codex plugin marketplace add https://github.com/maplebluewei/cospan
+codex plugin marketplace add https://github.com/maplebluewei/acw
 codex plugin add acw@acw
 ```
 
@@ -110,7 +110,7 @@ Requires `pnpm` on `PATH` when installing via CLI.
   ```json
   {
     "action": "install_bundle",
-    "target": "github:maplebluewei/cospan",
+    "target": "github:maplebluewei/acw",
     "enabled": true
   }
   ```
@@ -118,15 +118,15 @@ Requires `pnpm` on `PATH` when installing via CLI.
 - Or from the terminal (`--profile desktop` for the Desktop app, `--profile web` for Web):
 
   ```bash
-  dsh plugin --profile desktop add github:maplebluewei/cospan
+  dsh plugin --profile desktop add github:maplebluewei/acw
   ```
 
-  _(For a local checkout during development, pass `/absolute/path/to/acw` instead of `github:maplebluewei/cospan`.)_
+  _(For a local checkout during development, pass `/absolute/path/to/acw` instead of `github:maplebluewei/acw`.)_
 
 **Upgrade** to a newer tag or commit ref:
 
 ```bash
-dsh plugin --profile desktop add 'github:maplebluewei/cospan#<tag-or-commit>'
+dsh plugin --profile desktop add 'github:maplebluewei/acw#<tag-or-commit>'
 ```
 
 Once enabled, the Cordis bundle (`dsh/index.mjs` + `dsh/client.js`) registers `/acw-*` skills (including `/acw-flow`), native `acw_*` tools (including `acw_flow`), `/acw-ctl`, and the right-sidebar task panel.
@@ -136,7 +136,7 @@ Once enabled, the Cordis bundle (`dsh/index.mjs` + `dsh/client.js`) registers `/
 **Install** (from GitHub marketplace, or directly from a local checkout via `grok plugin install /path/to/acw --trust`):
 
 ```bash
-grok plugin marketplace add maplebluewei/cospan
+grok plugin marketplace add maplebluewei/acw
 grok plugin install acw@acw --trust
 ```
 
@@ -158,7 +158,7 @@ AxisCrossWeave ships two Agent Plugins 1.0.0 surfaces for Cursor:
 **Install** (set `ACW_CURSOR_PLUGINS_DIR` to override the destination):
 
 ```bash
-git clone https://github.com/maplebluewei/cospan.git ~/.acw/repo
+git clone https://github.com/maplebluewei/acw.git ~/.acw/repo
 node ~/.acw/repo/bin/acw.mjs install --host cursor
 ```
 

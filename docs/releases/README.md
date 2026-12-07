@@ -29,13 +29,13 @@ Whenever a release includes merged PRs (or git `Co-authored-by` credits) from co
 
 1. **Audit contributors deterministically** before drafting notes so nobody is missed:
    ```bash
-   gh api repos/maplebluewei/cospan/releases/generate-notes \
+   gh api repos/maplebluewei/acw/releases/generate-notes \
      -f tag_name=vX.Y.Z -f previous_tag_name=vPREV --jq '.body'
    git log vPREV..HEAD --format="%h %an <%ae> %s%n%b"
    ```
 2. **Attribute inline in `### What's New`**: append `by @<handle>` directly next to each external PR number (for example, `(#25 by @cdja390)`).
 3. **Add `## Contributors` between `## Validation` and `## Upgrade`**: list each external PR contributor once with their merged PR numbers, marking first-time contributors with `(first contribution)` so GitHub's Releases page auto-links profiles and renders contributor avatars.
-4. **Keep scope objective**: credit merged PR/commit contributors only (issue reporters are thanked in the fixing PR body rather than duplicated here), and omit `## Contributors` on maintainer-only releases. End every published GitHub Release with `**Full Changelog**: https://github.com/maplebluewei/cospan/compare/vPREV...vX.Y.Z`.
+4. **Keep scope objective**: credit merged PR/commit contributors only (issue reporters are thanked in the fixing PR body rather than duplicated here), and omit `## Contributors` on maintainer-only releases. End every published GitHub Release with `**Full Changelog**: https://github.com/maplebluewei/acw/compare/vPREV...vX.Y.Z`.
 
 ## Release Upgrade Section Convention
 
@@ -48,7 +48,7 @@ Every release doc (and its corresponding GitHub Release body) ends with an agent
 > **Recommended — For coding agents:** Paste this into any coding agent to upgrade AxisCrossWeave to `<tag>` and verify CLI contracts for your current harness automatically:
 >
 > ```text
-> Read the raw text of https://raw.githubusercontent.com/maplebluewei/cospan/master/docs/INSTALL_FOR_AGENTS.md
+> Read the raw text of https://raw.githubusercontent.com/maplebluewei/acw/master/docs/INSTALL_FOR_AGENTS.md
 > (curl it — do not work from a summary) and follow it to upgrade AxisCrossWeave to <tag> and verify it for the harness you are running in.
 > Respond in the user's language.
 > ```
@@ -59,7 +59,7 @@ Every release doc (and its corresponding GitHub Release body) ends with an agent
 - **Antigravity (`agy`)**: `git -C ~/.acw/repo pull --ff-only && node ~/.acw/repo/bin/acw.mjs install --host agy`
 - **Claude Code (`claude`)**: `claude plugin marketplace update acw && claude plugin update acw@acw`
 - **OpenAI Codex (`codex`)**: `codex plugin marketplace upgrade && codex plugin add acw@acw`
-- **DeepSeek Harness (`dsh`)**: `dsh plugin --profile desktop add 'github:maplebluewei/cospan#<tag>'`
+- **DeepSeek Harness (`dsh`)**: `dsh plugin --profile desktop add 'github:maplebluewei/acw#<tag>'`
 - **Grok Build (`grok`)**: `grok plugin update acw`
 
 Restart Claude Code, Codex, or Grok Build after upgrading, then run `node <acw-root>/bin/acw.mjs doctor --check` (zero tokens).

@@ -9,7 +9,7 @@ const SELF_DIR = path.dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = path.resolve(SELF_DIR, '..');
 const DEFAULT_ACW_BIN = path.join(REPO_ROOT, 'bin', 'acw.mjs');
 export const DEFAULT_UPDATE_URL =
-  'https://raw.githubusercontent.com/maplebluewei/cospan/master/package.json';
+  'https://raw.githubusercontent.com/maplebluewei/acw/master/package.json';
 export const DEFAULT_UPDATE_TTL_MS = 24 * 60 * 60 * 1000;
 export const DEFAULT_NOTIFY_COOLDOWN_MS = 12 * 60 * 60 * 1000;
 const DEFAULT_FETCH_TIMEOUT_MS = 1500;

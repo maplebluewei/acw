@@ -122,7 +122,7 @@ Follow this deterministic checklist when cutting a `vX.Y.Z` release (see [`docs/
    - Runtime version fallback literals in `src/mcp/acw-mcp.mjs` and `src/update-check.mjs`
 3. **Header illustration & release notes:**
    - Generate `releases/assets/acw-X.Y.Z-overview.png` (`3:2` Pixel Blueprint, layout matched to release scope) via `acw-codex` (`--effort low`), visually inspect the saved PNG for text and layout accuracy, and record the prompt metadata in `releases/assets/prompt.json`.
-   - Audit external PR/commit contributors since the previous tag with `gh api repos/maplebluewei/cospan/releases/generate-notes -f tag_name=vX.Y.Z -f previous_tag_name=vPREV --jq '.body'` (and cross-check `git log vPREV..HEAD` for `Co-authored-by` trailers).
+   - Audit external PR/commit contributors since the previous tag with `gh api repos/maplebluewei/acw/releases/generate-notes -f tag_name=vX.Y.Z -f previous_tag_name=vPREV --jq '.body'` (and cross-check `git log vPREV..HEAD` for `Co-authored-by` trailers).
    - Create `docs/releases/vX.Y.Z.md` (header image + `acw-codex` attribution, `## Highlights`, `### What's New` with inline `by @<handle>` credits on external PRs, `## Validation`, `## Contributors` whenever non-maintainer PRs landed, and agent-first `## Upgrade` pinned to `vX.Y.Z`) and prepend the release to `docs/releases/README.md`.
 4. **Verify & open the Release PR:**
    - Run `node bin/acw.mjs install` (plus `npm run sync:ui` if UI assets changed), `npm run lint`, `npm run format:check`, `npm test`, and `node bin/acw.mjs doctor --check`.
@@ -130,4 +130,4 @@ Follow this deterministic checklist when cutting a `vX.Y.Z` release (see [`docs/
 5. **Tag & publish GitHub Release (after merge):**
    - Squash-merge the release PR, fast-forward `master`, and push an annotated tag:
      `git tag -a vX.Y.Z -m "acw vX.Y.Z" && git push origin vX.Y.Z`
-   - Publish the GitHub Release via `gh release create vX.Y.Z --title "acw vX.Y.Z — <headline>" ...`, rewriting relative links (`releases/assets/...` to `https://raw.githubusercontent.com/maplebluewei/cospan/vX.Y.Z/releases/assets/acw-X.Y.Z-overview.png` and repo docs to `blob/vX.Y.Z/...`) so they render on GitHub's Releases page, and ending with `**Full Changelog**: https://github.com/maplebluewei/cospan/compare/vPREV...vX.Y.Z`.
+   - Publish the GitHub Release via `gh release create vX.Y.Z --title "acw vX.Y.Z — <headline>" ...`, rewriting relative links (`releases/assets/...` to `https://raw.githubusercontent.com/maplebluewei/acw/vX.Y.Z/releases/assets/acw-X.Y.Z-overview.png` and repo docs to `blob/vX.Y.Z/...`) so they render on GitHub's Releases page, and ending with `**Full Changelog**: https://github.com/maplebluewei/acw/compare/vPREV...vX.Y.Z`.
