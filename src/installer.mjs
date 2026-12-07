@@ -111,7 +111,7 @@ export function installForAgyHost({
       'Claude Code, DeepSeek Harness (dsh), Grok Build (grok), and Cursor Agent CLI (cursor) ' +
       'via async delegation and programmable cross-harness workflows (acw-flow).',
     ...(hasIconSvg ? { logo: 'assets/icon.svg' } : {}),
-    author: 'Keli Wen',
+    author: 'maplebluewei',
     repository: 'https://github.com/maplebluewei/acw',
     suggestedPrompts: [
       'Use acw-codex in --readonly mode to review our current git diff',
@@ -201,7 +201,7 @@ function writeCodexBundleAtRoot({
       shortDescription:
         'Delegate tasks or run programmable cross-harness workflows across ' +
         'Antigravity, Codex, Claude Code, DeepSeek Harness, and Grok Build.',
-      developerName: 'Keli Wen',
+      developerName: 'maplebluewei',
       category: 'Developer Tools',
       capabilities: ['Skills', 'MCP'],
       ...(assets.svg ? { composerIcon: './assets/icon.svg' } : {}),
@@ -415,7 +415,7 @@ function writeCursorAgentPluginBundle({
       'Persona-free cross-harness delegation & programmable workflows for Cursor ' +
       '(/acw-agy, /acw-codex, /acw-claude, /acw-dsh, /acw-grok, /acw-cursor, ' +
       '/acw-flow + acw MCP).',
-    author: { name: 'Keli Wen', url: 'https://github.com/keli-wen' },
+    author: { name: 'maplebluewei', url: 'https://github.com/maplebluewei' },
     homepage: 'https://github.com/maplebluewei/acw',
     repository: 'https://github.com/maplebluewei/acw',
     license: 'MIT',

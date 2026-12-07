@@ -4,7 +4,7 @@
 
 <p align="center"><a href="README.md">English</a> | <a href="README.zh-CN.md">简体中文</a></p>
 
-> **关于名称** —— **AxisCrossWeave** 是「合纵连横」的英文构词：axis（轴）+ cross（纵横）+ weave（交织），取「把各家 Coding Agent CLI 沿纵横两轴编织互联」之意。本项目 fork 自 [keli-wen/cospan](https://github.com/keli-wen/cospan)，新增了 Cursor 驱动，并已**彻底改为 `acw` 前缀**：CLI `acw`、配置目录 `~/.acw/`、环境变量 `ACW_*`、MCP 工具 `acw_*`、slash 命令 `/acw:*`、插件 ID `acw@acw`。**因此不再兼容上游生态** —— 请从本 fork 安装；原有 `~/.cospan/` 配置不会自动迁移（需复制到 `~/.acw/`，或设置 `ACW_HOME`）。文中残留的上游链接仅作来源致谢与历史记录。
+> **关于名称** —— **AxisCrossWeave** 是「合纵连横」的英文构词：axis（轴）+ cross（纵横）+ weave（交织），取「把各家 Coding Agent CLI 沿纵横两轴编织互联」之意。项目统一采用 **`acw` 前缀**：CLI `acw`、配置目录 `~/.acw/`、环境变量 `ACW_*`、MCP 工具 `acw_*`、slash 命令 `/acw:*`、Agent Plugin 技能 `/acw-*`、插件 ID `acw@acw`。
 
 <p align="center">
   <a href="https://antigravity.google/product/antigravity-cli"><img src="assets/badges/antigravity-plugin.svg" height="20" alt="Antigravity: plugin"></a> <a href="https://developers.openai.com/codex/"><img src="assets/badges/codex-plugin.svg" height="20" alt="Codex: plugin"></a> <a href="#安装"><img src="assets/badges/dsh-plugin.svg" height="20" alt="DeepSeek Harness: plugin"></a><br>
@@ -27,7 +27,7 @@ https://github.com/user-attachments/assets/43384bfd-ca36-4d6b-9074-84ca5257cc20
 
 各家强力编程模型，往往都是在自家配套的客户端和工具链里调教得最好——所以真正该被调用的最小单位其实是**“模型 + 它自家的原生客户端”**。不同模型各有擅长：**Gemini 4 Carbon**（`agy`）适合做架构设计和方案规划，**GPT-6.2-Sol**（`codex`）适合深挖代码漏洞做 Review，**GPT-6.1-Terra**（`codex`）适合配合 Codex 直接操作浏览器测页面，而 **Claude**（`claude`）写前端界面和交互细节很稳。以前想把它们配合起来，只能人肉在不同窗口之间来回复制粘贴“传话”；现在可以让当前对话里的 AI 直接把活派给另一家。
 
-沿用了 [`agy-staff`](https://github.com/keli-wen/agy-staff) 验证过的思路，AxisCrossWeave 把跨客户端派活做成了**默认丢到后台跑、结果按需看**的模式：主对话把任务发出去之后不会卡住，也不会被对方翻文件、跑命令的过程刷屏，平时只收回总结好的结论，真要盯进度或查完整执行记录时再拉取即可。临时找帮手用 `/acw-<工具>` 一句话派活；经常重复的多步闭环，直接用 [`acw-flow`](#acw-flow) 沉淀成不挑宿主的跨客户端工作流反复调用。
+AxisCrossWeave 把跨客户端派活做成了**默认丢到后台跑、结果按需看**的模式：主对话把任务发出去之后不会卡住，也不会被对方翻文件、跑命令的过程刷屏，平时只收回总结好的结论，真要盯进度或查完整执行记录时再拉取即可。临时找帮手用 `/acw-<工具>` 一句话派活；经常重复的多步闭环，直接用 [`acw-flow`](#acw-flow) 沉淀成不挑宿主的跨客户端工作流反复调用。
 
 ![Why AxisCrossWeave 极简线条插画：从人肉传话（You are the router）变成让 AI 之间直接互相派活（Agents orchestrate peers）](assets/why.png)
 
@@ -259,12 +259,10 @@ _后续还会陆续接入更多工具——AxisCrossWeave 的驱动层设计得�
 
 | 方案类别                   | 代表项目                                     | 与 AxisCrossWeave 的核心区别                                                                                                                                                          |
 | :------------------------- | :------------------------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| **单向 / 点对点桥接插件**  | `openai/codex-plugin-cc`、`agy-staff`        | 聚焦于单一宿主调用单一目标（如仅 Claude Code → Codex）。AxisCrossWeave 支持**多端对称互调**，补齐了多任务批量 `WaitAll`、跨 worktree 侧边栏与可编程工作流 `acw-flow`。                |
+| **单向 / 点对点桥接插件**  | `openai/codex-plugin-cc`                     | 聚焦于单一宿主调用单一目标（如仅 Claude Code → Codex）。AxisCrossWeave 支持**多端对称互调**，补齐了多任务批量 `WaitAll`、跨 worktree 侧边栏与可编程工作流 `acw-flow`。                |
 | **中心化多端工作台**       | T3 Code、Orca、Multica、AgentsRoom           | 提供独立的桌面 IDE 或任务看板，由人类在新界面里切分支和建会话。AxisCrossWeave 是**去中心化插件与 CLI**：留在你原本的主力客户端里，由当前主 Agent 按需在后台自主派活。                 |
 | **API 反代与模型路由**     | `claude-code-router`、`9router`、CLIProxyAPI | 在同一个外壳里替换底层模型 API，容易损失原生工具链调教与独占能力。AxisCrossWeave 直接本地调用官方原生无头 CLI，始终保留完整的 **`Model × Harness`**（如 Codex Terra 浏览器控制）。    |
 | **手动 Git Worktree 切换** | Shell 脚本、多终端窗口手动复制               | 需要人工来回传话、盯进度与搬运 Diff。AxisCrossWeave 自动处理非阻塞派发（`send`/`wait`）、限长 `<= 8 KiB` 进度查看（`observe`）以及多阶段闭环（`synthesize`/`orchestrate`/`refine`）。 |
-
-_更详细的架构取舍对比可参考深度介绍文中的 [Appendix：与常见邻近方案的对比](https://lastwhisper.dev/zen-of-harness-engineering/cospan-intro/#appendix)。_
 
 <a id="faq"></a>
 
@@ -296,7 +294,5 @@ _更详细的架构取舍对比可参考深度介绍文中的 [Appendix：与常
 
 ## 参考与许可
 
-- **深度介绍** — [acw: 跨 Coding Agent 的统一编排](https://lastwhisper.dev/zen-of-harness-engineering/cospan-intro/)（[English](https://lastwhisper.dev/en/zen-of-harness-engineering/cospan-intro/)）· 介绍为什么以完整的 `Model × Harness` 为最小编排单位、异步委派与渐进式披露接口设计、日常跨端协作场景及走向 `acw-flow` 的思考。
-- **[`agy-staff`](https://github.com/keli-wen/agy-staff)** — 把 Google Antigravity CLI（`agy`）作为快速帮手和第二大脑接入 Claude Code、Codex、DeepSeek Harness、Pi 与 OpenCode。AxisCrossWeave 把 `agy-staff` 里率先跑通并做过评测（[Bench v1 技术报告](https://lastwhisper.dev/zen-of-harness-engineering/agy-staff-bench-v1/)）的后台任务与按需查看结果这套机制，进一步推广成了各家工具之间互相派活的通用插件。
 - **社区** — [LINUX DO](https://linux.do/)（新的理想型社区，_Where possible begins_），欢迎交流使用经验。
-- **许可证** — [MIT](LICENSE) © 2026 Keli Wen · 发布说明见 [`docs/releases/`](docs/releases/) · 架构与工程规范见 [`AGENTS.md`](AGENTS.md)。
+- **许可证** — [MIT](LICENSE) © 2026 maplebluewei · 发布说明见 [`docs/releases/`](docs/releases/) · 架构与工程规范见 [`AGENTS.md`](AGENTS.md)。

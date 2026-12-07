@@ -4,7 +4,7 @@
 
 <p align="center"><a href="README.md">English</a> | <a href="README.zh-CN.md">Simplified Chinese</a></p>
 
-> **About the name** — **AxisCrossWeave** is the English rendering of 合纵连横 (_Vertical and Horizontal Alliances_): **axis** + **cross** + **weave**, for weaving peer coding-agent CLIs across both axes. This project is a fork of [keli-wen/cospan](https://github.com/keli-wen/cospan) with an added Cursor harness driver, and is **fully rebranded under the `acw` prefix**: CLI `acw`, config directory `~/.acw/`, `ACW_*` environment variables, `acw_*` MCP tools, `/acw:*` slash commands, and `acw@acw` plugin IDs. It is therefore **no longer compatible with the upstream ecosystem** — install from this fork, and note that existing `~/.cospan/` configs are not migrated automatically (copy them to `~/.acw/` or set `ACW_HOME`). Upstream links that remain are attribution or historical release records only.
+> **About the name** — **AxisCrossWeave** is the English rendering of 合纵连横 (_Vertical and Horizontal Alliances_): **axis** + **cross** + **weave**, for weaving peer coding-agent CLIs across both axes. It ships consistently under the **`acw` prefix**: CLI `acw`, config directory `~/.acw/`, `ACW_*` environment variables, `acw_*` MCP tools, `/acw:*` slash commands, `/acw-*` Agent Plugin skills, and `acw@acw` plugin IDs.
 
 <p align="center">
   <a href="https://antigravity.google/product/antigravity-cli"><img src="assets/badges/antigravity-plugin.svg" height="20" alt="Antigravity: plugin"></a> <a href="https://developers.openai.com/codex/"><img src="assets/badges/codex-plugin.svg" height="20" alt="Codex: plugin"></a> <a href="#install"><img src="assets/badges/dsh-plugin.svg" height="20" alt="DeepSeek Harness: plugin"></a><br>
@@ -27,7 +27,7 @@ https://github.com/user-attachments/assets/f51a33fc-486c-479c-95d5-3cf35a1aeab1
 
 Frontier coding models perform best inside the native harnesses they were co-trained with—so the real unit of orchestration is **`Model × Harness`**, and different ecosystems bring distinct strengths: **Gemini 4 Carbon** (`agy`) for architecture and planning, **GPT-6.2-Sol** (`codex`) for deep bug-hunting review, **GPT-6.1-Terra** (`codex`) for live GUI and browser computer use, and **Claude** (`claude`) for frontend craft. Combining them unlocks massive leverage; humans can bridge harnesses manually with handoff prompts today, but orchestration belongs to the agents themselves.
 
-Inspired and battle-tested by [`agy-staff`](https://github.com/keli-wen/agy-staff), AxisCrossWeave turns cross-harness delegation into an **async, progressively disclosed protocol** behind one unified adapter: your host dispatches peer `Model × Harness` units in the background, stays unblocked with a clean context window, and pulls live status or full execution traces only when needed. Reach for `/acw-<harness>` for ad-hoc dispatches, or codify recurring multi-step loops into reusable, host-agnostic workflows with [`acw-flow`](#acw-flow).
+AxisCrossWeave turns cross-harness delegation into an **async, progressively disclosed protocol** behind one unified adapter: your host dispatches peer `Model × Harness` units in the background, stays unblocked with a clean context window, and pulls live status or full execution traces only when needed. Reach for `/acw-<harness>` for ad-hoc dispatches, or codify recurring multi-step loops into reusable, host-agnostic workflows with [`acw-flow`](#acw-flow).
 
 ![Why AxisCrossWeave minimalist line-art diagram: moving from manual handoff ("You are the router") to AxisCrossWeave ("Agents orchestrate peers") across Model × Harness units with async progressive disclosure](assets/why.png)
 
@@ -260,12 +260,10 @@ Full peer stream logs live out-of-tree under `~/.acw/trajectories/` so your repo
 
 | Approach                                       | Representative Tools                         | Core Difference from AxisCrossWeave                                                                                                                                                                                  |
 | :--------------------------------------------- | :------------------------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **One-way bridge plugins**                     | `openai/codex-plugin-cc`, `agy-staff`        | Scoped to calling a single peer from one host (e.g., Claude Code → Codex). AxisCrossWeave is **symmetric across all 5 harnesses**, adding batch `WaitAll`, unified worktree sidebars, and programmable `acw-flow`.   |
+| **One-way bridge plugins**                     | `openai/codex-plugin-cc`                     | Scoped to calling a single peer from one host (e.g., Claude Code → Codex). AxisCrossWeave is **symmetric across all 5 harnesses**, adding batch `WaitAll`, unified worktree sidebars, and programmable `acw-flow`.   |
 | **Centralized agent workbenches**              | T3 Code, Orca, Multica, AgentsRoom           | Standalone desktop ADEs or web boards where humans switch sessions in a new UI. AxisCrossWeave is a **decentralized plugin & CLI**: stay in your primary client and let your host agent dispatch peers on demand.    |
 | **API proxies & model routers**                | `claude-code-router`, `9router`, CLIProxyAPI | Swap raw model APIs behind one client shell, losing native tool loops and client-only capabilities. AxisCrossWeave invokes official native headless CLIs locally, preserving full **`Model × Harness`** co-training. |
 | **Manual Git worktrees & copy-paste handoffs** | Shell scripts, manual terminal tabs          | Humans manually copy prompts, watch runs, and relay diffs. AxisCrossWeave automates non-blocking background runs (`send`/`wait`), bounded `<= 8 KiB` snapshots (`observe`), and multi-stage `acw-flow` pipelines.    |
-
-_For a deeper trade-off breakdown, see [Appendix: Comparison with Related Approaches](https://lastwhisper.dev/en/zen-of-harness-engineering/cospan-intro/#appendix-comparison-with-related-approaches)._
 
 ## FAQ
 
@@ -295,7 +293,5 @@ Cursor supports the vendor-neutral [Agent Plugins 1.0.0](https://agent-plugins.o
 
 ## References and License
 
-- **Deep Dive** — [acw: Unified Orchestration Across Coding Agents](https://lastwhisper.dev/en/zen-of-harness-engineering/cospan-intro/) ([中文版](https://lastwhisper.dev/zen-of-harness-engineering/cospan-intro/)) · Design rationale behind `Model × Harness`, async progressive disclosure, real-world multi-harness workflows, and reflections toward `acw-flow`.
-- **[`agy-staff`](https://github.com/keli-wen/agy-staff)** — Hire Google's Antigravity CLI (`agy`) as a fast worker and second brain across Claude Code, Codex, DeepSeek Harness, Pi, and OpenCode. AxisCrossWeave generalizes the async `jobs` protocol and progressive disclosure architecture first pioneered and benchmarked in `agy-staff` ([Bench v1 Tech Report](https://lastwhisper.dev/en/zen-of-harness-engineering/agy-staff-bench-v1/)).
 - **Community** — [LINUX DO](https://linux.do/) (_Where possible begins_, a developer & AI community).
-- **License** — [MIT](LICENSE) © 2026 Keli Wen · Release notes in [`docs/releases/`](docs/releases/) · Architecture & contributor guide in [`AGENTS.md`](AGENTS.md).
+- **License** — [MIT](LICENSE) © 2026 maplebluewei · Release notes in [`docs/releases/`](docs/releases/) · Architecture & contributor guide in [`AGENTS.md`](AGENTS.md).

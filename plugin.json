@@ -4,8 +4,8 @@
   "version": "0.2.0",
   "description": "Persona-free cross-harness delegation and programmable workflows as a portable Agent Plugin: /acw-* skills plus the acw stdio MCP server, connecting Antigravity, OpenAI Codex, Claude Code, DeepSeek Harness, Grok Build, and Cursor Agent CLI.",
   "author": {
-    "name": "Keli Wen",
-    "url": "https://github.com/keli-wen"
+    "name": "maplebluewei",
+    "url": "https://github.com/maplebluewei"
   },
   "homepage": "https://github.com/maplebluewei/acw",
   "repository": "https://github.com/maplebluewei/acw",
