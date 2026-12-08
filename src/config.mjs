@@ -11,6 +11,9 @@ export const TARGET_MODEL_SHORTCUTS = {
   grok: ['build', 'fast'],
   // Cursor has no built-in aliases; `auto` keeps the account default (no --model).
   cursor: ['auto'],
+  // Kiro resolves models through `kiro-cli chat --list-models`; `auto` / `inherit`
+  // keeps the CLI's configured default (no --model).
+  kiro: ['auto'],
 };
 
 export const BUILTIN_CONFIG = {
@@ -50,6 +53,14 @@ export const BUILTIN_CONFIG = {
     cursor: {
       model: 'inherit',
       askModel: 'inherit',
+    },
+    kiro: {
+      model: 'inherit',
+      askModel: 'inherit',
+      // Kiro only accepts effort levels the selected model supports, so acw
+      // omits --effort unless the user explicitly passes one.
+      effort: 'inherit',
+      askEffort: 'inherit',
     },
   },
   mappings: {
@@ -96,6 +107,9 @@ export const BUILTIN_CONFIG = {
     // Intentionally empty: upstream requires full model IDs from `agent models`.
     // Users can define `mappings.cursor.<alias>` in ~/.acw/config.json.
     cursor: {},
+    // Intentionally empty: list models with `kiro-cli chat --list-models`.
+    // Users can define `mappings.kiro.<alias>` in ~/.acw/config.json.
+    kiro: {},
   },
 };
 

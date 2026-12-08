@@ -158,7 +158,9 @@ export default async ({ prompt: taskPrompt }) => {
 
 ## Install
 
-Requires **Node.js `>= 20.6`** plus whichever coding agent CLIs you want to connect (`agy`, `claude`, `codex`, `dsh`, `grok`, `cursor-agent`).
+Requires **Node.js `>= 20.6`** plus whichever coding agent CLIs you want to connect (`agy`, `claude`, `codex`, `dsh`, `grok`, `cursor-agent`, `kiro-cli`).
+
+Kiro CLI is a one-liner: `curl -fsSL https://cli.kiro.dev/install | bash` (or `brew install kiro-cli`), then `kiro-cli login`. Headless runs need a stored login or `KIRO_API_KEY`, and `acw doctor --check` reports Kiro as `READY` only when `kiro-cli chat --help` exposes the flags acw relies on.
 
 > [!TIP]
 > <img src="assets/icons/acw-pixel.svg" width="16" height="16" alt=""> **Recommended — For agents:** Paste this into any coding agent to let it detect your environment, install AxisCrossWeave, and verify CLI contracts automatically:
@@ -217,6 +219,15 @@ node ~/.acw/repo/bin/acw.mjs install --host cursor
 
 This writes a self-contained Agent Plugin to `~/.cursor/plugins/local/acw/` — a strict 1.0.0 `plugin.json`, a root `mcp.json`, and `skills/` exposing `/acw-*` skills plus the `acw` MCP server. Open **Customize → Plugins** or reload the window to load it. The repository root also ships the same spec-conformant `plugin.json` + `mcp.json`, so it can be imported as a plugin from GitHub by any Agent Plugins–compatible client. The Cursor Agent CLI (`agent`, installed via `curl https://cursor.com/install -fsS | bash` + `agent login`) remains available as a delegation target with `send --to cursor`.
 
+**Kiro CLI (Agent Skills + custom agent)**
+
+```bash
+git clone https://github.com/maplebluewei/acw.git ~/.acw/repo
+node ~/.acw/repo/bin/acw.mjs install --host kiro
+```
+
+This writes global Agent Skills to `~/.kiro/skills/acw-*/SKILL.md` (so `/acw-codex`, `/acw-flow`, … work as slash commands), a global custom agent at `~/.kiro/agents/acw.json` (standing instructions + `@acw` toolset + pre-approved `mcp acw/*` and `skill acw-*` rules), and merges the `acw` stdio server into `~/.kiro/settings/mcp.json`. Start it with `kiro-cli --agent acw chat`; the default agent also picks up the skills on its own.
+
 </details>
 
 <details>
@@ -228,6 +239,7 @@ This writes a self-contained Agent Plugin to `~/.cursor/plugins/local/acw/` — 
 - **DeepSeek Harness (`dsh`)**: `dsh plugin --profile desktop add 'github:maplebluewei/acw#<tag-or-commit>'`
 - **Grok Build (`grok`)**: `grok plugin update acw`
 - **Cursor**: `git -C ~/.acw/repo pull --ff-only && node ~/.acw/repo/bin/acw.mjs install --host cursor` (then reload the window)
+- **Kiro CLI**: `git -C ~/.acw/repo pull --ff-only && node ~/.acw/repo/bin/acw.mjs install --host kiro` (then start a new `kiro-cli` session)
 
 Claude Code, Codex, and Cursor cache plugins by version and require a restart after upgrading. Run `node <acw-repo>/bin/acw.mjs doctor --check` (zero tokens) at any time to verify installed CLI binaries and flag contracts; see [docs/INSTALL_FOR_AGENTS.md](docs/INSTALL_FOR_AGENTS.md) for cache-refresh and Windows notes.
 
@@ -243,8 +255,11 @@ Claude Code, Codex, and Cursor cache plugins by version and require a restart af
 | **DeepSeek Harness** (`dsh`)    | DeepSeek & custom providers | `/acw-*`   | `v4.1-flash` / `flash`, `v4-pro` / `pro`, `<provider>/<model>` |
 | **Grok Build** (`grok`)         | xAI · Grok                  | `/acw:*`   | `build`, `fast`                                                |
 | **Cursor Agent CLI** (`cursor`) | Cursor · multi-provider     | `/acw-*`   | `auto` (inherit) / full model IDs                              |
+| **Kiro CLI** (`kiro`)           | AWS · Kiro                  | `/acw-*`   | `auto` (inherit) / full model IDs                              |
 
 Cursor has no built-in model aliases and no `--effort` flag: `auto` keeps the account default (no `--model` emitted), full IDs come from `agent models`, and custom aliases can be added under `mappings.cursor` in `~/.acw/config.json`. Read-only delegation uses `--mode ask` (plain `-p` can still write files).
+
+Kiro runs through `kiro-cli chat --v3 --no-interactive --output-format=stream-json` with the prompt on stdin, and acw adds `--trust-workspace` so headless runs never stall on the "Trust this workspace?" prompt. `auto` keeps `chat.defaultModel` (no `--model` emitted); list IDs with `kiro-cli chat --list-models` or add aliases under `mappings.kiro`. `--effort` is forwarded only when you set it explicitly. Because Kiro has no `--mode ask`, read-only delegation is enforced with `--trust-tools=fs_read,grep,glob,code,introspect`, which denies every write/shell tool in non-interactive mode.
 
 _More harnesses are on the way—AxisCrossWeave's driver layer is designed to plug in additional coding agent CLIs cleanly._
 
@@ -269,7 +284,7 @@ Full peer stream logs live out-of-tree under `~/.acw/trajectories/` so your repo
 
 ### Can I call OpenAI Codex from Claude Code (and vice versa)?
 
-Yes. AxisCrossWeave supports bidirectional, peer-to-peer delegation across **Antigravity (`agy`)**, **OpenAI Codex (`codex`)**, **Claude Code (`claude`)**, **DeepSeek Harness (`dsh`)**, **Grok Build (`grok`)**, and **Cursor Agent CLI (`cursor`)** via native host slash commands (`/acw:codex` in Claude Code, `$acw:claude` or `$acw:agy` in Codex, `/acw-*` in Antigravity, DSH, and Cursor) and its stdio MCP server.
+Yes. AxisCrossWeave supports bidirectional, peer-to-peer delegation across **Antigravity (`agy`)**, **OpenAI Codex (`codex`)**, **Claude Code (`claude`)**, **DeepSeek Harness (`dsh`)**, **Grok Build (`grok`)**, **Cursor Agent CLI (`cursor`)**, and **Kiro CLI (`kiro`)** via native host slash commands (`/acw:codex` in Claude Code, `$acw:claude` or `$acw:agy` in Codex, `/acw-*` in Antigravity, DSH, and Cursor) and its stdio MCP server.
 
 ### How do I orchestrate Claude Code, Codex, and Antigravity together in one workflow?
 
@@ -277,7 +292,7 @@ Use `/acw-<harness>` for ad-hoc background dispatches, or save recurring multi-s
 
 ### Does AxisCrossWeave require a new IDE, API keys, or reverse proxies?
 
-No. AxisCrossWeave runs locally as a pure ESM Node.js CLI, native plugin, and MCP server on top of the official CLIs you already authenticate (`agy`, `codex`, `claude`, `dsh`, `grok`, `cursor-agent`), reusing your existing subscriptions without proxying credentials.
+No. AxisCrossWeave runs locally as a pure ESM Node.js CLI, native plugin, and MCP server on top of the official CLIs you already authenticate (`agy`, `codex`, `claude`, `dsh`, `grok`, `cursor-agent`, `kiro-cli`), reusing your existing subscriptions without proxying credentials.
 
 ### How does AxisCrossWeave avoid bloating my main context window?
 

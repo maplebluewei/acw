@@ -15,4 +15,5 @@ export const FAKE_FILES = {
   dsh: path.join(TESTS_DIR, 'fakes', 'fake-dsh.mjs'),
   grok: path.join(TESTS_DIR, 'fakes', 'fake-grok.mjs'),
   cursor: path.join(TESTS_DIR, 'fakes', 'fake-cursor.mjs'),
+  kiro: path.join(TESTS_DIR, 'fakes', 'fake-kiro.mjs'),
 };

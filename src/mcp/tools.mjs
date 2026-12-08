@@ -2,7 +2,7 @@ import { formatTextOutcome, runCliAsync, validateToolCwd } from './exec.mjs';
 import { FLOW_MCP_TOOL, runFlowMcpTool } from './flow-tool.mjs';
 
 // Standalone copy (installer.mjs copies src/mcp/ verbatim into Codex plugins); revisit if bundled.
-const TARGET_ENUM = ['agy', 'codex', 'claude', 'dsh', 'grok', 'cursor'];
+const TARGET_ENUM = ['agy', 'codex', 'claude', 'dsh', 'grok', 'cursor', 'kiro'];
 const EFFORT_ENUM = ['low', 'medium', 'high', 'xhigh', 'max'];
 const CWD_PROP = {
   type: 'string',
@@ -11,7 +11,7 @@ const CWD_PROP = {
 const MODEL_PARAM_DESC =
   'Optional model shortcut (pass verbatim, e.g. sol/terra/astra/luna, ' +
   'neon/carbon/hydrogen/opus/sonnet, haiku/fable, flash/pro/v4.1-flash/v4-pro, build/fast, ' +
-  'or auto for cursor), explicit full model ID, or <provider>/<model>. Omit when ' +
+  'or auto for cursor/kiro), explicit full model ID, or <provider>/<model>. Omit when ' +
   'unspecified to use acw ' +
   'effective defaults; never guess version numbers or append effort suffixes.';
 const EFFORT_PARAM_DESC =
@@ -23,7 +23,7 @@ export const TOOLS = [
     name: 'acw_send',
     description:
       'Launch an asynchronous background delegation job to an external headless harness ' +
-      '(`agy`, `codex`, `claude`, `dsh`, `grok`, or `cursor`). Returns immediately with ' +
+      '(`agy`, `codex`, `claude`, `dsh`, `grok`, `cursor`, or `kiro`). Returns immediately with ' +
       '`job_id`; call `acw_wait` next to collect its output.',
     inputSchema: {
       type: 'object',
@@ -176,7 +176,7 @@ export const TOOLS = [
     name: 'acw_ask',
     description:
       'Run a fast, synchronous, read-only foreground Q&A check against ' +
-      '`agy`, `codex`, `claude`, `dsh`, `grok`, or `cursor`.',
+      '`agy`, `codex`, `claude`, `dsh`, `grok`, `cursor`, or `kiro`.',
     inputSchema: {
       type: 'object',
       properties: {

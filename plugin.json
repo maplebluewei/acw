@@ -2,7 +2,7 @@
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "acw",
   "version": "0.2.0",
-  "description": "Persona-free cross-harness delegation and programmable workflows as a portable Agent Plugin: /acw-* skills plus the acw stdio MCP server, connecting Antigravity, OpenAI Codex, Claude Code, DeepSeek Harness, Grok Build, and Cursor Agent CLI.",
+  "description": "Persona-free cross-harness delegation and programmable workflows as a portable Agent Plugin: /acw-* skills plus the acw stdio MCP server, connecting Antigravity, OpenAI Codex, Claude Code, DeepSeek Harness, Grok Build, Cursor Agent CLI, and Kiro CLI.",
   "author": {
     "name": "maplebluewei",
     "url": "https://github.com/maplebluewei"

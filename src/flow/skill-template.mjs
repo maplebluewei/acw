@@ -169,7 +169,7 @@ export function renderAgyFlowSkill({ acwBin = ACW_BIN_PATH, platform = process.p
   const useInlineWait = platform === 'win32';
   const desc =
     'Programmable cross-harness workflows (`acw-flow`). ' +
-    'Orchestrate `agy`, `codex`, `claude`, `dsh`, `grok`, and `cursor` with `agent`, ' +
+    'Orchestrate `agy`, `codex`, `claude`, `dsh`, `grok`, `cursor`, and `kiro` with `agent`, ' +
     '`synthesize`, ' +
     '`orchestrate`, and `refine` primitives out-of-process without bloating host context.';
   const launchSection = useInlineWait

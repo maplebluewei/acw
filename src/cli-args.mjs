@@ -237,11 +237,11 @@ export function printHelp() {
       'headless session primitive',
     '',
     'Usage:',
-    '  acw send --to <agy|codex|claude|dsh|grok|cursor> [--readonly] ' +
+    '  acw send --to <agy|codex|claude|dsh|grok|cursor|kiro> [--readonly] ' +
       '[--restricted|--unrestricted]',
     '    [--wait] [--raw] [--model <id>] [--effort <low|medium|high|xhigh|max>] [--timeout <dur>]',
     '    [--config <path>] (--prompt <t> | --prompt-file <p> | --stdin)',
-    '  acw ask  --to <agy|codex|claude|dsh|grok|cursor> [--restricted|--unrestricted]',
+    '  acw ask  --to <agy|codex|claude|dsh|grok|cursor|kiro> [--restricted|--unrestricted]',
     '    [--model <id>] [--effort <lvl>] [--timeout <dur>] [--config <path>]',
     '    (--prompt <t> | --prompt-file <p> | --stdin)',
     '  acw continue (--id <job-id> | --last [--to <target>]) [--wait]',
@@ -262,7 +262,7 @@ export function printHelp() {
     '  acw config [--init [--global | --workspace | --trajectory] [--force]]',
     '    [--config <path>] [--json]',
     '  acw doctor [--check] [--ping] [--offline] [--json]',
-    '  acw install [--host all|agy|codex|cursor] [--force] [--no-codex-cli] [--json]',
+    '  acw install [--host all|agy|codex|cursor|kiro] [--force] [--no-codex-cli] [--json]',
     '',
     'Exit codes for `wait` / `--wait` / `status <id>`:',
     '  0 = done | 2 = running | 3 = error/crashed | 4 = canceled | 5 = attention (resumable)',

@@ -112,8 +112,7 @@ window.__ModuleLoader__.load({
   --acw-blue-tint: rgba(106, 155, 204, 0.14);
   --acw-qa-well: rgba(31, 35, 40, 0.035);
   --acw-qa-sheet: #ffffff;
-  --acw-qa-sheet-shadow:
-    0 1px 2px rgba(31, 35, 40, 0.05), 0 8px 18px -14px rgba(31, 35, 40, 0.28);
+  --acw-qa-sheet-shadow: 0 1px 2px rgba(31, 35, 40, 0.05), 0 8px 18px -14px rgba(31, 35, 40, 0.28);
 
   --acw-purple: #8b7bb8;
   --acw-purple-ink: #6a5a9e;
@@ -1311,7 +1310,7 @@ body[data-ds-dark-theme] .acw-board,
           emptySessionSub: '同工作区其他会话仍有委派记录。',
           emptyWorkspaceTitle: '当前工作区暂无委派任务',
           emptyWorkspaceSub:
-            '通过 AxisCrossWeave 向 agy / codex / claude / dsh / grok 派发任务或运行 flow 工作流时，会实时显示在这里。',
+            '通过 AxisCrossWeave 向 agy / codex / claude / dsh / grok / cursor / kiro 派发任务或运行 flow 工作流时，会实时显示在这里。',
           waitingSessionTitle: '等待打开会话',
           showWorkspaceBtn: (n) => `查看工作区全部 (${n})`,
           queryLabel: '提问',
@@ -1349,7 +1348,7 @@ body[data-ds-dark-theme] .acw-board,
           emptySessionSub: 'Tasks delegated from other sessions exist in this workspace.',
           emptyWorkspaceTitle: 'No delegated tasks yet',
           emptyWorkspaceSub:
-            'Tasks dispatched via AxisCrossWeave to agy, codex, claude, dsh, grok, or flow workflows appear here.',
+            'Tasks dispatched via AxisCrossWeave to agy, codex, claude, dsh, grok, cursor, kiro, or flow workflows appear here.',
           waitingSessionTitle: 'Waiting for active session',
           showWorkspaceBtn: (n) => `Show workspace (${n})`,
           queryLabel: 'Query',
@@ -2622,11 +2621,7 @@ body[data-ds-dark-theme] .acw-board,
               rec.pillsWrap.appendChild(el('span', 'acw-pill is-session', tr.thisSession));
             }
             if (job.worktree_name) {
-              const wtPill = el(
-                'span',
-                'acw-pill is-worktree acw-mono',
-                `wt:${job.worktree_name}`
-              );
+              const wtPill = el('span', 'acw-pill is-worktree acw-mono', `wt:${job.worktree_name}`);
               wtPill.title = job.workspace_root || job.worktree_name;
               rec.pillsWrap.appendChild(wtPill);
             }

@@ -4,6 +4,7 @@ import { codexDriver } from './codex.mjs';
 import { dshDriver } from './dsh.mjs';
 import { grokDriver } from './grok.mjs';
 import { cursorDriver } from './cursor.mjs';
+import { kiroDriver } from './kiro.mjs';
 
 export const DRIVERS = {
   agy: agyDriver,
@@ -12,13 +13,14 @@ export const DRIVERS = {
   dsh: dshDriver,
   grok: grokDriver,
   cursor: cursorDriver,
+  kiro: kiroDriver,
 };
 
 export const PHASE2_TARGETS = new Set();
 
 export function getDriver(targetId) {
   if (!targetId) {
-    throw new Error('missing target harness: pass `--to <agy|codex|claude|dsh|grok|cursor>`');
+    throw new Error('missing target harness: pass `--to <agy|codex|claude|dsh|grok|cursor|kiro>`');
   }
   const id = String(targetId).toLowerCase();
   if (DRIVERS[id]) return DRIVERS[id];

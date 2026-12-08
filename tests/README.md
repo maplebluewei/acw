@@ -18,23 +18,23 @@ node tests/run.mjs --test-timeout=60000     # pass node --test flags directly
 
 Keep `tests/` root limited to `run.mjs` and this README. Append new regression cases to the matching domain file instead of creating per-PR or per-round files:
 
-| Directory        | Owns                                                                                                                                  |
-| :--------------- | :------------------------------------------------------------------------------------------------------------------------------------ |
-| `tests/drivers/` | Target harness drivers (`agy`, `codex`, `claude`, `dsh`, `grok`, `cursor`), flag mapping, error propagation, model/effort resolution  |
-| `tests/flow/`    | Programmable `.mjs` workflows (`acw/flow` primitives `agent`/`synthesize`/`orchestrate`/`refine`, loader, git-delta, trace, MCP/CLI)  |
-| `tests/hosts/`   | Host bundles & sidebars (`dsh/index.mjs`, `dsh/client.js`, Antigravity sidecar, `acw-board.js` polling, installer, MCP, version sync) |
-| `tests/runtime/` | CLI commands, detached workers, job store, `wait` / `observe` / `cancel`, `repo-family`, `state-lock`                                 |
-| `tests/windows/` | Windows `.cmd` shim unwrapping, `windowsHide: true` invariants, Windows process/runtime behavior                                      |
+| Directory        | Owns                                                                                                                                         |
+| :--------------- | :------------------------------------------------------------------------------------------------------------------------------------------- |
+| `tests/drivers/` | Target harness drivers (`agy`, `codex`, `claude`, `dsh`, `grok`, `cursor`, `kiro`), flag mapping, error propagation, model/effort resolution |
+| `tests/flow/`    | Programmable `.mjs` workflows (`acw/flow` primitives `agent`/`synthesize`/`orchestrate`/`refine`, loader, git-delta, trace, MCP/CLI)         |
+| `tests/hosts/`   | Host bundles & sidebars (`dsh/index.mjs`, `dsh/client.js`, Antigravity sidecar, `acw-board.js` polling, installer, MCP, version sync)        |
+| `tests/runtime/` | CLI commands, detached workers, job store, `wait` / `observe` / `cancel`, `repo-family`, `state-lock`                                        |
+| `tests/windows/` | Windows `.cmd` shim unwrapping, `windowsHide: true` invariants, Windows process/runtime behavior                                             |
 
 ## 3. Shared Helpers & Deterministic Fakes
 
 Reuse existing helpers and fakes before writing new harnesses:
 
-- [`tests/helpers/paths.mjs`](helpers/paths.mjs): canonical `ROOT_DIR`, `SRC_DIR`, `TESTS_DIR`, `ACW_BIN`, `MCP_SERVER`, and `FAKE_FILES` (`agy`, `codex`, `claude`, `dsh`, `grok`, `cursor`).
+- [`tests/helpers/paths.mjs`](helpers/paths.mjs): canonical `ROOT_DIR`, `SRC_DIR`, `TESTS_DIR`, `ACW_BIN`, `MCP_SERVER`, and `FAKE_FILES` (`agy`, `codex`, `claude`, `dsh`, `grok`, `cursor`, `kiro`).
 - [`tests/helpers/flow.mjs`](helpers/flow.mjs): `BIN`, `FAKE_FLOW_CLI`, `makeTempGitRepo`, and isolated `runFlowAcw` runner for `acw-flow` tests.
 - [`tests/helpers/sidebar.mjs`](helpers/sidebar.mjs): `withTempWorkspaces`, `withTempWorkspace`, `runAcwInHome`, and `loadDshClientModule` (`window.__ModuleLoader__` + minimal React stub).
 - [`tests/helpers/windows.mjs`](helpers/windows.mjs): `WIN_ONLY`, `rmTree`, `buildChildEnv`, `makeTempGitRepo`, `createCmdShimFixture`, `runAcw`, and `spawnTracked`.
-- [`tests/fakes/`](fakes/): deterministic fake target CLIs (`fake-{agy,codex,claude,dsh,grok,cursor}.mjs` and `fake-flow-cli.mjs`) mirroring real upstream flag/NDJSON contracts.
+- [`tests/fakes/`](fakes/): deterministic fake target CLIs (`fake-{agy,codex,claude,dsh,grok,cursor,kiro}.mjs` and `fake-flow-cli.mjs`) mirroring real upstream flag/NDJSON contracts.
 
 ## 4. Verification Tiers, Cost & Blind Spots
 

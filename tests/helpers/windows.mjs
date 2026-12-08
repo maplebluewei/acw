@@ -13,6 +13,7 @@ export const TARGET_BIN_ENV_VARS = [
   'DSH_BIN',
   'GROK_BIN',
   'CURSOR_BIN',
+  'KIRO_BIN',
 ];
 export const WIN_ONLY = { skip: process.platform !== 'win32', timeout: 60000 };
 
@@ -93,7 +94,7 @@ export function createCmdShimFixture(prefix) {
     } else {
       fs.copyFileSync(fakePath, destScript);
     }
-    const shimName = id === 'cursor' ? 'cursor-agent' : id;
+    const shimName = id === 'cursor' ? 'cursor-agent' : id === 'kiro' ? 'kiro-cli' : id;
     shims[id] = writeNpmCmdShim(binDir, shimName, `scripts\\fake-${id}.mjs`);
   }
 

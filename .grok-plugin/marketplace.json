@@ -13,7 +13,7 @@
         "url": "https://github.com/maplebluewei/acw.git"
       },
       "category": "development",
-      "description": "Cross-harness async delegation and programmable workflows (acw-flow) connecting Antigravity (agy), OpenAI Codex (codex), Claude Code (claude), DeepSeek Harness (dsh), Grok Build (grok), and Cursor Agent CLI (cursor).",
+      "description": "Cross-harness async delegation and programmable workflows (acw-flow) connecting Antigravity (agy), OpenAI Codex (codex), Claude Code (claude), DeepSeek Harness (dsh), Grok Build (grok), Cursor Agent CLI (cursor), and Kiro CLI (kiro).",
       "homepage": "https://github.com/maplebluewei/acw",
       "keywords": [
         "acw",

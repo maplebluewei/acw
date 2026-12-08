@@ -249,8 +249,8 @@ function formatCodexRegistrationStatus(reg) {
 
 export function cmdInstall(opts) {
   const host = (opts.host || 'all').toLowerCase();
-  if (!['all', 'agy', 'codex', 'cursor'].includes(host)) {
-    die(`invalid --host "${opts.host}" (expected all|agy|codex|cursor)`);
+  if (!['all', 'agy', 'codex', 'cursor', 'kiro'].includes(host)) {
+    die(`invalid --host "${opts.host}" (expected all|agy|codex|cursor|kiro)`);
   }
   const outcome = runInstall({
     host,
@@ -284,6 +284,12 @@ export function cmdInstall(opts) {
     } else if (r.host === 'cursor') {
       process.stdout.write(
         `Installed Cursor Agent Plugin -> ${r.pluginDir}\n` + `  skills: ${r.skills.join(', ')}\n`
+      );
+    } else if (r.host === 'kiro') {
+      process.stdout.write(
+        `Installed Kiro CLI host -> ${r.agentPath}\n` +
+          `  skills: ${r.skills.join(', ')} (in ${r.skillsRoot})\n` +
+          `  mcp server: acw (in ${r.mcpConfigPath})\n`
       );
     }
   }

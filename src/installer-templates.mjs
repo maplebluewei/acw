@@ -86,6 +86,21 @@ const TARGET_DOCS = {
       'Delegate repository research, code review, scoped implementation and refactors ' +
       'to the Cursor Agent CLI while keeping its native toolchain and workspace permissions.',
   },
+  kiro: {
+    title: 'Kiro CLI (`kiro-cli`)',
+    defaultNote:
+      'defaults to `inherit` so no `--model` is sent and Kiro keeps its configured ' +
+      '`chat.defaultModel` / agent model; list available IDs with ' +
+      '`kiro-cli chat --list-models` or define `mappings.kiro` in your config',
+    effortsNote:
+      '`--effort` is passed through only when explicitly set (`low`, `medium`, `high`, ' +
+      '`xhigh`, `max`); Kiro rejects levels the selected model does not support, so acw ' +
+      'omits the flag by default',
+    strengths:
+      'Delegate repository research, spec-driven implementation, code review and ' +
+      'scoped refactors to Kiro CLI headless runs (`--v3 --no-interactive ' +
+      '--output-format=stream-json`) while reusing the existing Kiro subscription.',
+  },
 };
 
 function renderAgyTargetExtraSection(targetId) {
@@ -342,7 +357,7 @@ export function renderAgySidecarManifest({ sidecarServerPath = SIDECAR_SERVER_PA
     display_name: 'AxisCrossWeave',
     description:
       'Live workspace delegation board for AxisCrossWeave tasks across Antigravity, Codex, ' +
-      'Claude Code, DeepSeek Harness, Grok Build, and Cursor Agent CLI.',
+      'Claude Code, DeepSeek Harness, Grok Build, Cursor Agent CLI, and Kiro CLI.',
     has_web_ui: true,
     agent_permissions: {
       allows_user_interactions: false,
@@ -476,13 +491,13 @@ export function renderCodexHostJobsSkill() {
  * renderer; only the invocation prefix, frontmatter name and self-delegation
  * note differ.
  */
-export function renderCursorHostTargetSkill({ targetId, acwBin }) {
+export function renderCursorHostTargetSkill({ targetId, acwBin, hostLabel = 'Cursor' }) {
   const doc = TARGET_DOCS[targetId];
   const cmd = cliCommandPrefix(acwBin);
   const invocation = `/acw-${targetId}`;
   const selfNote =
     targetId === 'cursor'
-      ? ' When invoked from a Cursor host this is self-delegation: acw starts a separate ' +
+      ? ` When invoked from a ${hostLabel} host this is self-delegation: acw starts a separate ` +
         '`agent` CLI process with its own headless session, never your current chat.'
       : '';
   const desc =
@@ -494,7 +509,7 @@ export function renderCursorHostTargetSkill({ targetId, acwBin }) {
     `---\nname: acw-${targetId}\ndescription: ${desc}\n---\n\n` +
     `# ${invocation} — Delegate to ${doc.title}\n\n` +
     `\`${invocation}\` is a **persona-free** point-to-point delegation primitive, invoked ` +
-    `as \`${invocation}\` in Cursor's \`/skill-name\` convention. State the concrete task ` +
+    `as \`${invocation}\` in ${hostLabel}'s \`/skill-name\` convention. State the concrete task ` +
     `directly in \`prompt\`, and select \`readonly: true\` (research/review/verification) vs ` +
     `\`readonly: false\` (default writable workspace edits). Runs \`unrestricted\` by default ` +
     `unless \`restricted: true\` or \`config.json\` opts into OS sandboxing.\n\n` +
@@ -514,11 +529,11 @@ export function renderCursorHostTargetSkill({ targetId, acwBin }) {
   );
 }
 
-export function renderCursorHostJobsSkill() {
+export function renderCursorHostJobsSkill({ hostLabel = 'Cursor' } = {}) {
   return (
     `---\nname: acw-jobs\ndescription: Internal lifecycle reference for AxisCrossWeave ` +
-    `detached jobs inside Cursor.\nuser-invocable: false\n---\n\n` +
-    `# acw-jobs (Cursor Host Protocol)\n\n` +
+    `detached jobs inside ${hostLabel}.\nuser-invocable: false\n---\n\n` +
+    `# acw-jobs (${hostLabel} Host Protocol)\n\n` +
     `Use the \`acw\` MCP tools with \`cwd\` set to your active workspace root ` +
     `(state & trajectories live under \`~/.acw/trajectories/\`):\n` +
     `- \`acw_wait\` — block cleanly on a single \`id\` or batch WaitAll \`ids: [...]\` ` +

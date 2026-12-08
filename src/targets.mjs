@@ -113,6 +113,19 @@ const CANDIDATE_SPECS = {
       '/usr/local/bin/cursor-agent',
     ],
   },
+  kiro: {
+    envVar: 'KIRO_BIN',
+    binName: 'kiro-cli',
+    phase: 1,
+    winProgramSubpath: ['Kiro CLI', 'bin', 'kiro-cli'],
+    winFallbacks: (home) => [path.join(home, '.local', 'bin', 'kiro-cli')],
+    posixFallbacks: (home) => [
+      path.join(home, '.local', 'bin', 'kiro-cli'),
+      '/Applications/Kiro CLI.app/Contents/MacOS/kiro-cli',
+      '/opt/homebrew/bin/kiro-cli',
+      '/usr/local/bin/kiro-cli',
+    ],
+  },
 };
 
 function isExecutableFile(filePath, { allowNodeScript = true } = {}) {

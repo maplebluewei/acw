@@ -28,6 +28,7 @@ import {
   renderCursorHostTargetSkill,
   renderGrokSearchReference,
 } from './installer-templates.mjs';
+import { renderKiroAgentConfig } from './kiro-agent-template.mjs';
 import { syncDshClient } from './ui/sync-dsh-client.mjs';
 import { PACKAGE_VERSION } from './update-check.mjs';
 
@@ -36,6 +37,24 @@ export { ACW_BIN_PATH, PACKAGE_ROOT } from './installer-templates.mjs';
 function writeCleanDirFile(filePath, content) {
   fs.mkdirSync(path.dirname(filePath), { recursive: true });
   fs.writeFileSync(filePath, content);
+}
+
+/**
+ * Pick a node binary that survives host-app upgrades. WorkBuddy and Codex ship
+ * their own node under app-managed directories that vanish on upgrade, so a host
+ * config written from inside those apps must not point at them.
+ */
+function resolveStableNodePath() {
+  const override = process.env.ACW_NODE_BIN;
+  if (override && fs.existsSync(override)) return override;
+  const execPath = process.execPath;
+  if (!/[\\/](?:\.workbuddy|\.codex|Codex\.app|WorkBuddy\.app)[\\/]/.test(execPath)) {
+    return execPath;
+  }
+  for (const candidate of ['/usr/local/bin/node', '/opt/homebrew/bin/node']) {
+    if (fs.existsSync(candidate)) return candidate;
+  }
+  return execPath;
 }
 
 function writeTargetReferences(skillDir, targetId, hostMode, acwBin, platform) {
@@ -508,6 +527,89 @@ export function installForCursorHost({
   };
 }
 
+/**
+ * Install into Kiro CLI: global Agent Skills (`~/.kiro/skills/`), a global custom
+ * agent (`~/.kiro/agents/acw.json`), and the MCP entry in
+ * `~/.kiro/settings/mcp.json`.
+ *
+ * Kiro consumes the open Agent Skills standard, so each `SKILL.md` is the same
+ * document the Cursor bundle ships — it just lands in Kiro's global skills root
+ * where `/acw-<target>` slash commands pick it up. The custom agent supplies the
+ * standing instructions and gates the MCP toolset, mirroring how the codex/claude
+ * host manifests describe capabilities.
+ */
+export function installForKiroHost({
+  discovered,
+  force = false,
+  packageRoot = PACKAGE_ROOT,
+  skillsRoot = process.env.ACW_KIRO_SKILLS_DIR || path.join(os.homedir(), '.kiro', 'skills'),
+  agentsRoot = process.env.ACW_KIRO_AGENTS_DIR || path.join(os.homedir(), '.kiro', 'agents'),
+  mcpConfigPath = process.env.ACW_KIRO_MCP_CONFIG ||
+    path.join(os.homedir(), '.kiro', 'settings', 'mcp.json'),
+  nodePath = resolveStableNodePath(),
+} = {}) {
+  const acwBin = path.join(packageRoot, 'bin', 'acw.mjs');
+  const mcpEntry = path.join(packageRoot, 'src', 'mcp', 'acw-mcp.mjs');
+
+  const mountedTargets = [];
+  for (const targetId of MOUNTABLE_TARGET_IDS) {
+    if (!force && !discovered[targetId]?.installed) continue;
+    mountedTargets.push(targetId);
+    const skillDir = path.join(skillsRoot, `acw-${targetId}`);
+    writeCleanDirFile(
+      path.join(skillDir, 'SKILL.md'),
+      renderCursorHostTargetSkill({ targetId, acwBin, hostLabel: 'Kiro' })
+    );
+    writeTargetReferences(skillDir, targetId, 'mcp', acwBin);
+  }
+  writeCleanDirFile(
+    path.join(skillsRoot, 'acw-flow', 'SKILL.md'),
+    renderCursorFlowSkill({ acwBin })
+  );
+  writeCleanDirFile(
+    path.join(skillsRoot, 'acw-jobs', 'SKILL.md'),
+    renderCursorHostJobsSkill({ hostLabel: 'Kiro' })
+  );
+
+  // Merge rather than overwrite: `~/.kiro/settings/mcp.json` also carries a
+  // `powers` block that Kiro manages itself and any user-defined servers.
+  let mcpConfig = {};
+  if (fs.existsSync(mcpConfigPath)) {
+    try {
+      mcpConfig = JSON.parse(fs.readFileSync(mcpConfigPath, 'utf8')) || {};
+    } catch {
+      mcpConfig = {};
+    }
+  }
+  mcpConfig.mcpServers = { ...(mcpConfig.mcpServers || {}) };
+  mcpConfig.mcpServers.acw = {
+    command: nodePath,
+    args: [mcpEntry],
+    env: {},
+    timeout: 30000,
+  };
+  writeCleanDirFile(mcpConfigPath, JSON.stringify(mcpConfig, null, 2) + '\n');
+
+  const agentPath = path.join(agentsRoot, 'acw.json');
+  const home = os.homedir();
+  const skillsUriPattern = skillsRoot.startsWith(home)
+    ? `skill://~${skillsRoot.slice(home.length)}/acw-*/SKILL.md`
+    : `skill://${skillsRoot}/acw-*/SKILL.md`;
+  writeCleanDirFile(
+    agentPath,
+    JSON.stringify(renderKiroAgentConfig({ mountedTargets, acwBin, skillsUriPattern }), null, 2) +
+      '\n'
+  );
+
+  return {
+    host: 'kiro',
+    agentPath,
+    skillsRoot,
+    mcpConfigPath,
+    skills: [...mountedTargets.map((t) => `/acw-${t}`), '/acw-flow', 'acw-jobs'],
+  };
+}
+
 export function runInstall({ host = 'all', force = false, registerWithCodexCli = true } = {}) {
   try {
     syncDshClient();
@@ -531,6 +633,9 @@ export function runInstall({ host = 'all', force = false, registerWithCodexCli =
   }
   if (host === 'all' || host === 'cursor') {
     results.push(installForCursorHost({ discovered, force }));
+  }
+  if (host === 'all' || host === 'kiro') {
+    results.push(installForKiroHost({ discovered, force }));
   }
   return { configFile, targetsPath, discovered, results };
 }

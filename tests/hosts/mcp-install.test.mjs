@@ -30,6 +30,7 @@ const {
   dsh: FAKE_DSH,
   grok: FAKE_GROK,
   cursor: FAKE_CURSOR,
+  kiro: FAKE_KIRO,
 } = FAKE_FILES;
 
 function openMcpSession(serverPath, env = process.env) {
@@ -90,7 +91,7 @@ function assertVerbatimSkillContract(skillText, targetId) {
 }
 
 function assertReferenceExclusive(skillsRoot, prefix, relPath, ownerId, patterns, rejectRe) {
-  for (const id of ['agy', 'codex', 'claude', 'dsh', 'grok', 'cursor']) {
+  for (const id of ['agy', 'codex', 'claude', 'dsh', 'grok', 'cursor', 'kiro']) {
     const refPath = path.join(skillsRoot, `${prefix}${id}`, 'references', relPath);
     assert.equal(fs.existsSync(refPath), id === ownerId);
   }
@@ -104,7 +105,7 @@ function assertReferenceExclusive(skillsRoot, prefix, relPath, ownerId, patterns
 
 function assertRenderedCodexSkills(codexPkgRoot) {
   const skillsRoot = path.join(codexPkgRoot, 'skills');
-  for (const id of ['agy', 'codex', 'claude', 'dsh', 'grok', 'cursor']) {
+  for (const id of ['agy', 'codex', 'claude', 'dsh', 'grok', 'cursor', 'kiro']) {
     assertVerbatimSkillContract(fs.readFileSync(path.join(skillsRoot, id, 'SKILL.md'), 'utf8'), id);
   }
   const agySkill = fs.readFileSync(path.join(skillsRoot, 'agy', 'SKILL.md'), 'utf8');
@@ -166,7 +167,10 @@ function assertAgyReferences(agyPluginDir, platform = process.platform) {
     liveSearchForbid
   );
   const agyFlow = fs.readFileSync(path.join(skillsRoot, 'acw-flow', 'SKILL.md'), 'utf8');
-  assert.match(agyFlow, /Orchestrate `agy`, `codex`, `claude`, `dsh`, `grok`, and `cursor`/);
+  assert.match(
+    agyFlow,
+    /Orchestrate `agy`, `codex`, `claude`, `dsh`, `grok`, `cursor`, and `kiro`/
+  );
   assert.match(agyFlow, /`grok\//);
   const agyDraw = fs.readFileSync(path.join(skillsRoot, 'acw-codex/references/draw.md'), 'utf8');
   if (platform === 'win32') {
@@ -264,11 +268,12 @@ test('host installer mounts all detected targets and adheres to host schemas', a
       dsh: mkTarget('dsh', FAKE_DSH, '0.2.2-rc.1-fake'),
       grok: mkTarget('grok', FAKE_GROK, '1.0.93-fake'),
       cursor: mkTarget('cursor', FAKE_CURSOR, '2026.12.04-fake'),
+      kiro: mkTarget('kiro', FAKE_KIRO, '3.9.0-fake'),
     };
 
     const agyPluginsRoot = path.join(tmp, 'agy-plugins');
     const agyRes = installForAgyHost({ discovered, pluginsRoot: agyPluginsRoot });
-    const targets = ['agy', 'codex', 'claude', 'dsh', 'grok', 'cursor'];
+    const targets = ['agy', 'codex', 'claude', 'dsh', 'grok', 'cursor', 'kiro'];
     assert.deepEqual(agyRes.skills, [...targets.map((t) => `acw-${t}`), 'acw-flow', 'acw-jobs']);
     assert.ok(fs.existsSync(path.join(agyRes.pluginDir, 'skills', 'acw-flow', 'SKILL.md')));
     for (const id of targets) {
@@ -370,7 +375,7 @@ test('host installer mounts all detected targets and adheres to host schemas', a
 test('installForCursorHost writes a spec-conformant Agent Plugins bundle', async () => {
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'acw-cursor-plugin-'));
   try {
-    const targets = ['agy', 'codex', 'claude', 'dsh', 'grok', 'cursor'];
+    const targets = ['agy', 'codex', 'claude', 'dsh', 'grok', 'cursor', 'kiro'];
     const discovered = Object.fromEntries(
       targets.map((id) => [
         id,

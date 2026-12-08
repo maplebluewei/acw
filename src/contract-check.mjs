@@ -120,6 +120,28 @@ export const CLI_CONTRACT_SPECS = {
       ],
     },
   ],
+  kiro: [
+    {
+      args: ['chat', '--help'],
+      requiredFlags: [
+        '--no-interactive',
+        '--output-format',
+        '--v3',
+        '--v2',
+        '--model',
+        '--effort',
+        '--trust-all-tools',
+        '--trust-tools',
+        '--trust-workspace',
+        '--resume-id',
+        '--resume',
+        '--wrap',
+        '--agent-engine',
+        '--mode',
+        '--list-models',
+      ],
+    },
+  ],
 };
 
 function formatProbeFailure(r) {

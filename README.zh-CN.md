@@ -158,7 +158,9 @@ export default async ({ prompt: taskPrompt }) => {
 
 ## 安装
 
-需要 **Node.js `>= 20.6`** 以及你想调用的命令行工具（`agy`、`claude`、`codex`、`dsh`、`grok`、`cursor-agent` 装了哪几个就能连哪几个）。
+需要 **Node.js `>= 20.6`** 以及你想调用的命令行工具（`agy`、`claude`、`codex`、`dsh`、`grok`、`cursor-agent`、`kiro-cli` 装了哪几个就能连哪几个）。
+
+Kiro CLI 一条命令装好：`curl -fsSL https://cli.kiro.dev/install | bash`（macOS 也可以 `brew install kiro-cli`），然后 `kiro-cli login`。headless 运行需要已登录凭据或 `KIRO_API_KEY`；只有 `kiro-cli chat --help` 暴露了 acw 依赖的参数时，`acw doctor --check` 才会把 Kiro 标成 `READY`。
 
 > [!TIP]
 > <img src="assets/icons/acw-pixel.svg" width="16" height="16" alt=""> **推荐方式：直接让 AI 帮你安装**。把下面这段话发给你正在用的任意 Coding Agent，它会自动识别你的系统与客户端完成安装并做体检：
@@ -216,6 +218,15 @@ node ~/.acw/repo/bin/acw.mjs install --host cursor
 
 该命令会在 `~/.cursor/plugins/local/acw/` 生成一个自包含的 Agent Plugin：严格符合 1.0.0 规范的根 `plugin.json`、根 `mcp.json` 和 `skills/`，提供 `/acw-*` 技能与 `acw` MCP Server。在 Cursor 里打开 **Customize → Plugins** 或重载窗口即可加载。仓库根同样带有标准清单，因此也可以直接从 GitHub 导入给任何兼容 Agent Plugins 的客户端。Cursor Agent CLI（`agent`，用 `curl https://cursor.com/install -fsS | bash` 安装并 `agent login` 登录）仍可作为被委派的目标端，用 `send --to cursor` 调用。
 
+**Kiro CLI（Agent Skills + 自定义 agent）**
+
+```bash
+git clone https://github.com/maplebluewei/acw.git ~/.acw/repo
+node ~/.acw/repo/bin/acw.mjs install --host kiro
+```
+
+该命令会写三样东西：全局 Agent Skills 到 `~/.kiro/skills/acw-*/SKILL.md`（于是 `/acw-codex`、`/acw-flow` 等可以直接当斜杠命令用）；全局自定义 agent 到 `~/.kiro/agents/acw.json`（内含常驻指令、`@acw` 工具集，以及预先放行的 `mcp acw/*` 与 `skill acw-*` 权限规则）；把 `acw` stdio server 合并进 `~/.kiro/settings/mcp.json`（不会覆盖你已有的 server 和 `powers` 段）。用 `kiro-cli --agent acw chat` 启动；默认 agent 也会自动加载这些技能。
+
 </details>
 
 <details>
@@ -227,8 +238,9 @@ node ~/.acw/repo/bin/acw.mjs install --host cursor
 - **DeepSeek Harness (`dsh`)**：`dsh plugin --profile desktop add 'github:maplebluewei/acw#<tag-or-commit>'`
 - **Grok Build (`grok`)**：`grok plugin update acw`
 - **Cursor**：`git -C ~/.acw/repo pull --ff-only && node ~/.acw/repo/bin/acw.mjs install --host cursor`（然后重载窗口）
+- **Kiro CLI**：`git -C ~/.acw/repo pull --ff-only && node ~/.acw/repo/bin/acw.mjs install --host kiro`（然后新开一个 `kiro-cli` 会话）
 
-Claude Code、Codex 和 Cursor 会按版本号缓存插件，更新完要重启客户端才能生效。随时可以跑 `node <acw路径>/bin/acw.mjs doctor --check`（不消耗任何模型额度）检查各家 CLI（`agy`、`codex`、`claude`、`dsh`、`grok`、`cursor-agent`）路径和参数是否正常；Windows 写法和缓存强制刷新细节见 [docs/INSTALL_FOR_AGENTS.md](docs/INSTALL_FOR_AGENTS.md)。
+Claude Code、Codex 和 Cursor 会按版本号缓存插件，更新完要重启客户端才能生效。随时可以跑 `node <acw路径>/bin/acw.mjs doctor --check`（不消耗任何模型额度）检查各家 CLI（`agy`、`codex`、`claude`、`dsh`、`grok`、`cursor-agent`、`kiro-cli`）路径和参数是否正常；Windows 写法和缓存强制刷新细节见 [docs/INSTALL_FOR_AGENTS.md](docs/INSTALL_FOR_AGENTS.md)。
 
 </details>
 
@@ -242,8 +254,11 @@ Claude Code、Codex 和 Cursor 会按版本号缓存插件，更新完要重启�
 | **DeepSeek Harness** (`dsh`)    | DeepSeek 及自定义提供商  | `/acw-*` | `v4.1-flash` / `flash`, `v4-pro` / `pro`, `<provider>/<model>` |
 | **Grok Build** (`grok`)         | xAI · Grok               | `/acw:*` | `build`, `fast`                                                |
 | **Cursor Agent CLI** (`cursor`) | Cursor · 多模型          | `/acw-*` | `auto`（继承）/ 完整模型 ID                                    |
+| **Kiro CLI** (`kiro`)           | AWS · Kiro               | `/acw-*` | `auto`（继承）/ 完整模型 ID                                    |
 
 Cursor CLI 没有内置模型别名，也没有 `--effort` 参数：`auto` 表示沿用账号默认模型（不传 `--model`），完整 ID 用 `agent models` 查看，自定义别名可写在 `~/.acw/config.json` 的 `mappings.cursor` 里。只读委派用 `--mode ask`（普通 `-p` 仍可能写文件）。
+
+Kiro 走 `kiro-cli chat --v3 --no-interactive --output-format=stream-json`，prompt 从 stdin 传入，且 acw 固定加上 `--trust-workspace`，避免无人值守时卡在「Trust this workspace?」提示。`auto` 表示沿用 `chat.defaultModel`（不传 `--model`），可用 `kiro-cli chat --list-models` 查看模型 ID，也可以用 `mappings.kiro` 自定义别名。`--effort` 只有显式指定时才会透传。Kiro 没有 `--mode ask`，所以只读委派通过 `--trust-tools=fs_read,grep,glob,code,introspect` 收紧工具集，非交互模式下任何写/命令类工具都会被拒绝。
 
 _后续还会陆续接入更多工具——AxisCrossWeave 的驱动层设计得比较轻量，接入新的编程 Agent CLI 很方便。_
 
@@ -270,7 +285,7 @@ _后续还会陆续接入更多工具——AxisCrossWeave 的驱动层设计得�
 
 ### Claude Code 和 Codex 可以互相调用吗？
 
-可以。AxisCrossWeave 支持 **Antigravity (`agy`)**、**OpenAI Codex (`codex`)**、**Claude Code (`claude`)**、**DeepSeek Harness (`dsh`)**、**Grok Build (`grok`)** 与 **Cursor Agent CLI (`cursor`)** 多端双向互调（例如在 Claude Code 里用 `/acw:codex`，在 Codex 里用 `$acw:claude` 或 `$acw:agy`，在 Antigravity / DSH / Cursor 里用 `/acw-*`），同时也提供标准 stdio MCP 工具。
+可以。AxisCrossWeave 支持 **Antigravity (`agy`)**、**OpenAI Codex (`codex`)**、**Claude Code (`claude`)**、**DeepSeek Harness (`dsh`)**、**Grok Build (`grok`)**、**Cursor Agent CLI (`cursor`)** 与 **Kiro CLI (`kiro`)** 多端双向互调（例如在 Claude Code 里用 `/acw:codex`，在 Codex 里用 `$acw:claude` 或 `$acw:agy`，在 Antigravity / DSH / Cursor 里用 `/acw-*`），同时也提供标准 stdio MCP 工具。
 
 ### 怎么把 Claude Code、Codex、Antigravity 串成一个工作流？
 

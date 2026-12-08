@@ -8,7 +8,7 @@ You are a coding agent asked to install, upgrade, or verify **AxisCrossWeave**. 
 ## 0. Prerequisites
 
 1. **Node.js `>= 20.6` and `git`** — verify `node --version` and `git --version`. AxisCrossWeave uses pure ESM with zero runtime dependencies.
-2. **Target harness CLIs (`agy`, `claude`, `codex`, `dsh`, `grok`, `cursor-agent`)** — check which CLIs are installed and authenticated on this machine (`command -v agy claude codex dsh grok cursor-agent` on macOS/Linux, or `Get-Command agy, claude, codex, dsh, grok, cursor-agent` in PowerShell). AxisCrossWeave only needs the host you run in plus whichever peer harnesses the user wants to delegate to.
+2. **Target harness CLIs (`agy`, `claude`, `codex`, `dsh`, `grok`, `cursor-agent`, `kiro-cli`)** — check which CLIs are installed and authenticated on this machine (`command -v agy claude codex dsh grok cursor-agent kiro-cli` on macOS/Linux, or `Get-Command agy, claude, codex, dsh, grok, cursor-agent, kiro-cli` in PowerShell). AxisCrossWeave only needs the host you run in plus whichever peer harnesses the user wants to delegate to.
    - **Never install or authenticate missing target CLIs yourself.** If a target CLI the user wants is missing or unauthenticated, tell them how to install/sign in to that CLI and let them handle it.
 
 ## 1. Detect Which Host Harness You Are Running In
@@ -40,7 +40,7 @@ Follow the section matching the host harness you are currently running inside (o
   node "$HOME\.acw\repo\bin\acw.mjs" install --host agy
   ```
 
-`install --host agy` detects installed peer CLIs (`agy`, `codex`, `claude`, `dsh`, `grok`, `cursor`), writes `~/.gemini/config/plugins/acw/` (skills `acw-<target>` + `acw-flow` + `acw-jobs` + sidecar `acw_board`), and initializes `~/.acw/config.json` and `~/.acw/targets.json`. Pass `--force` if the user wants skills mounted even for targets not yet installed.
+`install --host agy` detects installed peer CLIs (`agy`, `codex`, `claude`, `dsh`, `grok`, `cursor`, `kiro`), writes `~/.gemini/config/plugins/acw/` (skills `acw-<target>` + `acw-flow` + `acw-jobs` + sidecar `acw_board`), and initializes `~/.acw/config.json` and `~/.acw/targets.json`. Pass `--force` if the user wants skills mounted even for targets not yet installed.
 
 **Upgrade** an existing `~/.acw/repo` install:
 
@@ -180,6 +180,49 @@ node ~/.acw/repo/bin/acw.mjs install --host cursor
 
 Restart Cursor (or reload the window) afterwards. The Cursor Agent CLI itself (`agent`) remains a delegation target — install it with `curl https://cursor.com/install -fsS | bash` + `agent login` if it is missing.
 
+## 2g. Kiro CLI (`kiro`) — Install / Upgrade
+
+Kiro CLI consumes the open [Agent Skills](https://agentskills.io) standard, so acw's `SKILL.md` documents work there unchanged; Kiro additionally adds a custom-agent layer that plays the same role as the codex/claude host manifests.
+
+**Install** (set `ACW_KIRO_SKILLS_DIR` / `ACW_KIRO_AGENTS_DIR` / `ACW_KIRO_MCP_CONFIG` to relocate outputs, and `ACW_NODE_BIN` to pin the node used in the MCP entry):
+
+```bash
+git clone https://github.com/maplebluewei/acw.git ~/.acw/repo
+node ~/.acw/repo/bin/acw.mjs install --host kiro
+```
+
+`install --host kiro` does three things and never destroys your existing setup:
+
+1. **Skills** → `~/.kiro/skills/acw-<target>/SKILL.md` for every installed peer CLI, plus `acw-flow` and the internal `acw-jobs`. Kiro exposes them as `/acw-codex`, `/acw-flow`, … slash commands, and its default agent loads them automatically.
+2. **Custom agent** → `~/.kiro/agents/acw.json`: a `prompt` with the standing delegation workflow, `tools: ["read","grep","glob","todo","@acw"]`, `includeMcpJson: true`, and `permissions.rules` that pre-approve `mcp acw/*` and `skill acw-*` so headless runs do not stall on approval prompts. `resources` mounts the skills via `skill://~/.kiro/skills/acw-*/SKILL.md`.
+3. **MCP** → merges `mcpServers.acw` into `~/.kiro/settings/mcp.json`, preserving any servers and the `powers` block Kiro maintains.
+
+`--force` mounts skills for targets whose CLI is not installed yet.
+
+**Verify** (all zero-token):
+
+```bash
+kiro-cli mcp list                      # acw should appear under 🤖 default
+kiro-cli agent list                    # acw should appear as a Global agent
+kiro-cli agent validate --path ~/.kiro/agents/acw.json
+```
+
+**Use**:
+
+```bash
+kiro-cli --agent acw chat              # the pre-configured agent (instructions + tools + skills)
+kiro-cli chat                          # default agent still picks up the /acw-* skills
+```
+
+**Upgrade**:
+
+```bash
+git -C ~/.acw/repo pull --ff-only
+node ~/.acw/repo/bin/acw.mjs install --host kiro
+```
+
+Then start a new `kiro-cli` session. Two Kiro-specific notes: the agent's `permissions.rules` only auto-approve `acw` tools and read-only inspection — `shell` writes still ask; and if you invoke the MCP tools from a plain `kiro-cli chat` (not `--agent acw`) in headless mode, pass `--trust-tools=@acw` explicitly.
+
 ## 3. Verification & Optional Smoke Test
 
 1. **Zero-token CLI & contract verification (run this automatically):**
@@ -209,6 +252,6 @@ Restart Cursor (or reload the window) afterwards. The Cursor Agent CLI itself (`
 Summarize cleanly in the user's language:
 
 1. Whether install/upgrade succeeded (and from GitHub or a local checkout).
-2. The `doctor --check` inventory (which of `agy`, `codex`, `claude`, `dsh`, `grok`, `cursor` are `READY` vs `NOT FOUND`).
+2. The `doctor --check` inventory (which of `agy`, `codex`, `claude`, `dsh`, `grok`, `cursor`, `kiro` are `READY` vs `NOT FOUND`).
 3. Whether the user needs to **restart/reload** their host client before using `/acw-*` / `/acw:*` / `$acw:*` (Claude Code, Codex, Grok Build, and Cursor all cache plugins).
 4. Offer the optional live smoke test if not already run.
