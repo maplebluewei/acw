@@ -78,6 +78,28 @@ test('root Agent Plugins manifest follows the strict 1.0.0 whitelist', () => {
   }
 });
 
+test('Claude plugin ships user-invocable slash commands for every callable skill', () => {
+  const callable = ['agy', 'claude', 'codex', 'cursor', 'dsh', 'flow', 'grok', 'kiro'];
+  const commandsDir = path.join(ROOT_DIR, 'commands');
+  const files = fs
+    .readdirSync(commandsDir)
+    .filter((f) => f.endsWith('.md'))
+    .map((f) => f.slice(0, -3));
+  assert.deepEqual(files.sort(), [...callable].sort());
+  for (const name of callable) {
+    const skillPath = path.join(ROOT_DIR, 'skills', name, 'SKILL.md');
+    const commandPath = path.join(commandsDir, `${name}.md`);
+    assert.ok(fs.existsSync(skillPath), `missing skills/${name}/SKILL.md`);
+    const body = fs.readFileSync(commandPath, 'utf8');
+    assert.match(body, /^---\ndescription: /, `${name}.md needs a description frontmatter`);
+    assert.match(body, new RegExp(`acw:${name}`), `${name}.md must point at its skill`);
+    assert.match(body, /\$ARGUMENTS/, `${name}.md must forward arguments`);
+  }
+  // `jobs` is an internal lifecycle reference (user-invocable: false), so it
+  // deliberately has no slash command.
+  assert.ok(!fs.existsSync(path.join(commandsDir, 'jobs.md')));
+});
+
 test('compareSemver orders stable and pre-release versions accurately', () => {
   assert.equal(compareSemver('0.2.0', '0.1.0'), 1);
   assert.equal(compareSemver('0.1.0', '0.1.0'), 0);
