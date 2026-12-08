@@ -18,6 +18,27 @@ import { loadDshClientModule, runAcwInHome, withTempWorkspace } from '../helpers
 
 const { codex: FAKE_CODEX } = FAKE_FILES;
 
+test('sidebar covers every harness with a pixel icon and a capability chip', () => {
+  const board = fs.readFileSync(path.join(ROOT_DIR, 'src/ui/acw-board.js'), 'utf8');
+  const bundle = fs.readFileSync(path.join(ROOT_DIR, 'dsh', 'client.js'), 'utf8');
+  for (const target of ['agy', 'claude', 'codex', 'cursor', 'dsh', 'grok', 'kiro']) {
+    assert.match(
+      board,
+      new RegExp(`^    ${target}:`, 'm'),
+      `TARGET_PIXEL_SVGS is missing ${target}`
+    );
+    assert.ok(
+      board.includes(`{ id: '${target}', cmd: '/acw-${target}' }`),
+      `capability grid is missing /acw-${target}`
+    );
+    assert.ok(
+      bundle.includes(`/acw-${target}`),
+      `generated dsh/client.js is missing /acw-${target}`
+    );
+  }
+  assert.ok(board.includes('    flow:'), 'TARGET_PIXEL_SVGS is missing flow');
+});
+
 test('sidebar-state queries board, caller attribution, legacy jobs, and safe cancel', async () => {
   await withTempWorkspace(async ({ repo, home }) => {
     // 1. Insert a legacy job without caller_host / caller_session_id
