@@ -32,14 +32,23 @@ export function resolveCursorModelAndEffort({ kind = 'send', model, config } = {
 
 function buildCursorPermissionFlags({ readonly, permissions }) {
   const restricted = permissions === 'restricted';
+  // `-p` does NOT skip the workspace-trust gate: on a directory the CLI has not seen
+  // before it prints "Workspace Trust Required ... pass --trust, --yolo, or -f" and
+  // exits 1 before emitting any JSON, which surfaces as
+  // `cursor ask did not return parseable JSON (exit 1)`. `--force` satisfies that gate
+  // as a side effect, but `--mode ask` must never carry `--force` (it lets the agent
+  // run commands), so `--trust` is passed in every quadrant: it only waives the
+  // directory-trust prompt and grants no extra tool permissions.
   if (readonly) {
     // Plain `-p` can already write workspace files, and `--force` only auto-approves
     // (it is NOT a read-only boundary). `--mode ask` is the only true read-only switch.
-    return restricted ? ['--mode', 'ask', '--sandbox', 'enabled'] : ['--mode', 'ask'];
+    return restricted
+      ? ['--mode', 'ask', '--sandbox', 'enabled', '--trust']
+      : ['--mode', 'ask', '--trust'];
   }
   // Headless runs cannot stop for approval, so writable delegations need --force;
   // `restricted` adds the OS-level sandbox on top of that.
-  return restricted ? ['--force', '--sandbox', 'enabled'] : ['--force'];
+  return restricted ? ['--force', '--sandbox', 'enabled', '--trust'] : ['--force', '--trust'];
 }
 
 function parseCursorJsonStdout(stdout) {

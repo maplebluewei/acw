@@ -93,7 +93,11 @@ function formatTargetStatusLabel(info) {
 }
 
 function formatContractLine(c) {
-  if (c.ok) return `OK (${c.verified_flags} flags across ${c.probes_checked} --help probe(s))`;
+  const degraded = c.missing_optional_flags?.length
+    ? `; older CLI, skipped ${c.missing_optional_flags.map((f) => f.split(': ').pop()).join(', ')}`
+    : '';
+  if (c.ok)
+    return `OK (${c.verified_flags} flags across ${c.probes_checked} --help probe(s)${degraded})`;
   return c.error ? `FAILED (${c.error})` : `DRIFT (missing: ${c.missing_flags.join(', ')})`;
 }
 

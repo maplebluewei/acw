@@ -4,7 +4,11 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { checkTargetCliContract } from '../../src/contract-check.mjs';
-import { claudeDriver, resolveClaudeModelAndEffort } from '../../src/drivers/claude.mjs';
+import {
+  claudeDriver,
+  pruneUnsupportedClaudeFlags,
+  resolveClaudeModelAndEffort,
+} from '../../src/drivers/claude.mjs';
 import { dshDriver, resolveDshModelAndEffort } from '../../src/drivers/dsh.mjs';
 import { extractDshAgentDefaultModelFromText } from '../../src/drivers/dsh-protocol.mjs';
 import { listActiveTargetIds } from '../../src/drivers/index.mjs';
@@ -12,6 +16,25 @@ import { FAKE_FILES } from '../helpers/paths.mjs';
 import { rmTree } from '../helpers/windows.mjs';
 
 const { agy: FAKE_AGY, codex: FAKE_CODEX, claude: FAKE_CLAUDE, dsh: FAKE_DSH } = FAKE_FILES;
+
+// buildInvocation prunes the 2.1-only flags it cannot find in `claude --help`.
+// Pin the reference set so these assertions never depend on which `claude` is
+// installed on the machine running the suite; the legacy probe test clears it.
+process.env.ACW_CLAUDE_FLAGS_OVERRIDE = [
+  '--print',
+  '--output-format',
+  '--verbose',
+  '--add-dir',
+  '--resume',
+  '--model',
+  '--effort',
+  '--permission-mode',
+  '--permission-prompts',
+  '--dangerously-skip-permissions',
+  '--restricted',
+  '--disallowed-tools',
+  '--no-session-persistence',
+].join(',');
 
 test('active target registry exposes the full harness set', () => {
   assert.deepEqual(listActiveTargetIds(), [
@@ -122,6 +145,109 @@ test('claude model/effort resolution and 4-quadrant permission/readonly flags', 
   assert.ok(askRes.args.includes('--no-session-persistence'));
   assert.equal(askRes.args[askRes.args.indexOf('--permission-mode') + 1], 'plan');
   assert.equal(askRes.args[askRes.args.indexOf('--output-format') + 1], 'json');
+});
+
+test('claude prunes the 2.1-only flags instead of failing on an older CLI', () => {
+  const legacySet = new Set([
+    '--print',
+    '--output-format',
+    '--verbose',
+    '--add-dir',
+    '--resume',
+    '--model',
+    '--permission-mode',
+    '--dangerously-skip-permissions',
+    '--disallowed-tools',
+  ]);
+  const args = [
+    '-p',
+    '--output-format',
+    'json',
+    '--add-dir',
+    '/repo',
+    '--resume',
+    'sess-1',
+    '--restricted',
+    '--permission-mode',
+    'plan',
+    '--permission-prompts',
+    'none',
+    '--model',
+    'sonnet',
+    '--effort',
+    'low',
+  ];
+  assert.deepEqual(pruneUnsupportedClaudeFlags(args, legacySet), [
+    '-p',
+    '--output-format',
+    'json',
+    '--add-dir',
+    '/repo',
+    '--resume',
+    'sess-1',
+    '--permission-mode',
+    'plan',
+    '--model',
+    'sonnet',
+  ]);
+  // A failed probe (null) must never strip anything: keep the 2.1 behaviour.
+  assert.deepEqual(pruneUnsupportedClaudeFlags(args, null), args);
+
+  // End-to-end through the probe: point CLAUDE_BIN at a 2.0.x-shaped --help.
+  const prevBin = process.env.CLAUDE_BIN;
+  const prevOverride = process.env.ACW_CLAUDE_FLAGS_OVERRIDE;
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'acw-claude-legacy-'));
+  try {
+    const legacy = path.join(tmpDir, 'legacy-claude.mjs');
+    const legacyHelp = [
+      '--print',
+      '--output-format',
+      '--verbose',
+      '--add-dir',
+      '--resume',
+      '--model',
+      '--permission-mode',
+      '--dangerously-skip-permissions',
+      '--disallowed-tools',
+    ].join(' ');
+    fs.writeFileSync(legacy, `#!/usr/bin/env node\nprocess.stdout.write('${legacyHelp}\\n');\n`);
+    process.env.CLAUDE_BIN = legacy;
+    delete process.env.ACW_CLAUDE_FLAGS_OVERRIDE;
+
+    const legacyAsk = claudeDriver.buildInvocation({
+      kind: 'ask',
+      prompt: 'ping',
+      model: 'sonnet',
+      effort: 'low',
+      workspace: '/repo',
+      permissions: 'restricted',
+    });
+    assert.ok(!legacyAsk.args.includes('--no-session-persistence'));
+    assert.ok(!legacyAsk.args.includes('--effort'));
+    assert.ok(!legacyAsk.args.includes('--restricted'));
+    assert.ok(!legacyAsk.args.includes('--permission-prompts'));
+    assert.ok(!legacyAsk.args.includes('none'));
+    assert.equal(legacyAsk.args[legacyAsk.args.indexOf('--permission-mode') + 1], 'plan');
+    assert.equal(legacyAsk.args[legacyAsk.args.indexOf('--output-format') + 1], 'json');
+
+    const legacySend = claudeDriver.buildInvocation({
+      kind: 'send',
+      prompt: 'fix it',
+      model: 'sonnet',
+      effort: 'high',
+      workspace: '/repo',
+      permissions: 'restricted',
+    });
+    assert.ok(legacySend.args.includes('--verbose'));
+    assert.equal(legacySend.args[legacySend.args.indexOf('--permission-mode') + 1], 'acceptEdits');
+    assert.ok(!legacySend.args.includes('--effort'));
+  } finally {
+    if (prevBin === undefined) delete process.env.CLAUDE_BIN;
+    else process.env.CLAUDE_BIN = prevBin;
+    if (prevOverride === undefined) delete process.env.ACW_CLAUDE_FLAGS_OVERRIDE;
+    else process.env.ACW_CLAUDE_FLAGS_OVERRIDE = prevOverride;
+    rmTree(tmpDir);
+  }
 });
 
 test('claude stream session projects tool_use, touched_files, tool_result, and result', () => {
@@ -360,7 +486,8 @@ test('zero-token CLI contract checker validates all 4 fakes and detects flag dri
     assert.ok(res.verified_flags >= 5);
   }
 
-  // Simulate upstream CLI dropping `--verbose` and `--permission-prompts`
+  // Simulate upstream CLI dropping `--verbose` (required) and `--permission-prompts`
+  // (optional: the driver drops it instead of failing on `unknown option`).
   const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'acw-drift-'));
   try {
     const driftedClaude = path.join(tmpDir, 'drifted-claude.mjs');
@@ -372,7 +499,8 @@ test('zero-token CLI contract checker validates all 4 fakes and detects flag dri
     assert.equal(driftRes.ok, false);
     assert.equal(driftRes.error, null);
     assert.ok(driftRes.missing_flags.some((f) => f.includes('--verbose')));
-    assert.ok(driftRes.missing_flags.some((f) => f.includes('--permission-prompts')));
+    assert.ok(!driftRes.missing_flags.some((f) => f.includes('--permission-prompts')));
+    assert.ok(driftRes.missing_optional_flags.some((f) => f.includes('--permission-prompts')));
 
     // Non-zero probe exit with stderr must surface the real failure rather than flag drift.
     const failingCodex = path.join(tmpDir, 'failing-codex.mjs');

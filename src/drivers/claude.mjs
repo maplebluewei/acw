@@ -1,8 +1,71 @@
+import { spawnSync } from 'node:child_process';
 import { createActivityTracker, excerpt } from '../observation.mjs';
-import { BUILTIN_CONFIG, loadEffectiveConfig } from '../targets.mjs';
+import {
+  BUILTIN_CONFIG,
+  buildSpawnCommand,
+  loadEffectiveConfig,
+  resolveTargetBinary,
+} from '../targets.mjs';
 
 const VALID_EFFORTS = new Set(['low', 'medium', 'high', 'xhigh', 'max']);
 const FILE_MUTATION_TOOLS = new Set(['edit', 'write', 'multiedit', 'notebookedit']);
+
+// `--effort`, `--no-session-persistence`, `--restricted` and `--permission-prompts`
+// all arrived in the 2.1.x line. A 2.0.x binary rejects them with
+// `error: unknown option '...'` and exits before printing anything, so a headless
+// delegation fails with "claude ask did not return parseable JSON". Probe
+// `claude --help` once per process and drop only these four when the installed
+// CLI does not advertise them; everything else is passed through untouched, and a
+// failed probe (no binary, unexpected help shape) keeps the full 2.1 flag set.
+const OPTIONAL_CLAUDE_FLAGS = new Map([
+  ['--effort', 'value'],
+  ['--no-session-persistence', 'bool'],
+  ['--restricted', 'bool'],
+  ['--permission-prompts', 'value'],
+]);
+
+let claudeFlagCache = { bin: null, flags: null };
+
+function claudeSupportedFlags() {
+  if (process.env.ACW_CLAUDE_FLAGS_OVERRIDE !== undefined) {
+    const flags = process.env.ACW_CLAUDE_FLAGS_OVERRIDE.split(',').filter(Boolean);
+    return flags.length ? new Set(flags) : null;
+  }
+  const bin = resolveTargetBinary('claude');
+  if (!bin) return null;
+  if (claudeFlagCache.bin === bin && claudeFlagCache.flags) return claudeFlagCache.flags;
+  const spawnCmd = buildSpawnCommand(bin, ['--help']);
+  const probe = spawnSync(spawnCmd.cmd, spawnCmd.args, {
+    encoding: 'utf8',
+    timeout: 20_000,
+    windowsHide: true,
+    windowsVerbatimArguments: Boolean(spawnCmd.windowsVerbatimArguments),
+    stdio: ['ignore', 'pipe', 'ignore'],
+  });
+  const flags = new Set(
+    `${probe.stdout || ''}\n${probe.stderr || ''}`.match(/--[a-z0-9][a-z0-9-]*/gi) || []
+  );
+  if (!flags.size) return null;
+  claudeFlagCache = { bin, flags };
+  return flags;
+}
+
+export function pruneUnsupportedClaudeFlags(args, supported = claudeSupportedFlags()) {
+  if (!supported) return args;
+  const kept = [];
+  for (let i = 0; i < args.length; i += 1) {
+    const arg = args[i];
+    const kind = OPTIONAL_CLAUDE_FLAGS.get(arg);
+    if (!kind || supported.has(arg)) {
+      kept.push(arg);
+      continue;
+    }
+    if (kind === 'value' && args[i + 1] !== undefined && !String(args[i + 1]).startsWith('-')) {
+      i += 1;
+    }
+  }
+  return kept;
+}
 
 function normalizeClaudeEffort(effort, fallback) {
   if (!effort) return fallback;
@@ -240,7 +303,8 @@ export const claudeDriver = {
       ...permFlags,
       ...modelFlags,
     ];
-    return { args, stdinText: prompt, cwd: workspace };
+    // Older CLIs drop the 2.1-only flags instead of dying on `unknown option`.
+    return { args: pruneUnsupportedClaudeFlags(args), stdinText: prompt, cwd: workspace };
   },
 
   parseForegroundOutput({ stdout, stderr, exitCode }) {

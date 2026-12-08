@@ -7,6 +7,8 @@ description: Point-to-point headless delegation to Cursor Agent CLI (`cursor-age
 
 `$acw:cursor` is a **persona-free** point-to-point delegation primitive. State the concrete task directly in `prompt`, and select `readonly: true` (research/review/verification) vs `readonly: false` (default writable workspace edits). Runs `unrestricted` by default unless `restricted: true` or `config.json` opts into OS sandboxing.
 
+Every invocation carries `--trust`. `-p` does not skip the workspace-trust gate, so a first delegation into a directory the CLI has never seen fails with `Workspace Trust Required` (exit 1, no JSON) unless the workspace is trusted or `--force` is present — and `--force` must not ride along with `--mode ask`, since it authorises command execution.
+
 ## 1. Preferred Path: Bundled `acw` MCP Tools
 
 Always prefer the bundled `acw` MCP tools over raw shell command calls—they run outside host command sandboxing and block cleanly inside a single tool call without polling overhead:

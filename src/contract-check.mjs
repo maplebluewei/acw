@@ -57,12 +57,16 @@ export const CLI_CONTRACT_SPECS = {
         '--add-dir',
         '--resume',
         '--model',
-        '--effort',
         '--permission-mode',
-        '--permission-prompts',
         '--dangerously-skip-permissions',
-        '--restricted',
         '--disallowed-tools',
+      ],
+      // 2.1.x-only. The driver probes `--help` and drops whatever is missing, so an
+      // older binary is a degraded capability, not drift.
+      optionalFlags: [
+        '--effort',
+        '--permission-prompts',
+        '--restricted',
         '--no-session-persistence',
       ],
     },
@@ -177,6 +181,7 @@ export function checkTargetCliContract(targetId, binary) {
       probes_checked: 0,
       verified_flags: 0,
       missing_flags: [],
+      missing_optional_flags: [],
       error: `unknown target ${targetId}`,
     };
   }
@@ -186,11 +191,13 @@ export function checkTargetCliContract(targetId, binary) {
       probes_checked: 0,
       verified_flags: 0,
       missing_flags: [],
+      missing_optional_flags: [],
       error: 'binary not installed',
     };
   }
 
   const missingFlags = [];
+  const missingOptionalFlags = [];
   let verifiedFlags = 0;
 
   for (const probe of probes) {
@@ -201,6 +208,7 @@ export function checkTargetCliContract(targetId, binary) {
         probes_checked: probes.length,
         verified_flags: verifiedFlags,
         missing_flags: missingFlags,
+        missing_optional_flags: missingOptionalFlags,
         error: `probe \`${targetId} ${probe.args.join(' ')}\` failed: ${res.error}`,
       };
     }
@@ -211,6 +219,13 @@ export function checkTargetCliContract(targetId, binary) {
         missingFlags.push(`${probe.args.join(' ')}: ${flag}`);
       }
     }
+    for (const flag of probe.optionalFlags || []) {
+      if (res.output.includes(flag)) {
+        verifiedFlags += 1;
+      } else {
+        missingOptionalFlags.push(`${probe.args.join(' ')}: ${flag}`);
+      }
+    }
   }
 
   return {
@@ -218,6 +233,7 @@ export function checkTargetCliContract(targetId, binary) {
     probes_checked: probes.length,
     verified_flags: verifiedFlags,
     missing_flags: missingFlags,
+    missing_optional_flags: missingOptionalFlags,
     error: null,
   };
 }

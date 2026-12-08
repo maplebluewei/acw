@@ -91,6 +91,7 @@ test('cursor buildInvocation covers 4 permission/readonly quadrants plus resume'
   assert.ok(rw.args.includes('-p'));
   assert.equal(rw.args[rw.args.indexOf('--output-format') + 1], 'stream-json');
   assert.ok(rw.args.includes('--force'));
+  assert.ok(rw.args.includes('--trust'));
   assert.ok(!rw.args.includes('--mode'));
   assert.ok(!rw.args.includes('--sandbox'));
   assert.equal(rw.args[rw.args.indexOf('--model') + 1], 'claude-sonnet-4-5');
@@ -101,6 +102,7 @@ test('cursor buildInvocation covers 4 permission/readonly quadrants plus resume'
   const ro = cursorDriver.buildInvocation({ ...base, readonly: true });
   assert.equal(ro.args[ro.args.indexOf('--mode') + 1], 'ask');
   assert.ok(!ro.args.includes('--force'));
+  assert.ok(ro.args.includes('--trust'));
 
   const rest = cursorDriver.buildInvocation({
     ...base,
@@ -108,6 +110,7 @@ test('cursor buildInvocation covers 4 permission/readonly quadrants plus resume'
     permissions: 'restricted',
   });
   assert.ok(rest.args.includes('--force'));
+  assert.ok(rest.args.includes('--trust'));
   assert.equal(rest.args[rest.args.indexOf('--sandbox') + 1], 'enabled');
 
   const roRest = cursorDriver.buildInvocation({
@@ -118,11 +121,13 @@ test('cursor buildInvocation covers 4 permission/readonly quadrants plus resume'
   assert.equal(roRest.args[roRest.args.indexOf('--mode') + 1], 'ask');
   assert.equal(roRest.args[roRest.args.indexOf('--sandbox') + 1], 'enabled');
   assert.ok(!roRest.args.includes('--force'));
+  assert.ok(roRest.args.includes('--trust'));
 
   const ask = cursorDriver.buildInvocation({ ...base, kind: 'ask' });
   assert.equal(ask.args[ask.args.indexOf('--output-format') + 1], 'json');
   assert.equal(ask.args[ask.args.indexOf('--mode') + 1], 'ask');
   assert.ok(!ask.args.includes('--force'));
+  assert.ok(ask.args.includes('--trust'));
 
   const resumed = cursorDriver.buildInvocation({ ...base, conversationId: 'chat-42' });
   assert.equal(resumed.args[resumed.args.indexOf('--resume') + 1], 'chat-42');
