@@ -71,11 +71,11 @@ test('root Agent Plugins manifest follows the strict 1.0.0 whitelist', () => {
   assert.equal(mcp.$schema, 'https://agent-plugins.org/schemas/1.0.0/mcp.schema.json');
   assert.equal(mcp.mcpServers.acw.command, 'node');
   assert.deepEqual(mcp.mcpServers.acw.args, ['src/mcp/acw-mcp.mjs']);
-  assert.ok(fs.existsSync(path.join(ROOT_DIR, 'skills', 'cursor', 'SKILL.md')));
-  assert.match(
-    fs.readFileSync(path.join(ROOT_DIR, 'skills', 'cursor', 'SKILL.md'), 'utf8'),
-    /\$acw:cursor/
-  );
+  for (const target of ['cursor', 'kiro']) {
+    const skillPath = path.join(ROOT_DIR, 'skills', target, 'SKILL.md');
+    assert.ok(fs.existsSync(skillPath), `missing skills/${target}/SKILL.md`);
+    assert.match(fs.readFileSync(skillPath, 'utf8'), new RegExp(`\\$acw:${target}`));
+  }
 });
 
 test('compareSemver orders stable and pre-release versions accurately', () => {
