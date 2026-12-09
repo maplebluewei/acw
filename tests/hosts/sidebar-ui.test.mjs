@@ -39,7 +39,7 @@ test('sidebar covers every harness with a pixel icon and a capability chip', () 
   assert.ok(board.includes('    flow:'), 'TARGET_PIXEL_SVGS is missing flow');
 });
 
-test('model labels keep full ids and mark inherited models instead of "default"', () => {
+test('model labels keep full ids and prefer the effective model snapshot', () => {
   const boardPath = path.join(ROOT_DIR, 'src/ui/acw-board.js');
   const boardSource = fs.readFileSync(boardPath, 'utf8');
   // Supply a throwaway `globalThis` so the browser-side global assignment at the
@@ -55,12 +55,16 @@ test('model labels keep full ids and mark inherited models instead of "default"'
   assert.equal(shortModelLabel(null, null), 'inherit');
   assert.equal(shortModelLabel(null, 'low'), 'inherit · low');
   assert.equal(shortModelLabel('', null), 'inherit');
-  assert.equal(shortModelLabel(null, null, 'grok-4.7'), 'grok-4.7 · inherit');
-  assert.equal(shortModelLabel(null, 'high', 'deepseek-3.2'), 'deepseek-3.2 · inherit · high');
+  assert.equal(shortModelLabel(null, null, 'grok-4.7'), 'grok-4.7');
+  assert.equal(shortModelLabel(null, 'high', 'deepseek-3.2'), 'deepseek-3.2 · high');
+  assert.equal(shortModelLabel('', null, 'composer-2.5'), 'composer-2.5');
+  assert.equal(shortModelLabel(null, 'low', 'gpt-6-astra'), 'gpt-6-astra · low');
   assert.equal(shortModelLabel('grok-4.7', null, 'ignored-snapshot'), 'grok-4.7');
 
   assert.doesNotMatch(boardSource, /replace\(\/\^deepseek-\//);
   assert.doesNotMatch(boardSource, /return 'default'/);
+  // The snapshot replaces the old "· inherit" suffix; the nuance is in the tooltip.
+  assert.doesNotMatch(boardSource, /· inherit/);
   const bundle = fs.readFileSync(path.join(ROOT_DIR, 'dsh', 'client.js'), 'utf8');
   assert.match(bundle, /modelTitleInherit/);
   assert.match(bundle, /modelTitleEffective/);
