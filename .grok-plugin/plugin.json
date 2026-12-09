@@ -32,7 +32,7 @@
   "mcpServers": {
     "acw": {
       "command": "node",
-      "args": ["${GROK_PLUGIN_ROOT}/src/mcp/acw-mcp.mjs"]
+      "args": ["${CLAUDE_PLUGIN_ROOT}/src/mcp/acw-mcp.mjs"]
     }
   }
 }

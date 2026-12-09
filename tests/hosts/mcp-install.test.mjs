@@ -614,7 +614,10 @@ test('Grok Build plugin manifests expose valid catalog source and acw stdio MCP'
   );
   assert.equal(plugin.name, 'acw');
   assert.equal(plugin.mcpServers?.acw?.command, 'node');
-  assert.deepEqual(plugin.mcpServers?.acw?.args, ['${GROK_PLUGIN_ROOT}/src/mcp/acw-mcp.mjs']);
+  // Grok's MCP loader expands CLAUDE_PLUGIN_ROOT and CURSOR_PLUGIN_ROOT only.
+  // GROK_PLUGIN_ROOT is set for hooks, and a literal ${GROK_PLUGIN_ROOT} arg
+  // makes node fail to spawn, so tool discovery reports a dead connection.
+  assert.deepEqual(plugin.mcpServers?.acw?.args, ['${CLAUDE_PLUGIN_ROOT}/src/mcp/acw-mcp.mjs']);
   assert.equal(market.name, 'acw');
   const entry = market.plugins?.[0];
   assert.equal(entry?.name, 'acw');
