@@ -39,6 +39,77 @@ test('sidebar covers every harness with a pixel icon and a capability chip', () 
   assert.ok(board.includes('    flow:'), 'TARGET_PIXEL_SVGS is missing flow');
 });
 
+test('model labels keep full ids and mark inherited models instead of "default"', () => {
+  const boardPath = path.join(ROOT_DIR, 'src/ui/acw-board.js');
+  const boardSource = fs.readFileSync(boardPath, 'utf8');
+  // Supply a throwaway `globalThis` so the browser-side global assignment at the
+  // end of the source does not leak into the test process.
+  const loadBoard = new Function('globalThis', `${boardSource}\nreturn AcwBoard;`);
+  const { shortModelLabel } = loadBoard({});
+
+  assert.equal(shortModelLabel('deepseek-3.2', null), 'deepseek-3.2');
+  assert.equal(shortModelLabel('grok-4.7', null), 'grok-4.7');
+  assert.equal(shortModelLabel('claude-sonnet-5-5', null), 'claude-sonnet-5-5');
+  assert.equal(shortModelLabel('gpt-6.2-sol', 'high'), 'gpt-6.2-sol · high');
+  assert.equal(shortModelLabel('gemini-4-hydrogen-high', 'high'), 'gemini-4-hydrogen-high');
+  assert.equal(shortModelLabel(null, null), 'inherit');
+  assert.equal(shortModelLabel(null, 'low'), 'inherit · low');
+  assert.equal(shortModelLabel('', null), 'inherit');
+
+  assert.doesNotMatch(boardSource, /replace\(\/\^deepseek-\//);
+  assert.doesNotMatch(boardSource, /return 'default'/);
+  const bundle = fs.readFileSync(path.join(ROOT_DIR, 'dsh', 'client.js'), 'utf8');
+  assert.match(bundle, /modelTitleInherit/);
+  assert.match(bundle, /roleEl\.title/);
+});
+
+test('board items forward model_inherit so inherited models stay distinguishable', async () => {
+  await withTempWorkspace(async ({ repo }) => {
+    updateState((state) => {
+      state.jobs.push(
+        {
+          id: 'kiro-inherit-001',
+          target: 'kiro',
+          status: 'done',
+          model: null,
+          model_inherit: true,
+          started_at: '2026-01-01T00:00:00.000Z',
+          finished_at: '2026-01-01T00:00:05.000Z',
+        },
+        {
+          id: 'kiro-explicit-001',
+          target: 'kiro',
+          status: 'done',
+          model: 'deepseek-3.2',
+          model_inherit: false,
+          started_at: '2026-01-01T00:00:01.000Z',
+          finished_at: '2026-01-01T00:00:06.000Z',
+        },
+        {
+          id: 'legacy-null-001',
+          target: 'cursor',
+          status: 'done',
+          started_at: '2026-01-01T00:00:02.000Z',
+          finished_at: '2026-01-01T00:00:07.000Z',
+        }
+      );
+    }, repo);
+
+    const board = listWorkspaceBoard(pathToFileURL(repo).href, {
+      callerSessionId: 'no-such-session',
+    });
+    const inheritJob = board.jobs.find((j) => j.id === 'kiro-inherit-001');
+    const explicitJob = board.jobs.find((j) => j.id === 'kiro-explicit-001');
+    const legacyJob = board.jobs.find((j) => j.id === 'legacy-null-001');
+    assert.equal(inheritJob.model, null);
+    assert.equal(inheritJob.model_inherit, true);
+    assert.equal(explicitJob.model, 'deepseek-3.2');
+    assert.equal(explicitJob.model_inherit, false);
+    assert.equal(legacyJob.model, null);
+    assert.equal(legacyJob.model_inherit, true, 'legacy jobs without the flag count as inherit');
+  });
+});
+
 test('sidebar-state queries board, caller attribution, legacy jobs, and safe cancel', async () => {
   await withTempWorkspace(async ({ repo, home }) => {
     // 1. Insert a legacy job without caller_host / caller_session_id

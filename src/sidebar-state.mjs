@@ -198,6 +198,7 @@ function buildBoardJobItem(job, normalizedCallerSessionId, familyEntry = null) {
     target: job.target,
     status,
     model: job.model || null,
+    model_inherit: job.model_inherit ?? job.model == null,
     effort: job.effort || null,
     readonly: Boolean(job.readonly),
     permissions: job.permissions || 'unrestricted',

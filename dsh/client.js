@@ -1336,6 +1336,10 @@ body[data-ds-dark-theme] .acw-board,
           todayAt: (hm) => `今天 ${hm}`,
           yesterdayAt: (hm) => `昨天 ${hm}`,
           refreshTip: '刷新当前工作区委派记录',
+          modelTitleExplicit: (m, e) => `模型：${m}${e ? ` · 推理强度：${e}` : ''}`,
+          modelTitleInherit: (e) =>
+            `模型：未指定，继承宿主 CLI 默认（acw 未记录具体型号）${e ? ` · 推理强度：${e}` : ''}`,
+          modelTitleFlow: (n) => `工作流：${n}（此处显示的是流程名，不是模型）`,
         },
         en: {
           capSub: 'Cross-harness delegation',
@@ -1374,6 +1378,10 @@ body[data-ds-dark-theme] .acw-board,
           todayAt: (hm) => `Today ${hm}`,
           yesterdayAt: (hm) => `Yesterday ${hm}`,
           refreshTip: 'Refresh workspace delegations',
+          modelTitleExplicit: (m, e) => `Model: ${m}${e ? ` · Effort: ${e}` : ''}`,
+          modelTitleInherit: (e) =>
+            `Model: not specified, inherits the host CLI default (exact model not recorded)${e ? ` · Effort: ${e}` : ''}`,
+          modelTitleFlow: (n) => `Flow: ${n} (this is a workflow name, not a model)`,
         },
       };
 
@@ -1817,15 +1825,16 @@ body[data-ds-dark-theme] .acw-board,
 
       function shortModelLabel(model, effort) {
         const base = String(model || '').trim();
-        if (!base) return effort ? `default · ${effort}` : 'default';
-        const compact = base
-          .replace(/^gemini-/, '')
-          .replace(/^deepseek-/, '')
-          .replace(/^claude-/, '')
-          .replace(/^gpt-/, '')
-          .replace(/^grok-/, '');
-        if (effort && !compact.endsWith(`-${effort}`)) return `${compact} · ${effort}`;
-        return compact;
+        // A null model means the caller never picked one: the driver resolved an
+        // `inherit`/`auto`/`default` sentinel to null so the host CLI keeps its own
+        // default. Rendering that as "default" implied a model literally named
+        // default; "inherit" states what actually happened. Keep the full model id
+        // too — stripping vendor prefixes turned `deepseek-3.2` into `3.2` and
+        // `grok-4.7` into `4.7`, which collide across targets and disagree with the
+        // full ids shown by the flow trace renderer.
+        if (!base) return effort ? `inherit · ${effort}` : 'inherit';
+        if (effort && !base.endsWith(`-${effort}`)) return `${base} · ${effort}`;
+        return base;
       }
 
       function formatWorkspaceLabel(raw) {
@@ -2621,6 +2630,14 @@ body[data-ds-dark-theme] .acw-board,
               : shortModelLabel(job.model, job.effort);
           const nextRole = `${targetId} · ${modelTag}`;
           if (rec.roleEl.textContent !== nextRole) rec.roleEl.textContent = nextRole;
+          const labels = t();
+          const modelTitle =
+            targetId === 'flow'
+              ? labels.modelTitleFlow(modelTag)
+              : job.model
+                ? labels.modelTitleExplicit(String(job.model).trim(), job.effort)
+                : labels.modelTitleInherit(job.effort);
+          if (rec.roleEl.title !== modelTitle) rec.roleEl.title = modelTitle;
 
           const nextPillsSig = JSON.stringify([
             Boolean(job.caller_match),
@@ -3059,7 +3076,9 @@ body[data-ds-dark-theme] .acw-board,
         };
       }
 
-      return { mount };
+      // `mount` is the only runtime entry point; exposing the label formatter lets
+      // unit tests assert the exact model text without driving the whole DOM.
+      return { mount, shortModelLabel };
     })();
 
     function ensureStyles() {
