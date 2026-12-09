@@ -28,11 +28,13 @@ import {
   renderCursorHostTargetSkill,
   renderGrokSearchReference,
 } from './installer-templates.mjs';
+import { installForGrokHost } from './grok-host-install.mjs';
 import { renderKiroAgentConfig } from './kiro-agent-template.mjs';
 import { syncDshClient } from './ui/sync-dsh-client.mjs';
 import { PACKAGE_VERSION } from './update-check.mjs';
 
 export { ACW_BIN_PATH, PACKAGE_ROOT } from './installer-templates.mjs';
+export { installForGrokHost } from './grok-host-install.mjs';
 
 function writeCleanDirFile(filePath, content) {
   fs.mkdirSync(path.dirname(filePath), { recursive: true });
@@ -636,6 +638,9 @@ export function runInstall({ host = 'all', force = false, registerWithCodexCli =
   }
   if (host === 'all' || host === 'kiro') {
     results.push(installForKiroHost({ discovered, force }));
+  }
+  if (host === 'all' || host === 'grok') {
+    results.push(installForGrokHost({ discovered, force }));
   }
   return { configFile, targetsPath, discovered, results };
 }

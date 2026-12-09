@@ -205,9 +205,13 @@ _（也可以直接在 DeepSeek Harness 桌面端侧边栏 **Plugins** 里填 `g
 **Grok Build (`grok`)**
 
 ```bash
-grok plugin marketplace add maplebluewei/acw
-grok plugin install acw@acw --trust
+git clone https://github.com/maplebluewei/acw.git ~/.acw/repo
+node ~/.acw/repo/bin/acw.mjs install --host grok
+grok plugin uninstall acw
+grok plugin install ~/.acw/grok-plugin --trust
 ```
+
+该命令会在 `~/.acw/grok-plugin/` 生成自包含插件（`skills/acw-*` + `commands/acw-*.md`），于是 Grok Build 注册的是 `/acw-codex`、`/acw-flow` 等斜杠命令。Grok 按插件 skill 的 frontmatter `name` 原样注册，只有名字冲突时才加插件名限定；直接从 marketplace 安装仓库根会变成裸名 `/kiro`、`/cursor`。重启 Grok Build 后生效。
 
 **Cursor（Agent Plugins 1.0.0）**
 
@@ -236,7 +240,7 @@ node ~/.acw/repo/bin/acw.mjs install --host kiro
 - **Claude Code (`claude`)**：`claude plugin marketplace update acw && claude plugin update acw@acw`
 - **OpenAI Codex (`codex`)**：`codex plugin marketplace upgrade && codex plugin add acw@acw`
 - **DeepSeek Harness (`dsh`)**：`dsh plugin --profile desktop add 'github:maplebluewei/acw#<tag-or-commit>'`
-- **Grok Build (`grok`)**：`grok plugin update acw`
+- **Grok Build (`grok`)**：`git -C ~/.acw/repo pull --ff-only && node ~/.acw/repo/bin/acw.mjs install --host grok && grok plugin update acw`（然后重启 Grok Build）
 - **Cursor**：`git -C ~/.acw/repo pull --ff-only && node ~/.acw/repo/bin/acw.mjs install --host cursor`（然后重载窗口）
 - **Kiro CLI**：`git -C ~/.acw/repo pull --ff-only && node ~/.acw/repo/bin/acw.mjs install --host kiro`（然后新开一个 `kiro-cli` 会话）
 
@@ -252,7 +256,7 @@ Claude Code、Codex 和 Cursor 会按版本号缓存插件，更新完要重启�
 | **Codex** (`codex`)             | OpenAI · GPT             | `$acw:*` | `sol`, `terra`, `astra`, `luna`                                |
 | **Claude Code** (`claude`)      | Anthropic · Claude       | `/acw:*` | `sonnet`, `opus`, `haiku`, `fable`                             |
 | **DeepSeek Harness** (`dsh`)    | DeepSeek 及自定义提供商  | `/acw-*` | `v4.1-flash` / `flash`, `v4-pro` / `pro`, `<provider>/<model>` |
-| **Grok Build** (`grok`)         | xAI · Grok               | `/acw:*` | `build`, `fast`                                                |
+| **Grok Build** (`grok`)         | xAI · Grok               | `/acw-*` | `build`, `fast`                                                |
 | **Cursor Agent CLI** (`cursor`) | Cursor · 多模型          | `/acw-*` | `auto`（继承）/ 完整模型 ID                                    |
 | **Kiro CLI** (`kiro`)           | AWS · Kiro               | `/acw-*` | `auto`（继承）/ 完整模型 ID                                    |
 
@@ -285,7 +289,7 @@ _后续还会陆续接入更多工具——AxisCrossWeave 的驱动层设计得�
 
 ### Claude Code 和 Codex 可以互相调用吗？
 
-可以。AxisCrossWeave 支持 **Antigravity (`agy`)**、**OpenAI Codex (`codex`)**、**Claude Code (`claude`)**、**DeepSeek Harness (`dsh`)**、**Grok Build (`grok`)**、**Cursor Agent CLI (`cursor`)** 与 **Kiro CLI (`kiro`)** 多端双向互调（例如在 Claude Code 里用 `/acw:codex`，在 Codex 里用 `$acw:claude` 或 `$acw:agy`，在 Antigravity / DSH / Cursor 里用 `/acw-*`），同时也提供标准 stdio MCP 工具。
+可以。AxisCrossWeave 支持 **Antigravity (`agy`)**、**OpenAI Codex (`codex`)**、**Claude Code (`claude`)**、**DeepSeek Harness (`dsh`)**、**Grok Build (`grok`)**、**Cursor Agent CLI (`cursor`)** 与 **Kiro CLI (`kiro`)** 多端双向互调（例如在 Claude Code 里用 `/acw:codex`，在 Codex 里用 `$acw:claude` 或 `$acw:agy`，在 Antigravity / DSH / Cursor / Kiro / Grok Build 里用 `/acw-*`），同时也提供标准 stdio MCP 工具。
 
 ### 怎么把 Claude Code、Codex、Antigravity 串成一个工作流？
 

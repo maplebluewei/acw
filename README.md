@@ -206,9 +206,13 @@ _(Or in the DeepSeek Harness desktop app: **Plugins** → install from `github:m
 **Grok Build (`grok`)**
 
 ```bash
-grok plugin marketplace add maplebluewei/acw
-grok plugin install acw@acw --trust
+git clone https://github.com/maplebluewei/acw.git ~/.acw/repo
+node ~/.acw/repo/bin/acw.mjs install --host grok
+grok plugin uninstall acw
+grok plugin install ~/.acw/grok-plugin --trust
 ```
+
+This generates a self-contained plugin at `~/.acw/grok-plugin/` with `skills/acw-*` and `commands/acw-*.md`, so Grok Build registers `/acw-codex`, `/acw-flow`, … as slash commands. Grok names plugin skills after their frontmatter `name` and only qualifies them with the plugin name on collisions, so installing the repository root directly from a marketplace instead exposes bare `/kiro`, `/cursor` names. Restart Grok Build to load the generated plugin.
 
 **Cursor (Agent Plugins 1.0.0)**
 
@@ -237,7 +241,7 @@ This writes global Agent Skills to `~/.kiro/skills/acw-*/SKILL.md` (so `/acw-cod
 - **Claude Code (`claude`)**: `claude plugin marketplace update acw && claude plugin update acw@acw`
 - **OpenAI Codex (`codex`)**: `codex plugin marketplace upgrade && codex plugin add acw@acw`
 - **DeepSeek Harness (`dsh`)**: `dsh plugin --profile desktop add 'github:maplebluewei/acw#<tag-or-commit>'`
-- **Grok Build (`grok`)**: `grok plugin update acw`
+- **Grok Build (`grok`)**: `git -C ~/.acw/repo pull --ff-only && node ~/.acw/repo/bin/acw.mjs install --host grok && grok plugin update acw` (then restart Grok Build)
 - **Cursor**: `git -C ~/.acw/repo pull --ff-only && node ~/.acw/repo/bin/acw.mjs install --host cursor` (then reload the window)
 - **Kiro CLI**: `git -C ~/.acw/repo pull --ff-only && node ~/.acw/repo/bin/acw.mjs install --host kiro` (then start a new `kiro-cli` session)
 
@@ -253,7 +257,7 @@ Claude Code, Codex, and Cursor cache plugins by version and require a restart af
 | **Codex** (`codex`)             | OpenAI · GPT                | `$acw:*`   | `sol`, `terra`, `astra`, `luna`                                |
 | **Claude Code** (`claude`)      | Anthropic · Claude          | `/acw:*`   | `sonnet`, `opus`, `haiku`, `fable`                             |
 | **DeepSeek Harness** (`dsh`)    | DeepSeek & custom providers | `/acw-*`   | `v4.1-flash` / `flash`, `v4-pro` / `pro`, `<provider>/<model>` |
-| **Grok Build** (`grok`)         | xAI · Grok                  | `/acw:*`   | `build`, `fast`                                                |
+| **Grok Build** (`grok`)         | xAI · Grok                  | `/acw-*`   | `build`, `fast`                                                |
 | **Cursor Agent CLI** (`cursor`) | Cursor · multi-provider     | `/acw-*`   | `auto` (inherit) / full model IDs                              |
 | **Kiro CLI** (`kiro`)           | AWS · Kiro                  | `/acw-*`   | `auto` (inherit) / full model IDs                              |
 
@@ -288,7 +292,7 @@ Full peer stream logs live out-of-tree under `~/.acw/trajectories/` so your repo
 
 ### Can I call OpenAI Codex from Claude Code (and vice versa)?
 
-Yes. AxisCrossWeave supports bidirectional, peer-to-peer delegation across **Antigravity (`agy`)**, **OpenAI Codex (`codex`)**, **Claude Code (`claude`)**, **DeepSeek Harness (`dsh`)**, **Grok Build (`grok`)**, **Cursor Agent CLI (`cursor`)**, and **Kiro CLI (`kiro`)** via native host slash commands (`/acw:codex` in Claude Code, `$acw:claude` or `$acw:agy` in Codex, `/acw-*` in Antigravity, DSH, and Cursor) and its stdio MCP server.
+Yes. AxisCrossWeave supports bidirectional, peer-to-peer delegation across **Antigravity (`agy`)**, **OpenAI Codex (`codex`)**, **Claude Code (`claude`)**, **DeepSeek Harness (`dsh`)**, **Grok Build (`grok`)**, **Cursor Agent CLI (`cursor`)**, and **Kiro CLI (`kiro`)** via native host slash commands (`/acw:codex` in Claude Code, `$acw:claude` or `$acw:agy` in Codex, `/acw-*` in Antigravity, DSH, Cursor, Kiro CLI, and Grok Build) and its stdio MCP server.
 
 ### How do I orchestrate Claude Code, Codex, and Antigravity together in one workflow?
 

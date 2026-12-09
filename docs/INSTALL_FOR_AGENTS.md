@@ -133,20 +133,24 @@ Once enabled, the Cordis bundle (`dsh/index.mjs` + `dsh/client.js`) registers `/
 
 ## 2e. Grok Build (`grok`) — Install / Upgrade
 
-**Install** (from GitHub marketplace, or directly from a local checkout via `grok plugin install /path/to/acw --trust`):
+**Install** — generate a dedicated `/acw-*` plugin and install it from a local path. Do **not** install the checkout root directly: Grok registers plugin skills under their bare frontmatter `name` and only qualifies them with the plugin name on collisions, which would expose `/kiro`, `/cursor`, … instead of `/acw-*`.
 
 ```bash
-grok plugin marketplace add maplebluewei/acw
-grok plugin install acw@acw --trust
+git clone https://github.com/maplebluewei/acw.git ~/.acw/repo
+node ~/.acw/repo/bin/acw.mjs install --host grok
+grok plugin uninstall acw
+grok plugin install ~/.acw/grok-plugin --trust
 ```
 
 **Upgrade** an existing install:
 
 ```bash
+git -C ~/.acw/repo pull --ff-only
+node ~/.acw/repo/bin/acw.mjs install --host grok
 grok plugin update acw
 ```
 
-Restart Grok Build afterwards so the bundled `skills/` and `acw` MCP server load cleanly into the active session.
+Restart Grok Build afterwards so the generated `skills/`, `commands/` and `acw` MCP server load cleanly into the active session.
 
 ## 2f. Cursor — Install / Upgrade (Agent Plugins 1.0.0)
 

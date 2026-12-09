@@ -253,8 +253,8 @@ function formatCodexRegistrationStatus(reg) {
 
 export function cmdInstall(opts) {
   const host = (opts.host || 'all').toLowerCase();
-  if (!['all', 'agy', 'codex', 'cursor', 'kiro'].includes(host)) {
-    die(`invalid --host "${opts.host}" (expected all|agy|codex|cursor|kiro)`);
+  if (!['all', 'agy', 'codex', 'cursor', 'kiro', 'grok'].includes(host)) {
+    die(`invalid --host "${opts.host}" (expected all|agy|codex|cursor|kiro|grok)`);
   }
   const outcome = runInstall({
     host,
@@ -294,6 +294,13 @@ export function cmdInstall(opts) {
         `Installed Kiro CLI host -> ${r.agentPath}\n` +
           `  skills: ${r.skills.join(', ')} (in ${r.skillsRoot})\n` +
           `  mcp server: acw (in ${r.mcpConfigPath})\n`
+      );
+    } else if (r.host === 'grok') {
+      process.stdout.write(
+        `Generated Grok Build plugin -> ${r.pluginDir}\n` +
+          `  slash commands: ${r.commands.join(', ')}\n` +
+          `  mcp server: acw (in ${r.mcpConfigPath})\n` +
+          `  install: grok plugin uninstall acw && grok plugin install ${r.pluginDir} --trust\n`
       );
     }
   }
