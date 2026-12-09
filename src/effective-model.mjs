@@ -186,8 +186,45 @@ function pickClaudeConfigModel(data) {
   );
 }
 
+function pickGrokModelsCache(data) {
+  // The agent-host daemon caches the account's model list here; the entry the
+  // CLI actually runs when `--model` is omitted is flagged `defaultOn: true`.
+  const models = data?.models;
+  if (!models || typeof models !== 'object') return null;
+  for (const entry of Object.values(models)) {
+    if (entry && entry.defaultOn === true) return entry.serverModelName || entry.name || null;
+  }
+  return null;
+}
+
+function parseGrokModelsCli(text) {
+  // `grok models` prints "Default model: grok-4.7" and marks the list entry
+  // with "* grok-4.7 (default)". Prefer the explicit header; both forms are
+  // plain text (there is no --format json on grok 2.0.x).
+  const lines = String(text || '').split(/\r?\n/u);
+  for (const line of lines) {
+    const m = /^\s*Default model:\s*(\S+)\s*$/iu.exec(line);
+    if (m) return m[1];
+  }
+  for (const line of lines) {
+    const m = /^\s*\*\s+(\S+)\s+\(default\)/iu.exec(line);
+    if (m) return m[1];
+  }
+  return null;
+}
+
 function dshProfilePaths(ctx) {
-  return [path.join(ctx.homeDir, '.dsh', 'profiles', 'headless', 'cordis.patch.yml')];
+  // `profile headless` is what acw launches, but the default model is often
+  // only written in the desktop profile patch (`agent-default-model`). Probe
+  // headless first, then fall back through the other profiles' patch/base.
+  const dshHome = ctx.env.DSH_HOME || path.join(ctx.homeDir, '.dsh');
+  const profiles = path.join(dshHome, 'profiles');
+  const files = [];
+  for (const name of ['headless', 'desktop', 'web']) {
+    files.push(path.join(profiles, name, 'cordis.patch.yml'));
+    files.push(path.join(profiles, name, 'cordis.yml'));
+  }
+  return files;
 }
 
 /**
@@ -241,9 +278,12 @@ const HOST_PROBES = {
       run: cliModelProbe(['chat', '--list-models', '--format', 'json'], parseKiroJsonModels, 8000),
     },
   ],
-  // dsh / grok / agy expose no reliable non-interactive model query, so these
-  // are best-effort config reads only. An unresolved probe is expected here;
-  // pin the value with ACW_EFFECTIVE_MODEL_<TARGET> or defaults.<target>.model.
+  // dsh / grok / agy have no single canonical config file, so each has a small
+  // ordered chain. grok's agent-host cache is authoritative and free; `grok
+  // models` (~1.3s cold start) is only a fallback. dsh keeps its default in a
+  // profile patch. agy has no installable query, so acw's own configured
+  // default is the last resort. Any of them can still be pinned with
+  // ACW_EFFECTIVE_MODEL_<TARGET> or defaults.<target>.effectiveModel.
   dsh: [
     { source: 'env', run: (ctx) => cleanModelId(ctx.env.DSH_MODEL) },
     {
@@ -261,7 +301,16 @@ const HOST_PROBES = {
     { source: 'env', run: (ctx) => cleanModelId(ctx.env.GROK_MODEL) },
     {
       source: 'host_config',
+      run: (ctx) =>
+        firstJsonModel(ctx, ['.grok/agent-host/models_cache.json'], pickGrokModelsCache),
+    },
+    {
+      source: 'host_config',
       run: (ctx) => firstJsonModel(ctx, ['.grok/config.json'], (data) => data?.model),
+    },
+    {
+      source: 'host_cli',
+      run: cliModelProbe(['models'], parseGrokModelsCli, 6000),
     },
   ],
   agy: [
@@ -269,6 +318,13 @@ const HOST_PROBES = {
     {
       source: 'host_config',
       run: (ctx) => firstJsonModel(ctx, ['.agy/config.json'], (data) => data?.model),
+    },
+    {
+      // Normally agy short-circuits as `explicit` (its driver always resolves
+      // a concrete model). When a caller forces `inherit`, fall back to acw's
+      // configured default rather than an unanswerable `inherit`.
+      source: 'acw_default',
+      run: (ctx) => cleanModelId(ctx.config?.defaults?.agy?.model),
     },
   ],
 };

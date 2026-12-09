@@ -331,3 +331,164 @@ test('probe results are cached within the TTL and expire afterwards', () => {
     assert.equal(spawn.calls.length, 2, 'stale cache entry is refreshed');
   });
 });
+
+test('grok reads the agent-host model cache first and falls back to `grok models`', () => {
+  withTempHome((home) => {
+    writeHomeFile(
+      home,
+      '.grok/agent-host/models_cache.json',
+      JSON.stringify({
+        models: {
+          '0000': { name: 'grok-4.7', serverModelName: 'grok-4.7', defaultOn: true },
+          '0001': { name: 'grok-4.6', defaultOn: false },
+        },
+      })
+    );
+    const spawn = fakeSpawn({ models: ok('Default model: should-not-be-used\n') });
+    assert.deepEqual(
+      resolveEffectiveModel({
+        targetId: 'grok',
+        binary: '/tmp/grok',
+        homeDir: home,
+        env: {},
+        spawnSyncFn: spawn.fn,
+      }),
+      { effective_model: 'grok-4.7', effective_model_source: 'host_config' }
+    );
+    assert.equal(spawn.calls.length, 0, 'the free cache read wins over the CLI');
+  });
+
+  withTempHome((home) => {
+    writeHomeFile(home, '.grok/config.json', JSON.stringify({ model: 'legacy-grok' }));
+    const spawn = fakeSpawn({ models: ok('Default model: should-not-be-used\n') });
+    assert.deepEqual(
+      resolveEffectiveModel({
+        targetId: 'grok',
+        binary: '/tmp/grok',
+        homeDir: home,
+        env: {},
+        spawnSyncFn: spawn.fn,
+      }),
+      { effective_model: 'legacy-grok', effective_model_source: 'host_config' }
+    );
+    assert.equal(spawn.calls.length, 0);
+  });
+
+  withTempHome((home) => {
+    const header = fakeSpawn({
+      models: ok(
+        'You are logged in with cursor.com.\n\n' +
+          'Default model: grok-4.7\n\n' +
+          'Available models:\n  * grok-4.7 (default)\n  - grok-4.6\n'
+      ),
+    });
+    assert.deepEqual(
+      resolveEffectiveModel({
+        targetId: 'grok',
+        binary: '/tmp/grok',
+        homeDir: home,
+        env: {},
+        spawnSyncFn: header.fn,
+      }),
+      { effective_model: 'grok-4.7', effective_model_source: 'host_cli' }
+    );
+    assert.equal(header.calls.length, 1);
+    assert.equal(header.calls[0].opts.timeout, 6000, 'grok models gets a longer cold-start budget');
+
+    clearEffectiveModelProbeCache();
+    const marker = fakeSpawn({ models: ok('Available models:\n  * grok-4.6 (default)\n') });
+    assert.deepEqual(
+      resolveEffectiveModel({
+        targetId: 'grok',
+        binary: '/tmp/grok',
+        homeDir: home,
+        env: {},
+        spawnSyncFn: marker.fn,
+      }),
+      { effective_model: 'grok-4.6', effective_model_source: 'host_cli' }
+    );
+  });
+});
+
+test('grok env and override probes win over host config', () => {
+  withTempHome((home) => {
+    writeHomeFile(
+      home,
+      '.grok/agent-host/models_cache.json',
+      JSON.stringify({ models: { a: { name: 'grok-4.7', defaultOn: true } } })
+    );
+    const spawn = fakeSpawn();
+    const base = { targetId: 'grok', binary: '/tmp/grok', homeDir: home, spawnSyncFn: spawn.fn };
+    assert.deepEqual(resolveEffectiveModel({ ...base, env: { GROK_MODEL: 'env-grok' } }), {
+      effective_model: 'env-grok',
+      effective_model_source: 'env',
+    });
+    assert.deepEqual(
+      resolveEffectiveModel({ ...base, env: { ACW_EFFECTIVE_MODEL_GROK: 'pinned-grok' } }),
+      { effective_model: 'pinned-grok', effective_model_source: 'override' }
+    );
+    assert.equal(spawn.calls.length, 0);
+  });
+});
+
+test('dsh probes headless-first across profile patches and honours DSH_HOME', () => {
+  withTempHome((home) => {
+    writeHomeFile(
+      home,
+      '.dsh/profiles/desktop/cordis.patch.yml',
+      '- id: agent-default-model\n  config:\n    model: deepseek-v4-pro\n'
+    );
+    const spawn = fakeSpawn();
+    const base = { targetId: 'dsh', homeDir: home, env: {}, spawnSyncFn: spawn.fn };
+    assert.deepEqual(resolveEffectiveModel(base), {
+      effective_model: 'deepseek-v4-pro',
+      effective_model_source: 'host_config',
+    });
+
+    clearEffectiveModelProbeCache();
+    writeHomeFile(
+      home,
+      '.dsh/profiles/headless/cordis.patch.yml',
+      '- id: agent-default-model\n  config:\n    model: deepseek-flash\n'
+    );
+    assert.deepEqual(resolveEffectiveModel(base), {
+      effective_model: 'deepseek-flash',
+      effective_model_source: 'host_config',
+    });
+
+    clearEffectiveModelProbeCache();
+    const custom = path.join(home, 'custom-dsh');
+    fs.mkdirSync(path.join(custom, 'profiles', 'desktop'), { recursive: true });
+    fs.writeFileSync(
+      path.join(custom, 'profiles', 'desktop', 'cordis.patch.yml'),
+      'model: custom-model\n'
+    );
+    assert.deepEqual(resolveEffectiveModel({ ...base, env: { DSH_HOME: custom } }), {
+      effective_model: 'custom-model',
+      effective_model_source: 'host_config',
+    });
+    assert.equal(spawn.calls.length, 0, 'dsh never spawns a CLI');
+  });
+});
+
+test('agy falls back to acw defaults only when inherit is forced', () => {
+  withTempHome((home) => {
+    const spawn = fakeSpawn();
+    const base = { targetId: 'agy', homeDir: home, env: {}, spawnSyncFn: spawn.fn };
+    assert.deepEqual(resolveEffectiveModel(base), {
+      effective_model: null,
+      effective_model_source: 'unresolved',
+    });
+
+    const configured = { defaults: { agy: { model: 'gemini-4-hydrogen-medium' } } };
+    assert.deepEqual(resolveEffectiveModel({ ...base, config: configured }), {
+      effective_model: 'gemini-4-hydrogen-medium',
+      effective_model_source: 'acw_default',
+    });
+    assert.deepEqual(
+      resolveEffectiveModel({ ...base, config: configured, env: { AGY_MODEL: 'env-agy' } }),
+      { effective_model: 'env-agy', effective_model_source: 'env' }
+    );
+    assert.equal(spawn.calls.length, 0);
+  });
+});
