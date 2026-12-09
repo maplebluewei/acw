@@ -1337,6 +1337,9 @@ body[data-ds-dark-theme] .acw-board,
           yesterdayAt: (hm) => `昨天 ${hm}`,
           refreshTip: '刷新当前工作区委派记录',
           modelTitleExplicit: (m, e) => `模型：${m}${e ? ` · 推理强度：${e}` : ''}`,
+          modelTitleEffective: (m, e, s) =>
+            `模型：继承宿主 CLI 默认，派发时探测为 ${m}（来源：${s || 'unknown'}）` +
+            `${e ? ` · 推理强度：${e}` : ''}`,
           modelTitleInherit: (e) =>
             `模型：未指定，继承宿主 CLI 默认（acw 未记录具体型号）${e ? ` · 推理强度：${e}` : ''}`,
           modelTitleFlow: (n) => `工作流：${n}（此处显示的是流程名，不是模型）`,
@@ -1379,6 +1382,9 @@ body[data-ds-dark-theme] .acw-board,
           yesterdayAt: (hm) => `Yesterday ${hm}`,
           refreshTip: 'Refresh workspace delegations',
           modelTitleExplicit: (m, e) => `Model: ${m}${e ? ` · Effort: ${e}` : ''}`,
+          modelTitleEffective: (m, e, s) =>
+            `Model: inherits the host CLI default, probed as ${m} at dispatch ` +
+            `(source: ${s || 'unknown'})${e ? ` · Effort: ${e}` : ''}`,
           modelTitleInherit: (e) =>
             `Model: not specified, inherits the host CLI default (exact model not recorded)${e ? ` · Effort: ${e}` : ''}`,
           modelTitleFlow: (n) => `Flow: ${n} (this is a workflow name, not a model)`,
@@ -1823,8 +1829,9 @@ body[data-ds-dark-theme] .acw-board,
         return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
       }
 
-      function shortModelLabel(model, effort) {
+      function shortModelLabel(model, effort, effectiveModel = null) {
         const base = String(model || '').trim();
+        const effective = String(effectiveModel || '').trim();
         // A null model means the caller never picked one: the driver resolved an
         // `inherit`/`auto`/`default` sentinel to null so the host CLI keeps its own
         // default. Rendering that as "default" implied a model literally named
@@ -1832,7 +1839,14 @@ body[data-ds-dark-theme] .acw-board,
         // too — stripping vendor prefixes turned `deepseek-3.2` into `3.2` and
         // `grok-4.7` into `4.7`, which collide across targets and disagree with the
         // full ids shown by the flow trace renderer.
-        if (!base) return effort ? `inherit · ${effort}` : 'inherit';
+        // Newer jobs carry a dispatch-time snapshot of the host default in
+        // `effective_model`; show it next to `inherit` so the task is identifiable
+        // without pretending acw chose that model explicitly. Older jobs have no
+        // snapshot and keep rendering as plain "inherit".
+        if (!base) {
+          const inheritLabel = effective ? `${effective} · inherit` : 'inherit';
+          return effort ? `${inheritLabel} · ${effort}` : inheritLabel;
+        }
         if (effort && !base.endsWith(`-${effort}`)) return `${base} · ${effort}`;
         return base;
       }
@@ -2627,7 +2641,7 @@ body[data-ds-dark-theme] .acw-board,
           const modelTag =
             targetId === 'flow'
               ? String(job.model || '').trim() || 'flow'
-              : shortModelLabel(job.model, job.effort);
+              : shortModelLabel(job.model, job.effort, job.effective_model);
           const nextRole = `${targetId} · ${modelTag}`;
           if (rec.roleEl.textContent !== nextRole) rec.roleEl.textContent = nextRole;
           const labels = t();
@@ -2636,7 +2650,13 @@ body[data-ds-dark-theme] .acw-board,
               ? labels.modelTitleFlow(modelTag)
               : job.model
                 ? labels.modelTitleExplicit(String(job.model).trim(), job.effort)
-                : labels.modelTitleInherit(job.effort);
+                : job.effective_model
+                  ? labels.modelTitleEffective(
+                      String(job.effective_model).trim(),
+                      job.effort,
+                      job.effective_model_source
+                    )
+                  : labels.modelTitleInherit(job.effort);
           if (rec.roleEl.title !== modelTitle) rec.roleEl.title = modelTitle;
 
           const nextPillsSig = JSON.stringify([

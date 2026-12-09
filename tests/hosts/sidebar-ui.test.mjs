@@ -55,11 +55,15 @@ test('model labels keep full ids and mark inherited models instead of "default"'
   assert.equal(shortModelLabel(null, null), 'inherit');
   assert.equal(shortModelLabel(null, 'low'), 'inherit · low');
   assert.equal(shortModelLabel('', null), 'inherit');
+  assert.equal(shortModelLabel(null, null, 'grok-4.7'), 'grok-4.7 · inherit');
+  assert.equal(shortModelLabel(null, 'high', 'deepseek-3.2'), 'deepseek-3.2 · inherit · high');
+  assert.equal(shortModelLabel('grok-4.7', null, 'ignored-snapshot'), 'grok-4.7');
 
   assert.doesNotMatch(boardSource, /replace\(\/\^deepseek-\//);
   assert.doesNotMatch(boardSource, /return 'default'/);
   const bundle = fs.readFileSync(path.join(ROOT_DIR, 'dsh', 'client.js'), 'utf8');
   assert.match(bundle, /modelTitleInherit/);
+  assert.match(bundle, /modelTitleEffective/);
   assert.match(bundle, /roleEl\.title/);
 });
 
@@ -91,6 +95,17 @@ test('board items forward model_inherit so inherited models stay distinguishable
           status: 'done',
           started_at: '2026-01-01T00:00:02.000Z',
           finished_at: '2026-01-01T00:00:07.000Z',
+        },
+        {
+          id: 'cursor-effective-001',
+          target: 'cursor',
+          status: 'done',
+          model: null,
+          model_inherit: true,
+          effective_model: 'composer-2.5',
+          effective_model_source: 'host_cli',
+          started_at: '2026-01-01T00:00:03.000Z',
+          finished_at: '2026-01-01T00:00:08.000Z',
         }
       );
     }, repo);
@@ -101,12 +116,18 @@ test('board items forward model_inherit so inherited models stay distinguishable
     const inheritJob = board.jobs.find((j) => j.id === 'kiro-inherit-001');
     const explicitJob = board.jobs.find((j) => j.id === 'kiro-explicit-001');
     const legacyJob = board.jobs.find((j) => j.id === 'legacy-null-001');
+    const effectiveJob = board.jobs.find((j) => j.id === 'cursor-effective-001');
     assert.equal(inheritJob.model, null);
     assert.equal(inheritJob.model_inherit, true);
+    assert.equal(inheritJob.effective_model, null, 'historical jobs have no snapshot');
     assert.equal(explicitJob.model, 'deepseek-3.2');
     assert.equal(explicitJob.model_inherit, false);
     assert.equal(legacyJob.model, null);
     assert.equal(legacyJob.model_inherit, true, 'legacy jobs without the flag count as inherit');
+    assert.equal(effectiveJob.model, null, 'the snapshot never rewrites the requested model');
+    assert.equal(effectiveJob.model_inherit, true);
+    assert.equal(effectiveJob.effective_model, 'composer-2.5');
+    assert.equal(effectiveJob.effective_model_source, 'host_cli');
   });
 });
 

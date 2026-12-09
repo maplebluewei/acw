@@ -78,6 +78,7 @@ export async function cmdSend(opts) {
   const summary =
     `target=${record.target}, access=${access}, permissions=${record.permissions}, ` +
     `model=${record.model || 'default'}` +
+    (record.effective_model ? `, effective_model=${record.effective_model}` : '') +
     (record.effort ? `, effort=${record.effort}` : '');
 
   if (opts.wait) {
@@ -93,6 +94,8 @@ export async function cmdSend(opts) {
         readonly: record.readonly,
         permissions: record.permissions,
         model: record.model,
+        effective_model: record.effective_model,
+        effective_model_source: record.effective_model_source,
         effort: record.effort,
         timeout: record.timeout,
         started_at: record.started_at,
@@ -430,6 +433,8 @@ export async function cmdContinue(opts) {
         readonly: record.readonly,
         permissions: record.permissions,
         model: record.model,
+        effective_model: record.effective_model,
+        effective_model_source: record.effective_model_source,
         effort: record.effort,
       }) + '\n'
     );

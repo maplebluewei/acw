@@ -416,6 +416,8 @@ function cmdFlowSpawn(opts, workerName) {
         readonly: record.readonly,
         permissions: record.permissions,
         model: record.model,
+        effective_model: record.effective_model,
+        effective_model_source: record.effective_model_source,
         effort: record.effort,
       }) + '\n'
     );

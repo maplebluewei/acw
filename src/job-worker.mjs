@@ -9,6 +9,7 @@ import {
   wrapPrompt,
 } from './envelope.mjs';
 import { getDriver } from './drivers/index.mjs';
+import { resolveEffectiveModel } from './effective-model.mjs';
 import { runStreaming } from './stream-worker.mjs';
 import {
   buildSpawnCommand,
@@ -85,6 +86,16 @@ export function launchDetachedJob(opts) {
   const { config } = loadEffectiveConfig({ workspaceRoot: root, explicitConfigPath });
   const effectivePermissions = permissions || resolveEffectivePermissions(config, driver.id);
   const resolvedCfg = resolveJobModelAndEffort({ driver, model, effort, config, prior });
+  // Snapshot the model this dispatch really uses. When `model` is null the
+  // driver omits `--model` and the host CLI chooses its own default, so probe
+  // that default now instead of storing an unanswerable "default"/"inherit".
+  // Probing is read-only, timeout-bounded and never fails the dispatch.
+  const { effective_model, effective_model_source } = resolveEffectiveModel({
+    targetId: driver.id,
+    requestedModel: resolvedCfg.model,
+    binary,
+    config,
+  });
   const id = makeJobId(driver.id);
   const paths = buildJobArtifactPaths(path.join(workspaceStateDir(root), 'jobs'), id);
 
@@ -93,6 +104,8 @@ export function launchDetachedJob(opts) {
     permissions: effectivePermissions,
     raw: Boolean(raw),
     model: resolvedCfg.model,
+    effective_model,
+    effective_model_source,
     effort: resolvedCfg.effort,
     model_inherit: resolvedCfg.model === null,
     effort_inherit: driver.id !== 'agy' && resolvedCfg.effort === null,
@@ -176,8 +189,9 @@ function finalizeCompletedWorkerJob({
   const permTag = spec.permissions || 'unrestricted';
   const sessionTag = runResult.payload?.conversation_id || 'none';
   process.stderr.write(
-    `[acw] target=${driver.id} model=${spec.model || 'default'}${effortTag} ` +
-      `permissions=${permTag} duration=${elapsed}s session=${sessionTag}\n`
+    `[acw] target=${driver.id} model=${spec.model || 'default'}` +
+      (spec.effective_model ? ` effective=${spec.effective_model}` : '') +
+      `${effortTag} permissions=${permTag} duration=${elapsed}s session=${sessionTag}\n`
   );
 
   const job = finishJob(

@@ -198,6 +198,8 @@ function buildBoardJobItem(job, normalizedCallerSessionId, familyEntry = null) {
     target: job.target,
     status,
     model: job.model || null,
+    effective_model: job.effective_model || null,
+    effective_model_source: job.effective_model_source || null,
     model_inherit: job.model_inherit ?? job.model == null,
     effort: job.effort || null,
     readonly: Boolean(job.readonly),
