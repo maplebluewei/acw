@@ -11,6 +11,12 @@ import {
   validateSendTimeout,
 } from '../cli-args.mjs';
 import { formatStandingInstructions } from '../envelope.mjs';
+import {
+  createDirectiveRunner,
+  isDirectiveAlias,
+  looksLikeDirective,
+  parseDirective,
+} from '../flow/directive.mjs';
 import { listFlows, loadFlowRunner, resolveFlowFile } from '../flow/loader.mjs';
 import { publishFlowStage, runWithFlowContext } from '../flow/runtime.mjs';
 import {
@@ -97,6 +103,7 @@ function formatIncompleteTeardown(settled) {
 function createFlowJobRecord({
   resolved,
   task,
+  directive = null,
   timeout,
   permissions,
   explicitConfigPath,
@@ -115,6 +122,9 @@ function createFlowJobRecord({
     flow_file: resolved.filePath,
     flow_scope: resolved.scope,
     flow_specifier: flowSpecifier,
+    // A directive workflow is fully described by its parsed plan; there is no .mjs file.
+    // The worker uses `flow_directive` to pick the inline runner instead of loadFlowRunner().
+    ...(directive ? { flow_directive: directive, flow_chain: directive.chain } : {}),
     prompt: task,
     readonly: false,
     permissions: permissions || null,
@@ -200,7 +210,9 @@ async function executeFlowInProcess({ flowJobId, job, spec, root, signal, trace,
     }
     publishFlowStage(ctx, { phase: `flow:${spec.flow_name}`, status: 'running' });
     const execPromise = runWithFlowContext(ctx, async () => {
-      const runner = await loadFlowRunner(spec.flow_file);
+      const runner = spec.flow_directive
+        ? createDirectiveRunner(spec.flow_directive)
+        : await loadFlowRunner(spec.flow_file);
       return await runner({ prompt: spec.prompt, cwd: spec.cwd, root, flowId: flowJobId, trace });
     });
     execPromise.catch(() => {});
@@ -284,23 +296,44 @@ export async function cmdFlowWorker(flowJobId) {
 
 // --- `acw flow list` & `acw flow spawn` ---
 
+const DIRECTIVE_LIST_HINT =
+  'directive [builtin] -> inline /acw-<target> chain (no .mjs needed; ' +
+  'flow: "directive" + prompt: "使用 /acw-codex审查代码 /acw-cursor复查代码")';
+
 function cmdFlowList(opts) {
   const root = repoRoot(process.cwd());
   const flows = listFlows(root);
   if (opts.json) {
-    process.stdout.write(JSON.stringify({ workspace: root, flows }, null, 2) + '\n');
+    process.stdout.write(
+      JSON.stringify(
+        {
+          workspace: root,
+          flows,
+          builtins: [
+            {
+              name: 'directive',
+              aliases: ['inline', 'auto', 'chain', 'pipeline'],
+              description:
+                'Build an ordered pipeline from /acw-<target> directive tokens in the prompt.',
+            },
+          ],
+        },
+        null,
+        2
+      ) + '\n'
+    );
     return;
   }
   if (!flows.length) {
     process.stdout.write(
-      `No flows found in ${path.join(root, '.acw', 'flows')} or ~/.acw/flows.\n`
+      `No saved flows found in ${path.join(root, '.acw', 'flows')} or ~/.acw/flows.\n`
     );
-    return;
   }
   for (const f of flows) {
     const note = f.shadowed ? ' (shadowed by workspace)' : '';
     process.stdout.write(`${f.name} [${f.scope}] -> ${f.path}${note}\n`);
   }
+  process.stdout.write(`${DIRECTIVE_LIST_HINT}\n`);
 }
 
 function verifyActiveJob(job, label) {
@@ -431,6 +464,58 @@ function cmdFlowSpawn(opts, workerName) {
 
 // --- `acw flow` CLI entrypoint ---
 
+/**
+ * A request is a directive workflow when the `flow` slot is a reserved alias
+ * (`directive`/`auto`/`inline`/`chain`/`pipeline`) with `/acw-*` tokens in the prompt,
+ * or when the entire directive chain was pasted into the `flow` slot itself
+ * (e.g. `acw flow "使用 /acw-codex审查代码 /acw-cursor复查代码" --json`).
+ * A normal named/pathed `.mjs` flow always returns `null` here.
+ */
+function maybeDirectiveFlow(specifier, opts) {
+  const raw = String(specifier || '').trim();
+  const hasPromptSource =
+    opts.prompt !== undefined || opts.promptFile !== undefined || Boolean(opts.stdin);
+  let text;
+  if (isDirectiveAlias(raw) || !raw) {
+    if (!hasPromptSource) return null;
+    text = readTaskPrompt(opts);
+  } else if (looksLikeDirective(raw)) {
+    text = hasPromptSource ? `${raw} ${readTaskPrompt(opts)}`.trim() : raw;
+  } else {
+    return null;
+  }
+  if (!looksLikeDirective(text)) return null;
+  const directive = parseDirective(text);
+  if (!directive) return null;
+  return {
+    directive,
+    task: text,
+    resolved: { name: 'directive', filePath: null, scope: 'builtin' },
+  };
+}
+
+/**
+ * Resolve what to execute: an inline directive chain takes precedence over a named
+ * `.mjs` flow, so a `/acw-*` chain never needs a flow file on disk.
+ */
+function resolveFlowExecution(specifier, opts, root) {
+  const inline = maybeDirectiveFlow(specifier, opts);
+  if (inline) return inline;
+  if (!specifier) {
+    die(
+      '`flow` requires `<flow-name-or-path.mjs>`, a `/acw-*` directive chain, ' +
+        '`list`, `trace [<id>]`, or `spawn <worker>`'
+    );
+  }
+  let resolved;
+  try {
+    resolved = resolveFlowFile(specifier, root);
+  } catch (err) {
+    die(err.message);
+  }
+  return { resolved, task: readTaskPrompt(opts), directive: null };
+}
+
 export async function cmdFlow(opts) {
   const first = opts._[0] || '';
   if (first === 'list') return cmdFlowList(opts);
@@ -444,18 +529,10 @@ export async function cmdFlow(opts) {
   if (opts.wait && opts.foreground) die('cannot combine `--wait` and `--foreground`');
   validatePermissionsFlags(opts);
   const specifier = first === 'run' || first === 'start' ? opts._[1] : first;
-  if (!specifier) {
-    die('`flow` requires `<flow-name-or-path.mjs>`, `list`, `trace [<id>]`, or `spawn <worker>`');
-  }
   const cwd = process.cwd();
   const root = repoRoot(cwd);
-  let resolved;
-  try {
-    resolved = resolveFlowFile(specifier, root);
-  } catch (err) {
-    die(err.message);
-  }
-  const task = readTaskPrompt(opts);
+
+  const { resolved, task, directive } = resolveFlowExecution(specifier, opts, root);
   const timeout = validateSendTimeout(
     opts.timeout !== undefined ? opts.timeout : DEFAULT_FLOW_TIMEOUT,
     DEFAULT_FLOW_TIMEOUT
@@ -465,6 +542,7 @@ export async function cmdFlow(opts) {
   const created = createFlowJobRecord({
     resolved,
     task,
+    directive,
     timeout,
     permissions,
     explicitConfigPath,

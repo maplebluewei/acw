@@ -104,7 +104,26 @@ Unlike vendor-locked workflows tied to a single coding app or proprietary DSL, `
 
 > `/acw-flow` _"Run `dev` to fix retry lock bounds (#20)."_
 
-![Animated acw-flow demo: launch dev/flow.mjs detached from your coding app across Gemini 4 Neon (high) and GPT-6.2-Sol (high), rendering a proportional swimlane trace and stage bottleneck profile](assets/cuj-acw-flow.svg)
+**Directive chains — no `.mjs` needed.** Write the workflow straight into the
+request and `acw_flow` builds an ordered pipeline at runtime. Each
+`/acw-<target>` token is one step, the text up to the next token is its task,
+every step receives all previous steps' outputs as context, and `acw_wait`
+returns a Markdown report of the whole chain:
+
+> `/acw-flow 使用 /acw-codex审查代码  /acw-cursor复查代码  /acw-claude给出总结`
+
+Use `acw_flow({ cwd, flow: "directive", prompt: "<the chain>" })` (or
+`acw flow directive --stdin --json` with the chain on stdin). `flow` may be
+omitted when the chain is in `prompt`; `auto` / `inline` / `chain` / `pipeline`
+are aliases, and the chain can also be passed in the `flow` slot directly.
+`$acw:codex`, `/acw:codex`, `acw-codex` work too, and Chinese task text can be
+glued right onto a token (`/acw-codex审查代码`). A `只读` / `read-only` in the
+leading text makes every step read-only; inside one step's text it scopes to
+that step only. Named `.mjs` flows are never hijacked, even if their prompt
+mentions `/acw-codex` in prose. `acw flow list --json` reports it under
+`builtins: [{ name: "directive" }]`.
+
+![Animated acw-flow demo: launch dev/flow.mjs detached from your coding app across Cursor Agent CLI (account default) and GPT-6.2-Sol (high), rendering a proportional swimlane trace and stage bottleneck profile](assets/cuj-acw-flow.svg)
 
 Your host agent runs the workflow detached out-of-process (or can author a new flow for you), keeps your context window clean, and profiles stage bottlenecks automatically (with optional PR-ready Mermaid traces via `trace.upsertIn(prBody)`). See [`.acw/flows/review/flow.mjs`](.acw/flows/review/flow.mjs) for this repo's live parallel review + simplify flow.
 
@@ -115,11 +134,11 @@ Your host agent runs the workflow detached out-of-process (or can author a new f
 import { agent, synthesize, orchestrate, refine } from 'acw/flow';
 import specPrompt from './spec.md'; // colocated .md/.txt files import directly as UTF-8 strings
 
-const architect = agent('agy/gemini-4-carbon', { effort: 'high', readonly: true });
+// `cursor` has no model aliases or `--effort` flag; it inherits the account's default model.
+const architect = agent('cursor', { readonly: true });
 const secAuditor = agent('codex/gpt-6.2-sol', { effort: 'high', readonly: true });
-const techLead = agent('agy/gemini-4-neon', { effort: 'high' });
-const moduleCoder = agent('agy/gemini-4-hydrogen', {
-  effort: 'high',
+const techLead = agent('cursor');
+const moduleCoder = agent('cursor', {
   description: 'Implement scoped module edits and unit tests.',
 });
 

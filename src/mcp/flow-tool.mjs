@@ -1,11 +1,20 @@
+// Keep this import sibling-local: marketplace installers flat-copy src/mcp/*.mjs into
+// the plugin's mcp/ directory, so `../flow/...` would break the stdio MCP server.
+import { resolveDirectiveInput } from './directive-input.mjs';
+
 export const FLOW_MCP_TOOL = {
   name: 'acw_flow',
   description:
-    'Launch a detached `acw-flow` programmable multi-agent `.mjs` workflow ' +
-    '(`<workspace>/.acw/flows/<name>/flow.mjs`, `~/.acw/flows/<name>/flow.mjs`, ' +
-    'single-file `<name>.mjs`, or explicit `.mjs`/directory path), list flows (`list: true`), ' +
-    'or inspect a run trace (`trace: "<flow-id>"`). Returns `job_id` (`flow-xxxx`); ' +
-    'collect with `acw_wait`, peek with `acw_observe`, or abort with `acw_cancel`.',
+    'Launch a detached `acw-flow` programmable multi-agent workflow. Two modes: ' +
+    '(A) a saved `.mjs` flow (`<workspace>/.acw/flows/<name>/flow.mjs`, ' +
+    '`~/.acw/flows/<name>/flow.mjs`, single-file `<name>.mjs`, or explicit ' +
+    '`.mjs`/directory path); (B) a directive chain written directly in the request, ' +
+    'e.g. `使用 /acw-codex审查代码 /acw-cursor复查代码 /acw-claude给出总结` — pass the ' +
+    'whole chain as `prompt` (with `flow: "directive"` or no `flow`), and each `/acw-<target>` ' +
+    'becomes an ordered pipeline step whose output feeds the next step, no `.mjs` needed. ' +
+    'Also list flows (`list: true`) or inspect a run trace (`trace: "<flow-id>"`). ' +
+    'Returns `job_id` (`flow-xxxx`); collect with `acw_wait`, peek with `acw_observe`, ' +
+    'or abort with `acw_cancel`.',
   inputSchema: {
     type: 'object',
     properties: {
@@ -15,11 +24,17 @@ export const FLOW_MCP_TOOL = {
       },
       flow: {
         type: 'string',
-        description: 'Flow preset name (e.g. "dev") or path to a `.mjs` flow file or directory.',
+        description:
+          'Saved flow preset name (e.g. "dev") or path to a `.mjs` flow file/directory. ' +
+          'For a directive chain, set this to "directive" (or "auto"/"inline"/"chain") ' +
+          'and put the `/acw-*` chain in `prompt`; omitting `flow` also works when the ' +
+          'chain is in `prompt`. The whole chain may alternatively be passed here directly.',
       },
       prompt: {
         type: 'string',
-        description: 'Task instructions passed as `prompt` to the flow entry function.',
+        description:
+          'Task instructions passed as `prompt` to the flow entry function, OR a directive ' +
+          'chain such as `使用 /acw-codex审查代码 /acw-cursor复查代码 /acw-claude给出总结`.',
       },
       list: {
         type: 'boolean',
@@ -75,11 +90,17 @@ export async function runFlowMcpTool(runCliAsync, formatTextOutcome, acwBin, arg
     return formatTextOutcome(res, res.exitCode !== 0);
   }
   const flowSpec = String(args.flow || '').trim();
-  if (!flowSpec) {
+  const promptText = String(args.prompt ?? '');
+  if (!flowSpec && !promptText.trim()) {
     return {
       isError: true,
       content: [
-        { type: 'text', text: 'acw_flow requires `flow` (or `list: true` / `trace: "<id>"`).' },
+        {
+          type: 'text',
+          text:
+            'acw_flow requires a `flow` name/path or a `/acw-*` directive chain in `prompt` ' +
+            '(or `list: true` / `trace: "<id>"`).',
+        },
       ],
     };
   }
@@ -89,14 +110,33 @@ export async function runFlowMcpTool(runCliAsync, formatTextOutcome, acwBin, arg
       content: [{ type: 'text', text: `acw_flow: invalid flow specifier "${flowSpec}".` }],
     };
   }
+  // A directive chain is carried over stdin as the task; the reserved `directive`
+  // specifier tells the CLI to parse it instead of resolving a `.mjs` file.
+  const directiveInput = resolveDirectiveInput(flowSpec, promptText);
+  const effectiveFlowSpec = directiveInput ? 'directive' : flowSpec;
+  const stdinText = directiveInput ? directiveInput.text : promptText;
+  if (!effectiveFlowSpec) {
+    return {
+      isError: true,
+      content: [
+        {
+          type: 'text',
+          text:
+            'acw_flow: `prompt` has no `/acw-<target>` directive chain. Provide a saved ' +
+            '`flow` name/path, or a chain such as ' +
+            '`使用 /acw-codex审查代码 /acw-cursor复查代码 /acw-claude给出总结`.',
+        },
+      ],
+    };
+  }
   const cliArgs = ['flow', 'run', '--stdin', '--json'];
   if (args.restricted === true) cliArgs.push('--restricted');
   else if (args.restricted === false) cliArgs.push('--unrestricted');
   if (args.timeout) cliArgs.push('--timeout', String(args.timeout));
-  cliArgs.push('--', flowSpec);
+  cliArgs.push('--', effectiveFlowSpec);
   const res = await runCliAsync(acwBin, cliArgs, {
     cwd,
-    stdinText: String(args.prompt ?? ''),
+    stdinText,
     env,
   });
   return formatTextOutcome(res, res.exitCode !== 0 || !hasValidFlowLaunchId(res.stdout));

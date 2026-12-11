@@ -8,8 +8,7 @@ const codeReviewer = agent('codex/gpt-6.2-sol', {
   instructions: `Read and follow REVIEW.md.\n\n${scopeInstructions}`,
 });
 
-const diffSimplifier = agent('agy/gemini-4-neon', {
-  effort: 'xhigh',
+const diffSimplifier = agent('cursor', {
   readonly: true,
   role: 'simplifier',
   instructions: `Read and follow SIMPLIFY.md (respecting REVIEW.md §4 scope boundaries).\n\n${scopeInstructions}`,
@@ -24,6 +23,6 @@ export default async ({ prompt: reviewTargetPrompt }) => {
   return [
     `# Review & Simplify Report\nTarget: ${reviewTargetPrompt.trim()}`,
     `## Code Review (\`codex/gpt-6.2-sol\` · \`REVIEW.md\` · \`${reviewSession.jobId}\`)\n\n${reviewSession.text.trim()}`,
-    `## Simplification Pass (\`agy/gemini-4-neon\` · \`SIMPLIFY.md\` · \`${simplifySession.jobId}\`)\n\n${simplifySession.text.trim()}`,
+    `## Simplification Pass (\`cursor\` · \`SIMPLIFY.md\` · \`${simplifySession.jobId}\`)\n\n${simplifySession.text.trim()}`,
   ].join('\n\n---\n\n');
 };

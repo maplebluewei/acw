@@ -1,12 +1,10 @@
 import { BUILTIN_CONFIG } from '../config.mjs';
-import { stripAgyEffortSuffix } from '../drivers/agy-protocol.mjs';
 import { cliCommandPrefix, ACW_BIN_PATH } from '../installer-templates.mjs';
 
-const agyBaseModel = (shortcut) =>
-  stripAgyEffortSuffix(BUILTIN_CONFIG.mappings.agy[shortcut] || shortcut);
-const AGY_NEON_MODEL = agyBaseModel('neon');
+// The shipped flow examples delegate to Cursor Agent CLI (`cursor`), which has no model
+// aliases or `--effort` flag and simply inherits the account's default model.
 const CODEX_SOL_MODEL = BUILTIN_CONFIG.mappings.codex.sol || BUILTIN_CONFIG.defaults.codex.model;
-const CLAUDE_SONNET_MODEL = agyBaseModel('sonnet');
+const CLAUDE_SONNET_MODEL = BUILTIN_CONFIG.mappings.claude.sonnet || 'sonnet';
 const GROK_BUILD_MODEL = BUILTIN_CONFIG.mappings.grok?.build || 'grok-4.7';
 
 const FLOW_EXAMPLE_SNIPPET = [
@@ -15,12 +13,12 @@ const FLOW_EXAMPLE_SNIPPET = [
   "import devPrompt from './dev.md'; // colocated .md/.txt prompts import directly as strings",
   '',
   '// Prefer globally unique `<harness>/<exact-model-id>` identifiers for version determinism:',
-  `const coderAgent = agent('agy/${AGY_NEON_MODEL}', {`,
-  "  effort: 'high',",
+  '// `cursor` has no model aliases or `--effort` flag; it inherits the account default.',
+  "const coderAgent = agent('cursor', {",
   "  instructions: 'Follow AGENTS.md and run targeted checks before finishing.',",
   '});',
   `const codeReviewer = agent('codex/${CODEX_SOL_MODEL}', { effort: 'high', readonly: true });`,
-  `const diffSimplifier = agent('agy/${AGY_NEON_MODEL}', { effort: 'high', readonly: true });`,
+  "const diffSimplifier = agent('cursor', { readonly: true });",
   '',
   'export default async ({ prompt: issuePrompt, cwd, trace }) => {',
   '  let coderSession = await coderAgent.run(`${devPrompt}\\n\\n${issuePrompt}`, {',
@@ -122,7 +120,7 @@ function renderPrimitivesBody() {
     `Mapped directly to Anthropic's effective agent workflow patterns:\n\n` +
     `1. **\`agent('<harness>/<model-id>', options)\` (Chaining / Routing / Parallelism)**: ` +
     `Stateless preset using globally unique \`<harness>/<exact-model-id>\` (e.g. ` +
-    `\`codex/${CODEX_SOL_MODEL}\`, \`agy/${AGY_NEON_MODEL}\`, ` +
+    `\`codex/${CODEX_SOL_MODEL}\`, \`cursor\`, ` +
     `\`claude/${CLAUDE_SONNET_MODEL}\`, ` +
     `\`dsh/<provider>/<model>\`, \`grok/${GROK_BUILD_MODEL}\`), with optional \`{ effort, ` +
     `readonly, timeout, cwd, ` +
@@ -164,6 +162,30 @@ const FLOW_STORAGE_NOTE =
   '`~/.acw/flows/<name>/flow.mjs` with colocated `.md` prompts) or single-file ' +
   '(`<name>.mjs`) — or pass an explicit `.mjs` file / flow directory path';
 
+/** Shared docs for inline `/acw-*` chains so generated skills can teach them too. */
+function renderDirectiveChainSection(cmd) {
+  const chain = '使用 /acw-codex审查代码 /acw-cursor复查代码 /acw-claude给出总结';
+  return (
+    `## Directive Workflows (no \`.mjs\` needed)\n\n` +
+    `Write an ordered chain of \`/acw-<target>\` tokens straight into the request; ` +
+    `\`acw_flow\` builds a pipeline at runtime. Each token starts one step, the text up ` +
+    `to the next token is that step's task, every step receives all previous steps' ` +
+    `outputs as context, and \`acw_wait\` returns a Markdown report of the whole chain.\n\n` +
+    `- **MCP**: \`acw_flow({ cwd, flow: "directive", prompt: "${chain}" })\` -> ` +
+    `\`acw_wait({ cwd, id: "<flow-id>" })\`\n` +
+    `- **CLI**: \`${cmd} flow directive --stdin --json\` (full chain on stdin)\n` +
+    `- **One-shot CLI**: \`${cmd} flow "使用 /acw-codex审查代码 /acw-cursor复查代码" --json\`\n\n` +
+    `\`flow\` can be omitted when the chain is in \`prompt\`, or set to a reserved alias ` +
+    `(\`directive\` / \`inline\` / \`auto\` / \`chain\` / \`pipeline\`). Accepted token forms: ` +
+    `\`/acw-codex\`, \`/acw:codex\`, \`$acw:codex\`, \`acw-codex\`; Chinese task text may ` +
+    `be glued onto a token (\`/acw-codex审查代码\`). A \`只读\` / \`read-only\` qualifier in ` +
+    `the leading text applies to every step; inside one step's text it scopes to that ` +
+    `step only. Named \`.mjs\` flows are never hijacked, even if their prompt mentions ` +
+    `\`/acw-codex\` in prose. Discover it with \`${cmd} flow list --json\` ` +
+    `(\`builtins: [{ name: "directive" }]\`).\n\n`
+  );
+}
+
 export function renderAgyFlowSkill({ acwBin = ACW_BIN_PATH, platform = process.platform } = {}) {
   const cmd = cliCommandPrefix(acwBin);
   const useInlineWait = platform === 'win32';
@@ -197,6 +219,7 @@ export function renderAgyFlowSkill({ acwBin = ACW_BIN_PATH, platform = process.p
     `# acw-flow — Cross-Harness Programmable Workflows\n\n` +
     `${FLOW_STORAGE_NOTE} for multi-step orchestration.\n\n` +
     launchSection +
+    renderDirectiveChainSection(cmd) +
     renderPrimitivesBody()
   );
 }
@@ -219,6 +242,7 @@ export function renderCodexFlowSkill({
     `- **CLI fallback**: \`${cmd} flow <name-or-path> --prompt "<prompt>"\` -> ` +
     `\`${cmd} wait <flow-id> --timeout 30m\` (profile: \`${cmd} flow trace [<flow-id>] ` +
     `[--markdown|--json]\`)\n\n` +
+    renderDirectiveChainSection(cmd) +
     renderPrimitivesBody()
   );
 }

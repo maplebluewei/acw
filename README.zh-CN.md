@@ -104,7 +104,13 @@ AxisCrossWeave 把跨客户端派活做成了**默认丢到后台跑、结果按
 
 > `/acw-flow` _“运行 `dev` 修复重试锁边界问题（#20）。”_
 
-![acw-flow 动态演示：在桌面编程应用内敲入 /acw-flow 后台独立派发 dev/flow.mjs，逐行驱动 Gemini 4 Neon (high) 开发与 GPT-6.2-Sol (high) 双轮评审闭环，并按真实时长比例生成泳道追踪与瓶颈画像](assets/cuj-acw-flow.svg)
+**指令式工作流——不需要写 `.mjs`。** 直接把工作流写进指令里，`acw_flow` 会在运行时拼出一条有序流水线：每个 `/acw-<target>` 标记就是一个步骤，标记后到下一个标记之间的文字是该步骤的任务，每一步都能拿到前面所有步骤的输出作为上下文，最后用 `acw_wait` 收一份整条链路的 Markdown 汇总报告：
+
+> `/acw-flow 使用 /acw-codex审查代码  /acw-cursor复查代码  /acw-claude给出总结`
+
+调用 `acw_flow({ cwd, flow: "directive", prompt: "<整条指令>" })`（命令行等价写法：`acw flow directive --stdin --json`，指令串走 stdin）。当指令串放在 `prompt` 里时 `flow` 可以省略；`auto` / `inline` / `chain` / `pipeline` 都是别名，也可以把整条串直接填进 `flow`。`$acw:codex`、`/acw:codex`、`acw-codex` 同样能识别，中文任务可以紧贴标记（`/acw-codex审查代码`）。开头的「只读 / read-only」会让所有步骤只读，写在某一步自己的文字里则只作用于该步骤。已保存的 `.mjs` 流永远不会被劫持，哪怕 prompt 里顺口提到了 `/acw-codex`。`acw flow list --json` 会在 `builtins: [{ name: "directive" }]` 里列出它。
+
+![acw-flow 动态演示：在桌面编程应用内敲入 /acw-flow 后台独立派发 dev/flow.mjs，逐行驱动 Cursor Agent CLI（账号默认模型）与 GPT-6.2-Sol (high) 的双轮评审闭环，并按真实时长比例生成泳道追踪与瓶颈画像](assets/cuj-acw-flow.svg)
 
 宿主会在后台独立进程跑完整个流程（也可以直接让 AI 帮你写好工作流脚本），不占主对话上下文，跑完自动附带阶段耗时与瓶颈画像（支持通过 `trace.upsertIn(prBody)` 将 Mermaid 执行图直接写入 PR 描述）。本仓库自用的并行审查与精简示例见 [`.acw/flows/review/flow.mjs`](.acw/flows/review/flow.mjs)。
 
@@ -115,11 +121,11 @@ AxisCrossWeave 把跨客户端派活做成了**默认丢到后台跑、结果按
 import { agent, synthesize, orchestrate, refine } from 'acw/flow';
 import specPrompt from './spec.md'; // 同目录 .md/.txt 提示词可直接按 UTF-8 字符串 import
 
-const architect = agent('agy/gemini-4-carbon', { effort: 'high', readonly: true });
+// `cursor` 没有模型别名，也不支持 `--effort`，会继承账号的默认模型。
+const architect = agent('cursor', { readonly: true });
 const secAuditor = agent('codex/gpt-6.2-sol', { effort: 'high', readonly: true });
-const techLead = agent('agy/gemini-4-neon', { effort: 'high' });
-const moduleCoder = agent('agy/gemini-4-hydrogen', {
-  effort: 'high',
+const techLead = agent('cursor');
+const moduleCoder = agent('cursor', {
   description: 'Implement scoped module edits and unit tests.',
 });
 

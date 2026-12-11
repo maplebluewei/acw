@@ -1,0 +1,394 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { listActiveTargetIds } from '../../src/drivers/index.mjs';
+import { workspaceStateDir } from '../../src/job-store.mjs';
+import { runFlowMcpTool } from '../../src/mcp/flow-tool.mjs';
+import { callTool } from '../../src/mcp/tools.mjs';
+import {
+  DIRECTIVE_ALIASES,
+  DIRECTIVE_TARGETS,
+  buildDirectiveChainLabel,
+  createDirectiveRunner,
+  isDirectiveAlias,
+  looksLikeDirective,
+  parseDirective,
+  resolveDirectiveInput,
+} from '../../src/flow/directive.mjs';
+import {
+  renderAgyFlowSkill,
+  renderCodexFlowSkill,
+  renderCursorFlowSkill,
+} from '../../src/flow/skill-template.mjs';
+import { BIN, FAKE_FLOW_CLI, makeTempGitRepo, rmFlowDir, runFlowAcw } from '../helpers/flow.mjs';
+
+const CHAIN = '使用 /acw-codex审查代码  /acw-cursor复查代码  /acw-claude给出总结';
+
+test('DIRECTIVE_TARGETS mirrors listActiveTargetIds() exactly', () => {
+  assert.deepEqual([...DIRECTIVE_TARGETS], listActiveTargetIds());
+  assert.ok(DIRECTIVE_TARGETS.includes('cursor'));
+  assert.ok(DIRECTIVE_TARGETS.includes('codex'));
+  assert.ok(Object.isFrozen(DIRECTIVE_TARGETS));
+});
+
+test('directive aliases are reserved, case-insensitive, and do not swallow named flows', () => {
+  assert.deepEqual([...DIRECTIVE_ALIASES], ['directive', 'inline', 'auto', 'chain', 'pipeline']);
+  for (const alias of DIRECTIVE_ALIASES) assert.equal(isDirectiveAlias(alias), true);
+  assert.equal(isDirectiveAlias(' AUTO '), true);
+  assert.equal(isDirectiveAlias('review'), false);
+  assert.equal(isDirectiveAlias(''), false);
+  assert.equal(isDirectiveAlias(null), false);
+});
+
+test('parseDirective splits CJK tasks glued onto /acw-* tokens in order', () => {
+  const plan = parseDirective(CHAIN);
+  assert.equal(plan.chain, 'codex → cursor → claude');
+  assert.deepEqual(
+    plan.steps.map((step) => step.target),
+    ['codex', 'cursor', 'claude']
+  );
+  assert.deepEqual(
+    plan.steps.map((step) => step.task),
+    ['审查代码', '复查代码', '给出总结']
+  );
+  assert.deepEqual(
+    plan.steps.map((step) => step.token),
+    ['/acw-codex', '/acw-cursor', '/acw-claude']
+  );
+  assert.deepEqual(
+    plan.steps.map((step) => step.readonly),
+    [false, false, false]
+  );
+  assert.equal(plan.readonly, false);
+  assert.equal(plan.preamble, '');
+  assert.match(plan.label, /^directive: /);
+  assert.equal(plan.raw, CHAIN);
+});
+
+test('parseDirective strips the /acw-flow marker and accepts every token spelling', () => {
+  const plan = parseDirective(
+    '/acw-flow 请先用 $acw:codex 审查，/acw:cursor 复查，acw-claude 给出总结'
+  );
+  assert.deepEqual(
+    plan.steps.map((step) => step.target),
+    ['codex', 'cursor', 'claude']
+  );
+  assert.deepEqual(
+    plan.steps.map((step) => step.task),
+    ['审查', '复查', '给出总结']
+  );
+  assert.equal(plan.preamble, '');
+});
+
+test('readonly is global from the preamble and local to a single step otherwise', () => {
+  const local = parseDirective(
+    '使用 /acw-codex审查代码 /acw-cursor只读复查代码 /acw-claude给出总结'
+  );
+  assert.deepEqual(
+    local.steps.map((step) => step.readonly),
+    [false, true, false]
+  );
+  assert.equal(local.readonly, false);
+
+  const global = parseDirective('只读模式：/acw-codex审查代码 /acw-cursor复查代码');
+  assert.deepEqual(
+    global.steps.map((step) => step.readonly),
+    [true, true]
+  );
+  assert.equal(global.readonly, true);
+  assert.equal(global.preamble, '只读模式');
+
+  const readOnlyEnglish = parseDirective('read-only: /acw-kiro review the diff');
+  assert.equal(readOnlyEnglish.steps[0].readonly, true);
+});
+
+test('looksLikeDirective ignores prose, flow/jobs markers, and unknown targets', () => {
+  assert.equal(looksLikeDirective('no directive here, just a normal prompt'), false);
+  assert.equal(looksLikeDirective(''), false);
+  assert.equal(looksLikeDirective(null), false);
+  assert.equal(looksLikeDirective('/acw-flow list saved flows'), false);
+  assert.equal(looksLikeDirective('/acw-jobs inspect'), false);
+  assert.equal(looksLikeDirective('/acw-unknown do something'), false);
+  assert.equal(looksLikeDirective('使用 /acw-codex审查代码'), true);
+  assert.equal(looksLikeDirective('$acw:kiro 跑一遍'), true);
+  assert.equal(looksLikeDirective('acw-grok 复核一下'), true);
+  assert.equal(parseDirective('just prose'), null);
+});
+
+test('resolveDirectiveInput only hijacks empty/alias/chain flow slots', () => {
+  assert.deepEqual(resolveDirectiveInput('', CHAIN), { text: CHAIN, source: 'prompt' });
+  assert.deepEqual(resolveDirectiveInput('auto', CHAIN), { text: CHAIN, source: 'prompt' });
+  assert.equal(resolveDirectiveInput('review', CHAIN), null);
+  assert.equal(resolveDirectiveInput('review', '请让 /acw-codex 帮忙看看'), null);
+  assert.deepEqual(resolveDirectiveInput(CHAIN, ''), { text: CHAIN, source: 'flow' });
+  assert.deepEqual(resolveDirectiveInput('/acw-codex审查代码', '/acw-cursor复查代码'), {
+    text: '/acw-codex审查代码 /acw-cursor复查代码',
+    source: 'flow',
+  });
+  assert.equal(resolveDirectiveInput('auto', 'plain prompt'), null);
+});
+
+test('buildDirectiveChainLabel falls back safely', () => {
+  assert.equal(buildDirectiveChainLabel(parseDirective('/acw-codex做检查')), 'directive: codex');
+  assert.equal(buildDirectiveChainLabel(null), 'directive');
+});
+
+test('createDirectiveRunner runs steps in order and feeds prior outputs forward', async () => {
+  const plan = parseDirective(CHAIN);
+  const seen = [];
+  const runner = createDirectiveRunner(plan, {
+    runStep: async (step, stepPrompt, callOpts) => {
+      seen.push({ target: step.target, task: step.task, stepPrompt, stage: callOpts.stage });
+      return { text: `OUT-${step.target}`, jobId: `job-${step.target}` };
+    },
+  });
+  const report = await runner({ prompt: '整体目标：发布前检查', cwd: '/tmp/ws' });
+
+  assert.deepEqual(
+    seen.map((item) => item.target),
+    ['codex', 'cursor', 'claude']
+  );
+  assert.deepEqual(
+    seen.map((item) => item.stage),
+    ['directive-1-codex', 'directive-2-cursor', 'directive-3-claude']
+  );
+  assert.match(seen[0].stepPrompt, /整体目标：发布前检查/);
+  assert.doesNotMatch(seen[0].stepPrompt, /OUT-/);
+  assert.match(seen[1].stepPrompt, /前序步骤结果/);
+  assert.match(seen[1].stepPrompt, /OUT-codex/);
+  assert.doesNotMatch(seen[1].stepPrompt, /OUT-cursor/);
+  assert.match(seen[2].stepPrompt, /OUT-codex/);
+  assert.match(seen[2].stepPrompt, /OUT-cursor/);
+  assert.match(seen[2].stepPrompt, /## 本步骤任务[\s\S]*给出总结/);
+
+  assert.match(report, /指令式工作流执行报告/);
+  assert.match(report, /第 1 步 · \/acw-codex · 审查代码/);
+  assert.match(report, /OUT-codex/);
+  assert.match(report, /OUT-claude/);
+  assert.match(report, /job-cursor/);
+});
+
+test('createDirectiveRunner wraps step failures with step context', async () => {
+  const plan = parseDirective('/acw-codex审查 /acw-cursor复查');
+  let attempts = 0;
+  const runner = createDirectiveRunner(plan, {
+    runStep: async (step) => {
+      attempts += 1;
+      if (step.target === 'cursor') throw new Error('cursor unavailable');
+      return 'first ok';
+    },
+  });
+  await assert.rejects(
+    () => runner({}),
+    (err) =>
+      /directive step 2 \(\/acw-cursor/.test(err.message) &&
+      /cursor unavailable/.test(err.message) &&
+      err.cause instanceof Error
+  );
+  assert.equal(attempts, 2);
+  assert.throws(() => createDirectiveRunner({ steps: [] }), /no steps/);
+});
+
+test('generated flow skills use cursor and teach directive chains', () => {
+  for (const text of [renderAgyFlowSkill(), renderCodexFlowSkill(), renderCursorFlowSkill()]) {
+    assert.match(text, /agent\('cursor'/);
+    assert.doesNotMatch(text, /agent\('agy\//);
+    assert.doesNotMatch(text, /AGY_NEON_MODEL/);
+    assert.match(text, /`cursor` has no model aliases/);
+    assert.match(text, /`cursor`, `/);
+    assert.match(text, /## Directive Workflows \(no `.mjs` needed\)/);
+    assert.match(text, /flow: "directive"/);
+    assert.match(text, /\/acw-codex审查代码/);
+  }
+});
+
+test('acw_flow MCP maps a directive chain to `flow run --stdin --json -- directive`', async () => {
+  const calls = [];
+  const fakeRun = async (bin, cliArgs, opts) => {
+    calls.push({ bin, cliArgs, opts });
+    return {
+      exitCode: 0,
+      stdout: JSON.stringify({ job_id: 'flow-1234', flow_id: 'flow-1234' }),
+      stderr: '',
+    };
+  };
+  const fakeFmt = (r, isError) => ({ isError, content: [{ type: 'text', text: r.stdout }] });
+  const res = await runFlowMcpTool(
+    fakeRun,
+    fakeFmt,
+    BIN,
+    { cwd: '/tmp/ws', flow: 'directive', prompt: CHAIN },
+    '/tmp/ws',
+    null
+  );
+
+  assert.equal(res.isError, false);
+  assert.equal(calls.length, 1);
+  assert.deepEqual(calls[0].cliArgs.slice(0, 4), ['flow', 'run', '--stdin', '--json']);
+  assert.equal(calls[0].cliArgs.at(-1), 'directive');
+  assert.equal(calls[0].opts.stdinText, CHAIN);
+  assert.equal(calls[0].opts.cwd, '/tmp/ws');
+});
+
+test('acw_flow MCP accepts chain in flow slot, omitted flow, spares named flows', async () => {
+  const calls = [];
+  const fakeRun = async (bin, cliArgs, opts) => {
+    calls.push({ cliArgs, stdinText: opts.stdinText });
+    return {
+      exitCode: 0,
+      stdout: JSON.stringify({ job_id: 'flow-abcd', flow_id: 'flow-abcd' }),
+      stderr: '',
+    };
+  };
+  const fakeFmt = (r, isError) => ({ isError, content: [{ type: 'text', text: r.stdout }] });
+
+  await runFlowMcpTool(fakeRun, fakeFmt, BIN, { cwd: '/tmp/ws', prompt: CHAIN }, '/tmp/ws', null);
+  await runFlowMcpTool(fakeRun, fakeFmt, BIN, { cwd: '/tmp/ws', flow: CHAIN }, '/tmp/ws', null);
+  await runFlowMcpTool(
+    fakeRun,
+    fakeFmt,
+    BIN,
+    { cwd: '/tmp/ws', flow: 'review', prompt: '请让 /acw-codex 帮忙看看' },
+    '/tmp/ws',
+    null
+  );
+
+  assert.equal(calls.length, 3);
+  assert.equal(calls[0].cliArgs.at(-1), 'directive');
+  assert.equal(calls[0].stdinText, CHAIN);
+  assert.equal(calls[1].cliArgs.at(-1), 'directive');
+  assert.equal(calls[1].stdinText, CHAIN);
+  assert.equal(calls[2].cliArgs.at(-1), 'review');
+  assert.equal(calls[2].stdinText, '请让 /acw-codex 帮忙看看');
+});
+
+test('acw_flow MCP rejects a prompt with neither a flow nor a directive chain', async () => {
+  let called = false;
+  const fakeRun = async () => {
+    called = true;
+    return { exitCode: 0, stdout: '{}', stderr: '' };
+  };
+  const fakeFmt = (r, isError) => ({ isError, content: [{ type: 'text', text: r.stdout }] });
+  const res = await runFlowMcpTool(
+    fakeRun,
+    fakeFmt,
+    BIN,
+    { cwd: '/tmp/ws', prompt: 'ordinary task' },
+    '/tmp/ws',
+    null
+  );
+  assert.equal(res.isError, true);
+  assert.equal(called, false);
+  assert.match(res.content[0].text, /no `\/acw-<target>` directive chain/);
+});
+
+test('acw flow list advertises the builtin directive workflow', () => {
+  const repo = makeTempGitRepo('acw-directive-list-');
+  const cfgDir = `${repo}-acw-cfg`;
+  try {
+    const json = runFlowAcw(['flow', 'list', '--json'], { cwd: repo });
+    assert.equal(json.code, 0, json.stderr);
+    const parsed = JSON.parse(json.stdout);
+    assert.equal(parsed.builtins[0].name, 'directive');
+    assert.deepEqual(parsed.builtins[0].aliases, ['inline', 'auto', 'chain', 'pipeline']);
+
+    const plain = runFlowAcw(['flow', 'list'], { cwd: repo });
+    assert.equal(plain.code, 0, plain.stderr);
+    assert.match(plain.stdout, /inline \/acw-<target> chain/);
+  } finally {
+    rmFlowDir(repo);
+    rmFlowDir(cfgDir);
+  }
+});
+
+function findSpecFile(dir, jobId) {
+  const target = `${jobId}.spec.json`;
+  const stack = [dir];
+  while (stack.length) {
+    const cur = stack.pop();
+    if (!fs.existsSync(cur)) continue;
+    for (const entry of fs.readdirSync(cur, { withFileTypes: true })) {
+      const full = path.join(cur, entry.name);
+      if (entry.isDirectory()) stack.push(full);
+      else if (entry.name === target) return full;
+    }
+  }
+  return null;
+}
+
+test('acw flow directive launches the inline runner through the standard flow worker', async () => {
+  const repo = makeTempGitRepo('acw-directive-e2e-');
+  const cfgDir = `${repo}-acw-cfg`;
+  const env = {
+    AGY_BIN: FAKE_FLOW_CLI,
+    CODEX_BIN: FAKE_FLOW_CLI,
+    ACW_HOME: cfgDir,
+    ACW_CONFIG_DIR: cfgDir,
+  };
+  try {
+    // Both steps use `codex` because the shared fake CLI speaks the codex protocol;
+    // the point is that no `.mjs` file exists and the worker still runs the chain.
+    const chain = '使用 /acw-codex审查代码 /acw-codex给出总结';
+    const start = await callTool(
+      BIN,
+      'acw_flow',
+      { cwd: repo, flow: 'directive', prompt: chain },
+      { env }
+    );
+    assert.equal(start.isError, false, JSON.stringify(start.content));
+    const { flow_id: flowId } = JSON.parse(start.content[0].text);
+    assert.match(flowId, /^flow-/);
+
+    const specFile = findSpecFile(workspaceStateDir(repo), flowId) || findSpecFile(cfgDir, flowId);
+    assert.ok(specFile, `missing spec file for ${flowId}`);
+    const spec = JSON.parse(fs.readFileSync(specFile, 'utf8'));
+    assert.equal(spec.target, 'flow');
+    assert.equal(spec.flow_name, 'directive');
+    assert.equal(spec.flow_file, null);
+    assert.equal(spec.flow_scope, 'builtin');
+    assert.equal(spec.flow_chain, 'codex → codex');
+    assert.equal(spec.flow_directive.chain, 'codex → codex');
+    assert.equal(spec.flow_directive.steps.length, 2);
+
+    const wait = await callTool(
+      BIN,
+      'acw_wait',
+      { cwd: repo, id: flowId, timeout: '60s' },
+      { env }
+    );
+    assert.equal(wait.isError, false, wait.content?.[0]?.text);
+    assert.match(wait.content[0].text, /指令式工作流执行报告/);
+    assert.match(wait.content[0].text, /\/acw-codex/);
+  } finally {
+    rmFlowDir(repo);
+    rmFlowDir(cfgDir);
+  }
+});
+
+test('flow/directive.mjs re-exports the exact parser used by the MCP tool', async () => {
+  const flow = await import('../../src/flow/directive.mjs');
+  const mcp = await import('../../src/mcp/directive-input.mjs');
+  assert.equal(flow.parseDirective, mcp.parseDirective);
+  assert.equal(flow.resolveDirectiveInput, mcp.resolveDirectiveInput);
+  assert.equal(flow.looksLikeDirective, mcp.looksLikeDirective);
+  assert.equal(flow.isDirectiveAlias, mcp.isDirectiveAlias);
+  assert.deepEqual([...flow.DIRECTIVE_TARGETS], [...mcp.DIRECTIVE_TARGETS]);
+  assert.equal(typeof flow.createDirectiveRunner, 'function');
+});
+
+test('src/mcp/*.mjs stay flat-copy safe (no parent-directory imports)', () => {
+  const mcpDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../src/mcp');
+  const crossLayer = /(?:from\s*|import\s*\(\s*)['"]\.\.\//u;
+  const files = fs.readdirSync(mcpDir).filter((name) => name.endsWith('.mjs'));
+  assert.ok(files.includes('directive-input.mjs'));
+  for (const name of files) {
+    const source = fs.readFileSync(path.join(mcpDir, name), 'utf8');
+    assert.doesNotMatch(
+      source,
+      crossLayer,
+      `${name} must not import '../...': marketplace installers flat-copy src/mcp only`
+    );
+  }
+});

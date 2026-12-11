@@ -10,11 +10,21 @@ Run saved flows — folder-packaged (`<workspace>/.acw/flows/<name>/flow.mjs` or
 - **MCP**: `acw_flow({ cwd, flow: "<name-or-path>", prompt: "<prompt>" })` -> `acw_wait({ cwd, id: "<flow-id>", timeout: "30m" })`
 - **CLI fallback**: `node "<skill-dir>/../../bin/acw.mjs" flow <name-or-path> --prompt "<prompt>"` -> `node "<skill-dir>/../../bin/acw.mjs" wait <flow-id> --timeout 30m` (profile: `node "<skill-dir>/../../bin/acw.mjs" flow trace [<flow-id>] [--markdown|--json]`)
 
+## Directive Workflows (no `.mjs` needed)
+
+Write an ordered chain of `/acw-<target>` tokens straight into the request; `acw_flow` builds a pipeline at runtime. Each token starts one step, the text up to the next token is that step's task, every step receives all previous steps' outputs as context, and `acw_wait` returns a Markdown report of the whole chain.
+
+- **MCP**: `acw_flow({ cwd, flow: "directive", prompt: "使用 /acw-codex审查代码 /acw-cursor复查代码 /acw-claude给出总结" })` -> `acw_wait({ cwd, id: "<flow-id>" })`
+- **CLI**: `node "<skill-dir>/../../bin/acw.mjs" flow directive --stdin --json` (full chain on stdin)
+- **One-shot CLI**: `node "<skill-dir>/../../bin/acw.mjs" flow "使用 /acw-codex审查代码 /acw-cursor复查代码" --json`
+
+`flow` can be omitted when the chain is in `prompt`, or set to a reserved alias (`directive` / `inline` / `auto` / `chain` / `pipeline`). Accepted token forms: `/acw-codex`, `/acw:codex`, `$acw:codex`, `acw-codex`; Chinese task text may be glued onto a token (`/acw-codex审查代码`). A `只读` / `read-only` qualifier in the leading text applies to every step; inside one step's text it scopes to that step only. Named `.mjs` flows are never hijacked, even if their prompt mentions `/acw-codex` in prose. Discover it with `node "<skill-dir>/../../bin/acw.mjs" flow list --json` (`builtins: [{ name: "directive" }]`).
+
 ## Four Orthogonal Primitives (`import { agent, synthesize, orchestrate, refine } from 'acw/flow'`)
 
 Mapped directly to Anthropic's effective agent workflow patterns:
 
-1. **`agent('<harness>/<model-id>', options)` (Chaining / Routing / Parallelism)**: Stateless preset using globally unique `<harness>/<exact-model-id>` (e.g. `codex/gpt-6.2-sol`, `agy/gemini-4-neon`, `claude/claude-sonnet-5-5`, `dsh/<provider>/<model>`, `grok/grok-4.7`), with optional `{ effort, readonly, timeout, cwd, instructions, description, schema, role }`. Compose with plain JS `await`, `if`, `Promise.all`, and `session.touches(globs)`. Calling `await coderAgent.run(prompt, turnOpts?)` (optionally passing `{ cwd }` for worktree-isolated parallelism) returns a resumable `Session` (`{ text, data, resumable, cwd, baseHead, touchedFiles, touches(globs), diff, turnDiff, continue(nextPrompt, turnOpts?) }`).
+1. **`agent('<harness>/<model-id>', options)` (Chaining / Routing / Parallelism)**: Stateless preset using globally unique `<harness>/<exact-model-id>` (e.g. `codex/gpt-6.2-sol`, `cursor`, `claude/sonnet`, `dsh/<provider>/<model>`, `grok/grok-4.7`), with optional `{ effort, readonly, timeout, cwd, instructions, description, schema, role }`. Compose with plain JS `await`, `if`, `Promise.all`, and `session.touches(globs)`. Calling `await coderAgent.run(prompt, turnOpts?)` (optionally passing `{ cwd }` for worktree-isolated parallelism) returns a resumable `Session` (`{ text, data, resumable, cwd, baseHead, touchedFiles, touches(globs), diff, turnDiff, continue(nextPrompt, turnOpts?) }`).
 2. **`synthesize(prompt, { agents, synthesizer, stage? })` (Blind Parallel Analysis & Synthesis)**: Runs `agents` independently in parallel under `readonly: true`, then synthesizes consensus and trade-offs via `synthesizer`.
 3. **`orchestrate(prompt, { lead, workers, isolation?, stage? })` (Dynamic Orchestrator-Workers)**: Pass `workers: { explorer: explorerAgent, coder: coderAgent }` (or `{ agent, description }` entries to populate the lead's Worker Selection Table); `lead` dynamically spawns `0..N` parallel workers via `acw flow spawn` and collects batches via `acw wait <id1> <id2> ...`, returning `lead`'s resumable `Session` (`leadSession`) so subsequent `refine()` or `.continue()` talks directly to `lead` while retaining access to the worker roster. `isolation` (`"auto"` default | `"shared"` | `"worktree"`) is a prompt-level coordination suggestion injected into `lead` (not runtime-enforced).
 4. **`refine(session, { evaluator, criteria?, maxRounds = 2, stage? })` (General `Session -> Session` Evaluator-Optimizer)**: Accepts any `Session` handle (`agent.run`, `orchestrate`, or prior `refine`) and returns a chainable `Session` with `.passed`, `.blocked`, `.verdict` (`'pass' | 'revise' | 'blocked'`), `.rounds` (fix cycles executed, `0..=maxRounds`), `.summary`, `.feedback`, and `.evaluations`. `evaluator` accepts an `agent(...)` preset (`readonly: true`, L0 git workspace pointer with `baseHead` and evaluator session reuse via `.continue()`) or a JS function `(session, { round, stage, criteria }) => { pass, summary?, feedback? }` (e.g. shell checks or `synthesize()` panels). Set `maxRounds: 0` for one-shot evaluation without rework.
@@ -38,12 +48,12 @@ import { agent, refine } from 'acw/flow';
 import devPrompt from './dev.md'; // colocated .md/.txt prompts import directly as strings
 
 // Prefer globally unique `<harness>/<exact-model-id>` identifiers for version determinism:
-const coderAgent = agent('agy/gemini-4-neon', {
-  effort: 'high',
+// `cursor` has no model aliases or `--effort` flag; it inherits the account default.
+const coderAgent = agent('cursor', {
   instructions: 'Follow AGENTS.md and run targeted checks before finishing.',
 });
 const codeReviewer = agent('codex/gpt-6.2-sol', { effort: 'high', readonly: true });
-const diffSimplifier = agent('agy/gemini-4-neon', { effort: 'high', readonly: true });
+const diffSimplifier = agent('cursor', { readonly: true });
 
 export default async ({ prompt: issuePrompt, cwd, trace }) => {
   let coderSession = await coderAgent.run(`${devPrompt}\n\n${issuePrompt}`, {

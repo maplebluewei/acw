@@ -256,6 +256,8 @@ export function printHelp() {
     '  acw flow <name|path> [--wait] [--foreground] [--restricted|--unrestricted]',
     '    [--timeout <dur>] [--config <path>] [--json] (--prompt <t> | --prompt-file <p> | --stdin)',
     '    (`--restricted` propagates restricted target permissions across child harness turns)',
+    '  acw flow directive --stdin --json   (inline /acw-* chain, e.g.',
+    '    "使用 /acw-codex审查代码 /acw-cursor复查代码 /acw-claude给出总结"; no .mjs needed)',
     '  acw flow list [--json] | trace [<id>] [--markdown|--json]',
     '  acw flow spawn <worker> [--timeout <dur>] [--json]',
     '    (--prompt <t> | --prompt-file <p> | --stdin)',

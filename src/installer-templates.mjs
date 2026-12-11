@@ -2,6 +2,14 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { TARGET_MODEL_SHORTCUTS } from './config.mjs';
 import { listActiveTargetIds } from './drivers/index.mjs';
+import {
+  targetHarnessNote,
+  targetModelsContract,
+  targetRestrictedNote,
+  targetResumeNote,
+  targetSessionLabel,
+  targetBoundarySection,
+} from './target-skill-refinements.mjs';
 
 const SELF_DIR = path.dirname(fileURLToPath(import.meta.url));
 export const PACKAGE_ROOT = path.resolve(SELF_DIR, '..');
@@ -97,9 +105,9 @@ const TARGET_DOCS = {
       '`xhigh`, `max`); Kiro rejects levels the selected model does not support, so acw ' +
       'omits the flag by default',
     strengths:
-      'Delegate repository research, spec-driven implementation, code review and ' +
-      'scoped refactors to Kiro CLI headless runs (`--v3 --no-interactive ' +
-      '--output-format=stream-json`) while reusing the existing Kiro subscription.',
+      'Delegate repository research, code review, scoped implementation and refactors ' +
+      'to Kiro on the V3 agent harness while keeping its native toolchain and ' +
+      'workspace permissions.',
   },
 };
 
@@ -150,6 +158,18 @@ function renderCodexTargetExtraSection(targetId) {
 
 function formatTargetModelShortcuts(targetId) {
   return (TARGET_MODEL_SHORTCUTS[targetId] || []).map((s) => `\`${s}\``).join(', ');
+}
+
+function renderTargetBoundary(targetId) {
+  const fallback =
+    `4. **Result Handling & Evidence Boundaries:**\n` +
+    `   - Preserve ${targetId}'s \`file:line\` citations, observed facts vs inferences, ` +
+    `and severity ordering verbatim.\n` +
+    `   - Never mask a failed or incomplete delegation with a silent host-side ` +
+    `substitute—surface the delegation failure first.\n` +
+    `   - When \`readonly: true\` was used for a review, present the findings before ` +
+    `auto-applying controversial edits if the user only asked for a review.\n\n`;
+  return targetBoundarySection(targetId, fallback);
 }
 
 function formatModelsContractNote(targetId, doc) {
@@ -381,6 +401,10 @@ export function renderAgySidecarManifest({ sidecarServerPath = SIDECAR_SERVER_PA
 }
 
 function renderCodexMcpDetails(targetId, doc) {
+  const restrictedNote = targetRestrictedNote(targetId);
+  const modelsContract = targetModelsContract(targetId, formatModelsContractNote(targetId, doc));
+  const sessionLabel = targetSessionLabel(targetId);
+  const resumeNote = targetResumeNote(targetId);
   return (
     `## 1. Preferred Path: Bundled \`acw\` MCP Tools\n\n` +
     `Always prefer the bundled \`acw\` MCP tools over raw shell command calls—they run ` +
@@ -393,11 +417,11 @@ function renderCodexMcpDetails(targetId, doc) {
     `   - \`prompt\`: your task instructions\n` +
     `   - \`readonly\`: \`true\` for read-only inspection/review, \`false\` (default) when file ` +
     `edits are allowed\n` +
-    `   - \`restricted\` *(optional)*: \`true\` to opt into strict OS sandboxing (defaults to ` +
+    `   - \`restricted\` *(optional)*: \`true\` to ${restrictedNote} (defaults to ` +
     `\`unrestricted\`)\n` +
     `   - \`model\` *(optional)* / \`effort\` *(optional)* / \`raw\` *(optional)* / ` +
     `\`timeout\` *(optional, e.g. \`"60m"\`)*\n` +
-    `   - ${formatModelsContractNote(targetId, doc)}\n\n` +
+    `   - ${modelsContract}\n\n` +
     `2. **Collect (\`acw_wait\`):**\n` +
     `   Call MCP tool \`acw_wait\` with ` +
     `\`{ "cwd": "<workspace>", "id": "<job_id>", "timeout": "20m" }\` (or ` +
@@ -415,9 +439,9 @@ function renderCodexMcpDetails(targetId, doc) {
     `   - If \`exit_code === 5\` (\`status === "attention"\`), ask the user before calling ` +
     `\`acw_continue\`.\n\n` +
     `3. **Follow-up / Peek / Fast Q&A:**\n` +
-    `   - Multi-turn continuation in the same ${targetId} session: \`acw_continue\` ` +
+    `   - Multi-turn continuation in the same ${sessionLabel} session: \`acw_continue\` ` +
     `(\`cwd\`, \`id\` or \`last: true\`, \`prompt\` with only the delta instruction) -> ` +
-    `then \`acw_wait\` on the new job ID.\n` +
+    `then \`acw_wait\` on the new job ID.${resumeNote}\n` +
     `   - Mid-flight bounded snapshot (<= 8 KiB JSON with \`phase\` and \`touched_files\`): ` +
     `\`acw_observe\` (\`cwd\`, \`id\`).\n` +
     `   - Fast zero-tool foreground Q&A: \`acw_ask\` (\`cwd\`, \`to: "${targetId}"\`, ` +
@@ -447,14 +471,9 @@ export function renderCodexHostTargetSkill({ targetId, acwBin }) {
     `(research/review/verification) vs \`readonly: false\` (default writable workspace edits). ` +
     `Runs \`unrestricted\` by default unless \`restricted: true\` or \`config.json\` opts into ` +
     `OS sandboxing.\n\n` +
+    targetHarnessNote(targetId) +
     renderCodexMcpDetails(targetId, doc) +
-    `4. **Result Handling & Evidence Boundaries:**\n` +
-    `   - Preserve ${targetId}'s \`file:line\` citations, observed facts vs inferences, ` +
-    `and severity ordering verbatim.\n` +
-    `   - Never mask a failed or incomplete delegation with a silent host-side ` +
-    `substitute—surface the delegation failure first.\n` +
-    `   - When \`readonly: true\` was used for a review, present the findings before ` +
-    `auto-applying controversial edits if the user only asked for a review.\n\n` +
+    renderTargetBoundary(targetId) +
     `## 2. CLI Fallback (only if \`acw\` MCP server is unavailable)\n\n` +
     `Run unsandboxed in your workspace directory:\n` +
     `\`\`\`bash\n${cmd} send --to ${targetId} [--readonly] --prompt "<task>"\n` +
@@ -513,14 +532,9 @@ export function renderCursorHostTargetSkill({ targetId, acwBin, hostLabel = 'Cur
     `directly in \`prompt\`, and select \`readonly: true\` (research/review/verification) vs ` +
     `\`readonly: false\` (default writable workspace edits). Runs \`unrestricted\` by default ` +
     `unless \`restricted: true\` or \`config.json\` opts into OS sandboxing.\n\n` +
+    targetHarnessNote(targetId) +
     renderCodexMcpDetails(targetId, doc) +
-    `4. **Result Handling & Evidence Boundaries:**\n` +
-    `   - Preserve ${targetId}'s \`file:line\` citations, observed facts vs inferences, ` +
-    `and severity ordering verbatim.\n` +
-    `   - Never mask a failed or incomplete delegation with a silent host-side ` +
-    `substitute—surface the delegation failure first.\n` +
-    `   - When \`readonly: true\` was used for a review, present the findings before ` +
-    `auto-applying controversial edits if the user only asked for a review.\n\n` +
+    renderTargetBoundary(targetId) +
     `## 2. CLI Fallback (only if \`acw\` MCP server is unavailable)\n\n` +
     `Run unsandboxed in your workspace directory:\n` +
     `\`\`\`bash\n${cmd} send --to ${targetId} [--readonly] --prompt "<task>"\n` +
