@@ -129,8 +129,9 @@ export function installForAgyHost({
     version: PACKAGE_VERSION,
     description:
       'Unified orchestration across coding agents — connect Antigravity (agy), OpenAI Codex, ' +
-      'Claude Code, DeepSeek Harness (dsh), Grok Build (grok), and Cursor Agent CLI (cursor) ' +
-      'via async delegation and programmable cross-harness workflows (acw-flow).',
+      'Claude Code, DeepSeek Harness (dsh), Grok Build (grok), Cursor Agent CLI (cursor), ' +
+      'and Kiro CLI (kiro) via async delegation and programmable cross-harness workflows ' +
+      '(acw-flow).',
     ...(hasIconSvg ? { logo: 'assets/icon.svg' } : {}),
     author: 'maplebluewei',
     repository: 'https://github.com/maplebluewei/acw',
@@ -209,11 +210,11 @@ function writeCodexBundleAtRoot({
     description:
       'Persona-free cross-harness delegation & programmable workflows for Codex ' +
       '($acw:agy, $acw:codex, $acw:claude, $acw:dsh, $acw:grok, ' +
-      '$acw:cursor, $acw:flow + acw MCP).',
+      '$acw:cursor, $acw:kiro, $acw:flow + acw MCP).',
     keywords: (
       'acw acw-flow workflows orchestration multi-agent coding-agent subagents code-review ' +
       'mcp agent-skills agy antigravity codex claude-code deepseek-harness dsh grok cursor ' +
-      'multi-harness delegation'
+      'kiro multi-harness delegation'
     ).split(' '),
     skills: './skills/',
     mcpServers: './.mcp.json',
@@ -221,7 +222,8 @@ function writeCodexBundleAtRoot({
       displayName: 'AxisCrossWeave',
       shortDescription:
         'Delegate tasks or run programmable cross-harness workflows across ' +
-        'Antigravity, Codex, Claude Code, DeepSeek Harness, and Grok Build.',
+        'Antigravity, Codex, Claude Code, DeepSeek Harness, Grok Build, Cursor Agent CLI, ' +
+        'and Kiro CLI.',
       developerName: 'maplebluewei',
       category: 'Developer Tools',
       capabilities: ['Skills', 'MCP'],
@@ -391,7 +393,7 @@ const AGENT_PLUGIN_MCP_SCHEMA = 'https://agent-plugins.org/schemas/1.0.0/mcp.sch
 const CURSOR_PLUGIN_KEYWORDS = (
   'acw acw-flow workflows orchestration multi-agent coding-agent subagents code-review ' +
   'mcp agent-skills agent-plugins agy antigravity codex claude-code deepseek-harness ' +
-  'dsh grok cursor multi-harness delegation'
+  'dsh grok cursor kiro multi-harness delegation'
 ).split(' ');
 
 function writeCursorAgentPluginBundle({
@@ -435,7 +437,7 @@ function writeCursorAgentPluginBundle({
     description:
       'Persona-free cross-harness delegation & programmable workflows for Cursor ' +
       '(/acw-agy, /acw-codex, /acw-claude, /acw-dsh, /acw-grok, /acw-cursor, ' +
-      '/acw-flow + acw MCP).',
+      '/acw-kiro, /acw-flow + acw MCP).',
     author: { name: 'maplebluewei', url: 'https://github.com/maplebluewei' },
     homepage: 'https://github.com/maplebluewei/acw',
     repository: 'https://github.com/maplebluewei/acw',

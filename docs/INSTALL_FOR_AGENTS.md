@@ -21,6 +21,7 @@ Follow the section matching the host harness you are currently running inside (o
 - **DeepSeek Harness (`dsh`)** — you run inside DeepSeek Harness (Desktop or Web), have `plugin_manager` or `dsh plugin`, and invoke `/acw-*` skills → **Section 2d**
 - **Grok Build (`grok`)** — you run inside xAI Grok Build CLI and manage plugins via `grok plugin` → **Section 2e**
 - **Cursor (`cursor-agent` / `agent`)** — you use `/acw-*` skills, load plugins from **Customize → Plugins** or `~/.cursor/plugins/local/`, and the checkout ships an Agent Plugins 1.0.0 `plugin.json` → **Section 2f**
+- **Kiro CLI (`kiro`)** — you use `kiro-cli chat`, global Agent Skills under `~/.kiro/skills/`, and a custom `acw` agent → **Section 2g**
 
 ## 2a. Antigravity (`agy`) — Install / Upgrade
 
@@ -166,7 +167,7 @@ git clone https://github.com/maplebluewei/acw.git ~/.acw/repo
 node ~/.acw/repo/bin/acw.mjs install --host cursor
 ```
 
-`install --host cursor` detects installed peer CLIs (`agy`, `codex`, `claude`, `dsh`, `grok`, `cursor`) and writes one `/acw-<target>` skill per installed target plus `/acw-flow` (and the internal, non-invocable `acw-jobs`). Pass `--force` to mount skills for targets not installed yet. It also copies the zero-dependency `bin/` + `src/` into the bundle, so the `acw` MCP server (`acw_send`, `acw_wait`, `acw_flow`, ...) is self-contained.
+`install --host cursor` detects installed peer CLIs (`agy`, `codex`, `claude`, `dsh`, `grok`, `cursor`, `kiro`) and writes one `/acw-<target>` skill per installed target plus `/acw-flow` (and the internal, non-invocable `acw-jobs`). Pass `--force` to mount skills for targets not installed yet. It also copies the zero-dependency `bin/` + `src/` into the bundle, so the `acw` MCP server (`acw_send`, `acw_wait`, `acw_flow`, ...) is self-contained.
 
 Open **Customize → Plugins** in Cursor (or run **Developer: Reload Window**) and confirm the `acw` plugin, its `/acw-*` skills, and the `acw` MCP server appear. Skills are invoked as `/acw-codex`, `/acw-flow`, etc.
 
@@ -237,7 +238,7 @@ Then start a new `kiro-cli` session. Two Kiro-specific notes: the agent's `permi
    ```
 
    This probes installed peer binaries and verifies `--help` CLI flag contracts without spending any model tokens.
-   - If a peer CLI shows `NOT FOUND` even though it is installed in a non-standard path, tell the user they can set `AGY_BIN` / `CODEX_BIN` / `CLAUDE_BIN` / `DSH_BIN` / `GROK_BIN` / `CURSOR_BIN` or pin binaries via `acw install`.
+   - If a peer CLI shows `NOT FOUND` even though it is installed in a non-standard path, tell the user they can set `AGY_BIN` / `CODEX_BIN` / `CLAUDE_BIN` / `DSH_BIN` / `GROK_BIN` / `CURSOR_BIN` / `KIRO_BIN` or pin binaries via `acw install`.
 
 2. **Optional live smoke test (ask the user before spending model quota):**
    After restarting the host harness (or invoking `acw` directly), ask the user if they want to run a quick zero-tool check on a target of their choice:
@@ -249,7 +250,7 @@ Then start a new `kiro-cli` session. Two Kiro-specific notes: the agent's `permi
 - **Permissions**: Tool-using `send` runs `unrestricted` by default so builds, tests, and local sockets do not stall. Pass `--readonly` (or `readonly: true`) for inspection/review, and `--restricted` (or `"permissions": "restricted"` in `config.json`) when OS sandboxing is wanted.
 - **Layered config**: Effective settings merge built-ins → `~/.acw/config.json` → `~/.acw/trajectories/<repo-hash>/config.json` → `<workspace>/.acw/config.json`. Run `acw config` to inspect active defaults and override provenance, or `acw config --init --global` to create a starter override file.
 - **Out-of-tree state**: Job logs, diffs, and trajectories live under `~/.acw/trajectories/` so the target repository's `git status` stays clean.
-- **Programmable workflows (`acw-flow`)**: Store multi-step `.mjs` workflows in `<workspace>/.acw/flows/<name>/flow.mjs` (or `<name>.mjs`) or `~/.acw/flows/`; invoke via `/acw-flow` / `/acw:flow` / `$acw:flow` (`acw_flow` MCP or `acw flow` CLI) and inspect stage profiles with `acw flow trace`.
+- **Programmable workflows (`acw-flow`)**: Store multi-step `.mjs` workflows in `<workspace>/.acw/flows/<name>/flow.mjs` (or `<name>.mjs`) or `~/.acw/flows/`; invoke via `/acw-flow` / `/acw:flow` / `$acw:flow` (`acw_flow` MCP or `acw flow` CLI) and inspect stage profiles with `acw flow trace`. Inline `/acw-<target>` chains need no file: `acw flow directive --stdin --json` (or `acw_flow({ cwd, flow: "directive", prompt: "<chain>" })`); `auto`, `inline`, `chain`, and `pipeline` are aliases.
 
 ## 5. Report Back
 

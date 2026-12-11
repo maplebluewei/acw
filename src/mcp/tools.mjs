@@ -9,7 +9,7 @@ const CWD_PROP = {
   description: 'Absolute path to the workspace/repository directory.',
 };
 const MODEL_PARAM_DESC =
-  'Optional model shortcut (pass verbatim, e.g. sol/terra/astra/luna, ' +
+  'Optional model shortcut (pass verbatim, e.g. sol/terra/astra/luna/spark, ' +
   'neon/carbon/hydrogen/opus/sonnet, haiku/fable, flash/pro/v4.1-flash/v4-pro, build/fast, ' +
   'or auto for cursor/kiro), explicit full model ID, or <provider>/<model>. Omit when ' +
   'unspecified to use acw ' +
@@ -107,8 +107,9 @@ export const TOOLS = [
     name: 'acw_continue',
     description:
       'Continue a previous job in its native target conversation/thread (`--conversation` in ' +
-      'agy, `exec resume` in codex, `--resume` in claude/grok, `--session-id` in dsh). Pass ' +
-      'either `id` or `last: true`. Returns a new linked `job_id`; collect it with `acw_wait`.',
+      'agy, `exec resume` in codex, `--resume` in claude/cursor-agent/grok, `--session-id` in ' +
+      'dsh, `--resume-id` in kiro). Pass either `id` or `last: true`. Returns a new linked ' +
+      '`job_id`; collect it with `acw_wait`.',
     inputSchema: {
       type: 'object',
       properties: {

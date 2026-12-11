@@ -16,7 +16,7 @@ const AGENT_PLUGIN_MANIFEST_SCHEMA = 'https://agent-plugins.org/schemas/1.0.0/pl
 const PLUGIN_KEYWORDS = (
   'acw acw-flow workflows orchestration multi-agent coding-agent subagents code-review ' +
   'mcp agent-skills agent-plugins agy antigravity codex claude-code deepseek-harness ' +
-  'dsh grok cursor multi-harness delegation'
+  'dsh grok cursor kiro multi-harness delegation'
 ).split(' ');
 
 function writeCleanDirFile(filePath, content) {

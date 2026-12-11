@@ -12,10 +12,10 @@
   <a href="#acw-flow"><img src="assets/badges/acw-flow.svg" height="20" alt="acw-flow: workflow"></a> <a href="LICENSE"><img src="assets/badges/license-mit.svg" height="20" alt="license: MIT"></a>
 </p>
 
-**Unified orchestration across coding agents — call Codex, Claude Code, Antigravity, DeepSeek Harness, and Grok Build from one another.**
+**Unified orchestration across coding agents — call Codex, Claude Code, Antigravity, DeepSeek Harness, Grok Build, Cursor Agent CLI, and Kiro CLI from one another.**
 A zero-dependency CLI, native host plugin, and stdio MCP server for background async delegation and programmable cross-harness workflows ([`acw-flow`](#acw-flow)).
 
-[![AxisCrossWeave orchestration adapter connecting Antigravity, Codex, Claude Code, and DeepSeek Harness](assets/design.png)](assets/design.svg)
+[![AxisCrossWeave orchestration adapter connecting Antigravity, Codex, Claude Code, DeepSeek Harness, Grok Build, Cursor Agent CLI, and Kiro CLI](assets/design.png)](assets/design.svg)
 
 <p align="center"><a href="#install"><b>Install</b></a> · <a href="#core-cujs"><b>Core CUJs</b></a> · <a href="#acw-flow"><b>acw-flow</b></a> · <a href="#how-it-works"><b>How It Works</b></a> · <a href="#how-axiscrossweave-compares"><b>Compare</b></a> · <a href="#faq"><b>FAQ</b></a></p>
 
@@ -273,7 +273,7 @@ Claude Code, Codex, and Cursor cache plugins by version and require a restart af
 | Harness                         | Ecosystem                   | Invocation | Built-in model shortcuts                                       |
 | ------------------------------- | --------------------------- | ---------- | -------------------------------------------------------------- |
 | **Antigravity** (`agy`)         | Google · Gemini & Claude    | `/acw-*`   | `neon`, `carbon`, `hydrogen`, `opus`, `sonnet`                 |
-| **Codex** (`codex`)             | OpenAI · GPT                | `$acw:*`   | `sol`, `terra`, `astra`, `luna`                                |
+| **Codex** (`codex`)             | OpenAI · GPT                | `$acw:*`   | `sol`, `terra`, `astra`, `luna`, `spark`                       |
 | **Claude Code** (`claude`)      | Anthropic · Claude          | `/acw:*`   | `sonnet`, `opus`, `haiku`, `fable`                             |
 | **DeepSeek Harness** (`dsh`)    | DeepSeek & custom providers | `/acw-*`   | `v4.1-flash` / `flash`, `v4-pro` / `pro`, `<provider>/<model>` |
 | **Grok Build** (`grok`)         | xAI · Grok                  | `/acw-*`   | `build`, `fast`                                                |
@@ -302,7 +302,7 @@ Full peer stream logs live out-of-tree under `~/.acw/trajectories/` so your repo
 
 | Approach                                       | Representative Tools                         | Core Difference from AxisCrossWeave                                                                                                                                                                                  |
 | :--------------------------------------------- | :------------------------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **One-way bridge plugins**                     | `openai/codex-plugin-cc`                     | Scoped to calling a single peer from one host (e.g., Claude Code → Codex). AxisCrossWeave is **symmetric across all 5 harnesses**, adding batch `WaitAll`, unified worktree sidebars, and programmable `acw-flow`.   |
+| **One-way bridge plugins**                     | `openai/codex-plugin-cc`                     | Scoped to calling a single peer from one host (e.g., Claude Code → Codex). AxisCrossWeave is **symmetric across all 7 harnesses**, adding batch `WaitAll`, unified worktree sidebars, and programmable `acw-flow`.   |
 | **Centralized agent workbenches**              | T3 Code, Orca, Multica, AgentsRoom           | Standalone desktop ADEs or web boards where humans switch sessions in a new UI. AxisCrossWeave is a **decentralized plugin & CLI**: stay in your primary client and let your host agent dispatch peers on demand.    |
 | **API proxies & model routers**                | `claude-code-router`, `9router`, CLIProxyAPI | Swap raw model APIs behind one client shell, losing native tool loops and client-only capabilities. AxisCrossWeave invokes official native headless CLIs locally, preserving full **`Model × Harness`** co-training. |
 | **Manual Git worktrees & copy-paste handoffs** | Shell scripts, manual terminal tabs          | Humans manually copy prompts, watch runs, and relay diffs. AxisCrossWeave automates non-blocking background runs (`send`/`wait`), bounded `<= 8 KiB` snapshots (`observe`), and multi-stage `acw-flow` pipelines.    |

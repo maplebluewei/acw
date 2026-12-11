@@ -7,7 +7,7 @@ it exactly — it is the source of truth for tool arguments and target boundarie
 
 This is the OpenAI Codex CLI target, suited to code review, second-opinion
 debugging, repository research, and scoped implementation. Model shortcuts:
-`sol`, `terra`, `astra`, `luna`.
+`sol`, `terra`, `astra`, `luna`, `spark`.
 
 Quick path via the bundled `acw` MCP tools (preferred over raw shell commands):
 

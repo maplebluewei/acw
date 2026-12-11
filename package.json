@@ -1,7 +1,7 @@
 {
   "name": "axis-cross-weave",
   "version": "0.2.0",
-  "description": "Cross-harness coding agent orchestration CLI, plugin, and MCP server — connect Antigravity, Codex, Claude Code, DeepSeek Harness, Grok Build, and Cursor Agent CLI via async delegation and programmable workflows (acw-flow).",
+  "description": "Cross-harness coding agent orchestration CLI, plugin, and MCP server — connect Antigravity, Codex, Claude Code, DeepSeek Harness, Grok Build, Cursor Agent CLI, and Kiro CLI via async delegation and programmable workflows (acw-flow).",
   "type": "module",
   "exports": {
     ".": "./src/cli.mjs",
@@ -22,6 +22,9 @@
     "cursor-cli",
     "cursor-agent",
     "cursor-plugin",
+    "kiro-cli",
+    "kiro-agent",
+    "kiro-plugin",
     "agent-plugins",
     "axiscrossweave",
     "axis-cross-weave",

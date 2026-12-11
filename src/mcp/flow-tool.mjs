@@ -26,8 +26,9 @@ export const FLOW_MCP_TOOL = {
         type: 'string',
         description:
           'Saved flow preset name (e.g. "dev") or path to a `.mjs` flow file/directory. ' +
-          'For a directive chain, set this to "directive" (or "auto"/"inline"/"chain") ' +
-          'and put the `/acw-*` chain in `prompt`; omitting `flow` also works when the ' +
+          'For a directive chain, set this to "directive" ' +
+          '(or "auto"/"inline"/"chain"/"pipeline") and put the `/acw-*` chain in `prompt`; ' +
+          'omitting `flow` also works when the ' +
           'chain is in `prompt`. The whole chain may alternatively be passed here directly.',
       },
       prompt: {

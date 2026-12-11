@@ -12,10 +12,10 @@
   <a href="#acw-flow"><img src="assets/badges/acw-flow.svg" height="20" alt="acw-flow: workflow"></a> <a href="LICENSE"><img src="assets/badges/license-mit.svg" height="20" alt="license: MIT"></a>
 </p>
 
-**跨 Coding Agent 的统一后台协作——让 Claude Code、Codex、Antigravity、DeepSeek Harness 和 Grok Build 互相调用。**
+**跨 Coding Agent 的统一后台协作——让 Claude Code、Codex、Antigravity、DeepSeek Harness、Grok Build、Cursor Agent CLI 与 Kiro CLI 互相调用。**
 零运行时依赖的本地 CLI、原生宿主插件与 stdio MCP Server，既能一句话在后台随手派活，也能把高频配合写成可复用的跨客户端工作流（[`acw-flow`](#acw-flow)）。
 
-[![AxisCrossWeave 连接 Antigravity、Codex、Claude Code 与 DeepSeek Harness](assets/design.png)](assets/design.svg)
+[![AxisCrossWeave 连接 Antigravity、Codex、Claude Code、DeepSeek Harness、Grok Build、Cursor Agent CLI 与 Kiro CLI](assets/design.png)](assets/design.svg)
 
 <p align="center"><a href="#安装"><b>安装</b></a> · <a href="#常见用法"><b>常见用法</b></a> · <a href="#acw-flow"><b>acw-flow</b></a> · <a href="#底层机制"><b>底层机制</b></a> · <a href="#与同类方案对比"><b>方案对比</b></a> · <a href="#faq"><b>FAQ</b></a></p>
 
@@ -259,7 +259,7 @@ Claude Code、Codex 和 Cursor 会按版本号缓存插件，更新完要重启�
 | 客户端                          | 模型家族                 | 调用前缀 | 内置模型简写                                                   |
 | ------------------------------- | ------------------------ | -------- | -------------------------------------------------------------- |
 | **Antigravity** (`agy`)         | Google · Gemini & Claude | `/acw-*` | `neon`, `carbon`, `hydrogen`, `opus`, `sonnet`                 |
-| **Codex** (`codex`)             | OpenAI · GPT             | `$acw:*` | `sol`, `terra`, `astra`, `luna`                                |
+| **Codex** (`codex`)             | OpenAI · GPT             | `$acw:*` | `sol`, `terra`, `astra`, `luna`, `spark`                       |
 | **Claude Code** (`claude`)      | Anthropic · Claude       | `/acw:*` | `sonnet`, `opus`, `haiku`, `fable`                             |
 | **DeepSeek Harness** (`dsh`)    | DeepSeek 及自定义提供商  | `/acw-*` | `v4.1-flash` / `flash`, `v4-pro` / `pro`, `<provider>/<model>` |
 | **Grok Build** (`grok`)         | xAI · Grok               | `/acw-*` | `build`, `fast`                                                |

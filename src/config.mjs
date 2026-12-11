@@ -5,7 +5,7 @@ import { createHash } from 'node:crypto';
 
 export const TARGET_MODEL_SHORTCUTS = {
   agy: ['neon', 'carbon', 'hydrogen', 'opus', 'sonnet'],
-  codex: ['sol', 'terra', 'astra', 'luna'],
+  codex: ['sol', 'terra', 'astra', 'luna', 'spark'],
   claude: ['sonnet', 'opus', 'haiku', 'fable'],
   dsh: ['flash', 'pro', 'v4.1-flash', 'v4-pro'],
   grok: ['build', 'fast'],
