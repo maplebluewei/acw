@@ -5,6 +5,8 @@ const AcwBoard = (function () {
   const TICK_MS = 1000;
   const LANG_STORAGE_KEY = 'acw-board-lang';
   const CAP_STORAGE_KEY = 'acw-board-cap-open';
+  const FLOW_STORAGE_KEY = 'acw-board-flow-open';
+  const FLOW_GROUP_LIMIT = 3;
 
   const I18N = {
     zh: {
@@ -51,6 +53,21 @@ const AcwBoard = (function () {
       modelTitleInherit: (e) =>
         `模型：未指定，继承宿主 CLI 默认（acw 未记录具体型号）${e ? ` · 推理强度：${e}` : ''}`,
       modelTitleFlow: (n) => `工作流：${n}（此处显示的是流程名，不是模型）`,
+      flowTitle: '工作流',
+      flowStep: (n, target) => `第 ${n} 步 · ${target}`,
+      flowBranchStep: (stage, sub, target) => `${stage}.${sub} · ${target}`,
+      flowParallelStage: (n, count) => `第 ${n} 步 · 并行 ${count} 项`,
+      flowParallel: '并行',
+      flowRunning: '进行中',
+      flowQueued: '等待中',
+      flowDone: '已完成',
+      flowFailed: '失败',
+      flowCanceled: '已停止',
+      flowAttention: '需关注',
+      flowCurrent: (phase) => `当前：${phase}`,
+      flowMeta: (steps, duration) => `${steps} 个步骤 · ${duration}`,
+      flowLocate: '定位任务',
+      flowNoPhase: '等待阶段更新',
     },
     en: {
       capSub: 'Cross-harness delegation',
@@ -96,6 +113,21 @@ const AcwBoard = (function () {
       modelTitleInherit: (e) =>
         `Model: not specified, inherits the host CLI default (exact model not recorded)${e ? ` · Effort: ${e}` : ''}`,
       modelTitleFlow: (n) => `Flow: ${n} (this is a workflow name, not a model)`,
+      flowTitle: 'Workflows',
+      flowStep: (n, target) => `Step ${n} · ${target}`,
+      flowBranchStep: (stage, sub, target) => `${stage}.${sub} · ${target}`,
+      flowParallelStage: (n, count) => `Step ${n} · ${count} parallel`,
+      flowParallel: 'parallel',
+      flowRunning: 'Running',
+      flowQueued: 'Queued',
+      flowDone: 'Completed',
+      flowFailed: 'Failed',
+      flowCanceled: 'Canceled',
+      flowAttention: 'Attention',
+      flowCurrent: (phase) => `Current: ${phase}`,
+      flowMeta: (steps, duration) => `${steps} steps · ${duration}`,
+      flowLocate: 'Locate task',
+      flowNoPhase: 'Waiting for phase update',
     },
   };
 
@@ -501,6 +533,165 @@ const AcwBoard = (function () {
     return false;
   }
 
+  function readSavedFlowOpen() {
+    try {
+      const saved = localStorage.getItem(FLOW_STORAGE_KEY);
+      if (saved === 'true') return true;
+      if (saved === 'false') return false;
+    } catch {
+      /* ignore */
+    }
+    return true;
+  }
+
+  function parseFlowTime(iso) {
+    const ms = Date.parse(String(iso || ''));
+    return Number.isFinite(ms) ? ms : 0;
+  }
+
+  const PARALLEL_START_WINDOW_MS = 3000;
+
+  // Runs created before `flow_group` attribution (and hand-written flows without it)
+  // still deserve a fork/join view. Steps dispatched by the same Promise.all start
+  // within milliseconds of each other, so a tight start-time window is a reliable
+  // signal that they belong to one parallel stage.
+  function inferParallelGroupIds(steps) {
+    const ids = new Map();
+    let anchor = null;
+    let anchorStart = 0;
+    let groupId = null;
+    for (const step of steps) {
+      const start = parseFlowTime(step.started_at);
+      const together =
+        anchor && start > 0 && anchorStart > 0 && start - anchorStart <= PARALLEL_START_WINDOW_MS;
+      if (together) {
+        if (!groupId) groupId = `inferred-${anchor.id}`;
+        ids.set(anchor.id, groupId);
+        ids.set(step.id, groupId);
+        continue;
+      }
+      anchor = step;
+      anchorStart = start;
+      groupId = null;
+    }
+    return ids;
+  }
+
+  function buildFlowGroups(jobs) {
+    const byId = new Map();
+    const ensure = (id) => {
+      let group = byId.get(id);
+      if (!group) {
+        group = { id, root: null, steps: [] };
+        byId.set(id, group);
+      }
+      return group;
+    };
+    for (const job of Array.isArray(jobs) ? jobs : []) {
+      if (!job || !job.id) continue;
+      if (job.target === 'flow') ensure(job.id).root = job;
+      if (job.flow_id && job.flow_id !== job.id) ensure(job.flow_id).steps.push(job);
+    }
+    const active = ['running', 'queued'];
+    const failed = ['error', 'crashed'];
+    const canceled = ['canceled', 'cancelled'];
+    return [...byId.values()]
+      .filter((group) => group.root || group.steps.length > 0)
+      .map((group) => {
+        const steps = [...group.steps].sort(
+          (a, b) =>
+            parseFlowTime(a.started_at) - parseFlowTime(b.started_at) ||
+            String(a.id).localeCompare(String(b.id))
+        );
+        const stages = [];
+        const byGroupId = new Map();
+        const hasExplicitGroups = steps.some((step) => String(step.flow_group || '').trim());
+        const inferred = hasExplicitGroups ? null : inferParallelGroupIds(steps);
+        for (const step of steps) {
+          const gid =
+            String(step.flow_group || '').trim() || (inferred ? inferred.get(step.id) || '' : '');
+          if (gid && byGroupId.has(gid)) {
+            byGroupId.get(gid).steps.push(step);
+            continue;
+          }
+          const stage = { groupId: gid || null, parallel: Boolean(gid), steps: [step] };
+          stages.push(stage);
+          if (gid) byGroupId.set(gid, stage);
+        }
+        stages.forEach((stage, position) => {
+          stage.index = position + 1;
+          stage.parallel = stage.parallel && stage.steps.length > 1;
+        });
+        const rootStatus = String(group.root?.status || '');
+        const stepStatuses = steps.map((step) => String(step.status || ''));
+        const isRunning =
+          active.includes(rootStatus) || stepStatuses.some((status) => active.includes(status));
+        const isAttention = rootStatus === 'attention' || stepStatuses.includes('attention');
+        const isFailed =
+          failed.includes(rootStatus) || stepStatuses.some((status) => failed.includes(status));
+        const isCanceled =
+          !isAttention &&
+          !isFailed &&
+          stepStatuses.length > 0 &&
+          stepStatuses.every((status) => canceled.includes(status));
+        const status = isRunning
+          ? 'running'
+          : isAttention
+            ? 'attention'
+            : isFailed
+              ? 'error'
+              : isCanceled
+                ? 'canceled'
+                : rootStatus || 'done';
+        const current = steps.find((step) => active.includes(String(step.status || ''))) || null;
+        const last = steps[steps.length - 1] || null;
+        const recordedMs = Number(group.root?.elapsed_ms);
+        const startMs = parseFlowTime(group.root?.started_at || steps[0]?.started_at);
+        const elapsedMs = Number.isFinite(recordedMs)
+          ? recordedMs
+          : Math.max(0, parseFlowTime(last?.finished_at) - startMs);
+        const phase = String(
+          group.root?.phase ||
+            group.root?.latest_text ||
+            current?.phase ||
+            current?.latest_text ||
+            current?.flow_stage ||
+            steps.find((step) => step.flow_stage)?.flow_stage ||
+            ''
+        );
+        return { ...group, steps, stages, status, current, elapsedMs, phase };
+      })
+      .sort(
+        (a, b) =>
+          parseFlowTime(b.root?.started_at || b.steps[0]?.started_at) -
+          parseFlowTime(a.root?.started_at || a.steps[0]?.started_at)
+      )
+      .slice(0, FLOW_GROUP_LIMIT);
+  }
+
+  function flowStatusLabel(status, tr) {
+    const value = String(status || 'done');
+    if (value === 'running' || value === 'queued') return tr.flowRunning;
+    if (value === 'error' || value === 'crashed') return tr.flowFailed;
+    if (value === 'canceled' || value === 'cancelled') return tr.flowCanceled;
+    if (value === 'attention') return tr.flowAttention;
+    return tr.flowDone;
+  }
+
+  function flowNodeLabel(job, tr, stageInfo = null, position = 0) {
+    const target = String(job?.target || 'agent');
+    if (stageInfo) {
+      if (stageInfo.parallel) {
+        return tr.flowBranchStep(stageInfo.index, position + 1, target);
+      }
+      return tr.flowStep(stageInfo.index, target);
+    }
+    const stage = String(job?.flow_stage || '').trim();
+    const match = /^directive-(\d+)-([a-z0-9_-]+)$/iu.exec(stage);
+    if (match) return tr.flowStep(Number(match[1]), match[2]);
+    return stage || target;
+  }
+
   function formatClockDuration(ms) {
     const s = Math.max(0, Math.floor((Number(ms) || 0) / 1000));
     if (s < 60) return `${s}s`;
@@ -729,6 +920,7 @@ const AcwBoard = (function () {
       destroyed: false,
       lang: readSavedLang(),
       capExpanded: readSavedCapOpen(),
+      flowExpanded: readSavedFlowOpen(),
       scope: 'workspace',
       userPinnedScope: false,
       lastAutoSessionId: initial.sessionId || null,
@@ -829,12 +1021,25 @@ const AcwBoard = (function () {
     const workspaceStrip = el('div', 'acw-workspace-strip acw-mono');
     const errorBanner = el('div', 'acw-error-banner');
     errorBanner.hidden = true;
+
+    const flowWrap = el('div', 'acw-flow-wrap');
+    flowWrap.hidden = true;
+    const flowToggle = el('button', 'acw-flow-toggle');
+    flowToggle.type = 'button';
+    let flowChevron = createDisclosureEl(state.flowExpanded, 'sm');
+    const flowTitle = el('span', 'acw-flow-title');
+    const flowCount = el('span', 'acw-flow-count acw-mono', '0');
+    flowToggle.append(flowChevron, flowTitle, flowCount);
+    const flowBody = el('div', 'acw-flow-body');
+    flowWrap.append(flowToggle, flowBody);
+
     const listEl = el('div', 'acw-task-list');
-    section.append(sectionBar, workspaceStrip, errorBanner, listEl);
+    section.append(sectionBar, workspaceStrip, errorBanner, flowWrap, listEl);
     scrollEl.append(capCard, section);
 
     const cardRecords = new Map();
     let capGridSig = '';
+    let flowSig = '';
 
     function markCopied(key) {
       state.copiedKeys.add(key);
@@ -872,6 +1077,19 @@ const AcwBoard = (function () {
         /* ignore */
       }
       renderHeaderAndCaps();
+    });
+
+    flowToggle.addEventListener('click', () => {
+      state.flowExpanded = !state.flowExpanded;
+      try {
+        localStorage.setItem(FLOW_STORAGE_KEY, String(state.flowExpanded));
+      } catch {
+        /* ignore */
+      }
+      flowSig = '';
+      renderFlows(
+        state.scope === 'session' ? state.jobs.filter((j) => j.caller_match) : state.jobs
+      );
     });
 
     langBtn.addEventListener('click', () => {
@@ -1557,10 +1775,169 @@ const AcwBoard = (function () {
       return true;
     }
 
+    function focusFlowJob(jobId) {
+      if (!jobId || state.destroyed) return;
+      state.expanded.add(jobId);
+      renderCardById(jobId);
+      void loadDetail(jobId, false);
+      const rec = cardRecords.get(jobId);
+      if (rec && typeof rec.card.scrollIntoView === 'function') {
+        rec.card.scrollIntoView({ block: 'nearest' });
+      }
+    }
+
+    function createFlowNode(label, sub, status, onClick, tr) {
+      const node = el('button', 'acw-flow-node');
+      node.type = 'button';
+      node.dataset.status = status;
+      node.title = `${label} · ${sub} · ${tr.flowLocate}`;
+      node.append(
+        el('span', 'acw-flow-node-title', label),
+        el('span', 'acw-flow-node-sub acw-mono', sub),
+        el('span', 'acw-flow-node-state', flowStatusLabel(status, tr))
+      );
+      node.addEventListener('click', onClick);
+      return node;
+    }
+
+    function renderFlows(visibleJobs) {
+      const groups = buildFlowGroups(visibleJobs);
+      const tr = t();
+      flowWrap.hidden = groups.length === 0;
+      if (!groups.length) return;
+
+      flowTitle.textContent = tr.flowTitle;
+      flowCount.textContent = String(groups.length);
+      if (flowChevron.dataset.open !== String(state.flowExpanded)) {
+        const nextChevron = createDisclosureEl(state.flowExpanded, 'sm');
+        flowChevron.replaceWith(nextChevron);
+        flowChevron = nextChevron;
+      }
+      flowToggle.setAttribute('aria-expanded', String(state.flowExpanded));
+      flowBody.hidden = !state.flowExpanded;
+
+      const nextSig = JSON.stringify([
+        state.lang,
+        state.flowExpanded,
+        groups.map((group) => [
+          group.id,
+          group.status,
+          group.phase,
+          Math.round(group.elapsedMs / 1000),
+          group.root?.id || '',
+          group.steps.map((step) => [
+            step.id,
+            step.status,
+            step.flow_stage || '',
+            step.flow_group || '',
+            step.target || '',
+            Math.round(Number(step.elapsed_ms) || 0),
+          ]),
+          group.stages.map((stage) => [
+            stage.index,
+            stage.parallel,
+            stage.steps.map((step) => step.id),
+          ]),
+        ]),
+      ]);
+      if (flowSig === nextSig) return;
+      flowSig = nextSig;
+      flowBody.textContent = '';
+
+      for (const group of groups) {
+        const card = el('div', 'acw-flow-card');
+        card.dataset.status = group.status;
+        const head = el('div', 'acw-flow-card-head');
+        head.appendChild(createPixelStatusIcon(group.status));
+        const idEl = el('span', 'acw-flow-id acw-mono', group.id);
+        idEl.title = group.id;
+        head.append(
+          idEl,
+          el('span', 'acw-flow-status', flowStatusLabel(group.status, tr)),
+          el(
+            'span',
+            'acw-flow-meta acw-mono',
+            tr.flowMeta(group.steps.length, formatClockDuration(group.elapsedMs))
+          )
+        );
+
+        const path = el('div', 'acw-flow-path');
+        const rootSub = String(group.root?.model || 'flow');
+        const rootNode = createFlowNode(
+          'flow',
+          rootSub,
+          group.status,
+          () => {
+            if (group.root) focusFlowJob(group.root.id);
+          },
+          tr
+        );
+        rootNode.disabled = !group.root;
+        path.appendChild(rootNode);
+        let previousParallel = false;
+        for (const stage of group.stages) {
+          path.appendChild(
+            el(
+              'span',
+              previousParallel ? 'acw-flow-link acw-flow-join' : 'acw-flow-link',
+              previousParallel ? '⇢' : '›'
+            )
+          );
+          if (!stage.parallel) {
+            const step = stage.steps[0];
+            path.appendChild(
+              createFlowNode(
+                flowNodeLabel(step, tr, stage, 0),
+                `${step.target || 'agent'} · ${formatClockDuration(step.elapsed_ms)}`,
+                String(step.status || 'done'),
+                () => focusFlowJob(step.id),
+                tr
+              )
+            );
+          } else {
+            const branch = el('div', 'acw-flow-branch');
+            branch.dataset.stage = String(stage.index);
+            branch.appendChild(
+              el(
+                'div',
+                'acw-flow-branch-label',
+                tr.flowParallelStage(stage.index, stage.steps.length)
+              )
+            );
+            const branchSteps = el('div', 'acw-flow-branch-steps');
+            stage.steps.forEach((step, position) => {
+              branchSteps.appendChild(
+                createFlowNode(
+                  flowNodeLabel(step, tr, stage, position),
+                  `${step.target || 'agent'} · ${formatClockDuration(step.elapsed_ms)}`,
+                  String(step.status || 'done'),
+                  () => focusFlowJob(step.id),
+                  tr
+                )
+              );
+            });
+            branch.appendChild(branchSteps);
+            path.appendChild(branch);
+          }
+          previousParallel = stage.parallel;
+        }
+
+        const current = el(
+          'div',
+          'acw-flow-current',
+          group.phase ? tr.flowCurrent(group.phase) : tr.flowNoPhase
+        );
+        current.title = group.phase || '';
+        card.append(head, path, current);
+        flowBody.appendChild(card);
+      }
+    }
+
     function renderAll() {
       renderHeaderAndCaps();
       const visibleJobs =
         state.scope === 'session' ? state.jobs.filter((j) => j.caller_match) : state.jobs;
+      renderFlows(visibleJobs);
       if (renderEmptyState(visibleJobs)) return;
 
       const emptyNode = listEl.querySelector('.acw-empty-state');
@@ -1807,7 +2184,7 @@ const AcwBoard = (function () {
 
   // `mount` is the only runtime entry point; exposing the label formatter lets
   // unit tests assert the exact model text without driving the whole DOM.
-  return { mount, shortModelLabel };
+  return { mount, shortModelLabel, buildFlowGroups, flowNodeLabel };
 })();
 
 if (typeof globalThis !== 'undefined') {

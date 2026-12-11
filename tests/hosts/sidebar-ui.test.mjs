@@ -37,6 +37,116 @@ test('sidebar covers every harness with a pixel icon and a capability chip', () 
     );
   }
   assert.ok(board.includes('    flow:'), 'TARGET_PIXEL_SVGS is missing flow');
+  assert.ok(board.includes("'acw-flow-wrap'"), 'board is missing the workflow module');
+  assert.ok(board.includes('function buildFlowGroups'), 'board is missing flow group helper');
+  const css = fs.readFileSync(path.join(ROOT_DIR, 'src/ui/acw-board.css'), 'utf8');
+  assert.match(css, /\.acw-flow-node/u, 'board css is missing workflow nodes');
+  assert.ok(bundle.includes('acw-flow-wrap'), 'generated dsh/client.js is missing the module');
+});
+
+test('flow groups are derived from board jobs without a backend API change', () => {
+  const boardSource = fs.readFileSync(path.join(ROOT_DIR, 'src/ui/acw-board.js'), 'utf8');
+  const loadBoard = new Function('globalThis', `${boardSource}\nreturn AcwBoard;`);
+  const { buildFlowGroups } = loadBoard({});
+  const groups = buildFlowGroups([
+    {
+      id: 'flow-1',
+      target: 'flow',
+      model: 'directive',
+      status: 'running',
+      started_at: '2026-12-11T07:00:00.000Z',
+      phase: 'directive 2/3 · cursor',
+      elapsed_ms: 120000,
+    },
+    {
+      id: 'kiro-2',
+      target: 'kiro',
+      flow_id: 'flow-1',
+      flow_stage: 'directive-2-kiro',
+      status: 'running',
+      started_at: '2026-12-11T07:02:00.000Z',
+      elapsed_ms: 42000,
+    },
+    {
+      id: 'kiro-1',
+      target: 'kiro',
+      flow_id: 'flow-1',
+      flow_stage: 'directive-1-kiro',
+      status: 'done',
+      started_at: '2026-12-11T07:01:00.000Z',
+      elapsed_ms: 60000,
+    },
+  ]);
+
+  assert.equal(groups.length, 1);
+  assert.equal(groups[0].status, 'running');
+  assert.equal(groups[0].phase, 'directive 2/3 · cursor');
+  assert.deepEqual(
+    groups[0].steps.map((step) => step.id),
+    ['kiro-1', 'kiro-2']
+  );
+  assert.equal(groups[0].current.id, 'kiro-2');
+  assert.doesNotMatch(boardSource, /api\/flow/u);
+});
+
+test('parallel flow stages are grouped side by side from shared flow_group ids', () => {
+  const boardSource = fs.readFileSync(path.join(ROOT_DIR, 'src/ui/acw-board.js'), 'utf8');
+  const loadBoard = new Function('globalThis', `${boardSource}\nreturn AcwBoard;`);
+  const { buildFlowGroups } = loadBoard({});
+  const groups = buildFlowGroups([
+    {
+      id: 'flow-parallel',
+      target: 'flow',
+      status: 'done',
+      started_at: '2026-12-11T08:00:00.000Z',
+      finished_at: '2026-12-11T08:09:58.000Z',
+      elapsed_ms: 598000,
+    },
+    {
+      id: 'cursor-review',
+      target: 'cursor',
+      flow_id: 'flow-parallel',
+      flow_stage: 'directive-1-cursor',
+      flow_group: 'directive-stage-1',
+      status: 'done',
+      started_at: '2026-12-11T08:00:01.000Z',
+      elapsed_ms: 406000,
+    },
+    {
+      id: 'cursor-simplify',
+      target: 'cursor',
+      flow_id: 'flow-parallel',
+      flow_stage: 'directive-2-cursor',
+      flow_group: 'directive-stage-1',
+      status: 'done',
+      started_at: '2026-12-11T08:00:02.000Z',
+      elapsed_ms: 83000,
+    },
+    {
+      id: 'kiro-summary',
+      target: 'kiro',
+      flow_id: 'flow-parallel',
+      flow_stage: 'directive-3-kiro',
+      status: 'done',
+      started_at: '2026-12-11T08:06:40.000Z',
+      elapsed_ms: 108000,
+    },
+  ]);
+
+  assert.equal(groups.length, 1);
+  assert.deepEqual(
+    groups[0].stages.map((stage) => ({
+      parallel: stage.parallel,
+      steps: stage.steps.map((step) => step.id),
+    })),
+    [
+      { parallel: true, steps: ['cursor-review', 'cursor-simplify'] },
+      { parallel: false, steps: ['kiro-summary'] },
+    ]
+  );
+  assert.match(boardSource, /acw-flow-branch/u);
+  const css = fs.readFileSync(path.join(ROOT_DIR, 'src/ui/acw-board.css'), 'utf8');
+  assert.match(css, /\.acw-flow-branch-steps/u);
 });
 
 test('model labels keep full ids and prefer the effective model snapshot', () => {

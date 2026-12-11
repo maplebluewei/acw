@@ -180,7 +180,12 @@ function renderDirectiveChainSection(cmd) {
     `\`/acw-codex\`, \`/acw:codex\`, \`$acw:codex\`, \`acw-codex\`; Chinese task text may ` +
     `be glued onto a token (\`/acw-codex审查代码\`). A \`只读\` / \`read-only\` qualifier in ` +
     `the leading text applies to every step; inside one step's text it scopes to that ` +
-    `step only. Named \`.mjs\` flows are never hijacked, even if their prompt mentions ` +
+    `step only. To run steps concurrently, add \`并行\` / \`同时\` / \`parallel\` to each ` +
+    `step in the same batch (e.g. \`/acw-cursor 并行审查A /acw-cursor 并行审查B ` +
+    `/acw-kiro 汇总两份结果\`): same-target marked steps form a parallel stage, they ` +
+    `share only prior-stage outputs (never each other's), and a \`汇总\` / \`总结\` / ` +
+    `\`串行\` keyword or a different target closes the batch. Named \`.mjs\` flows ` +
+    `are never hijacked, even if their prompt mentions ` +
     `\`/acw-codex\` in prose. Discover it with \`${cmd} flow list --json\` ` +
     `(\`builtins: [{ name: "directive" }]\`).\n\n`
   );

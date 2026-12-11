@@ -607,6 +607,243 @@ body[data-ds-dark-theme] .acw-board,
   font-size: 11.5px;
 }
 
+/* Workflow path module */
+.acw-flow-wrap {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.acw-flow-toggle {
+  height: 26px;
+  padding: 0 8px;
+  border-radius: 7px;
+  border: 1px solid var(--acw-border);
+  background: var(--acw-surface-subtle);
+  color: var(--acw-secondary);
+  display: inline-flex;
+  align-items: center;
+  align-self: flex-start;
+  gap: 7px;
+  cursor: pointer;
+}
+
+.acw-flow-toggle:hover {
+  color: var(--acw-ink);
+  border-color: var(--acw-border-strong);
+}
+
+.acw-flow-title {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--acw-ink);
+}
+
+.acw-flow-count {
+  font-size: 10px;
+  color: var(--acw-muted);
+}
+
+.acw-flow-body {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.acw-flow-card {
+  flex: none;
+  border-radius: 9px;
+  border: 1px solid var(--acw-border);
+  background: var(--acw-surface-subtle);
+  padding: 8px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.acw-flow-card-head {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+}
+
+.acw-flow-id {
+  font-size: 11px;
+  color: var(--acw-secondary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.acw-flow-status {
+  font-size: 10.5px;
+  font-weight: 500;
+  color: var(--acw-secondary);
+  white-space: nowrap;
+}
+
+.acw-flow-card[data-status='running'] .acw-flow-status {
+  color: var(--acw-orange);
+}
+
+.acw-flow-card[data-status='error'] .acw-flow-status,
+.acw-flow-card[data-status='attention'] .acw-flow-status {
+  color: var(--acw-red-ink);
+}
+
+.acw-flow-meta {
+  margin-left: auto;
+  font-size: 10.5px;
+  color: var(--acw-muted);
+  white-space: nowrap;
+}
+
+.acw-flow-path {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  overflow-x: auto;
+  padding: 4px 0 2px;
+}
+
+.acw-flow-node {
+  flex: 1 0 96px;
+  min-width: 96px;
+  max-width: 180px;
+  padding: 7px 8px;
+  border-radius: 7px;
+  border: 1px solid var(--acw-border);
+  background: var(--acw-surface);
+  color: var(--acw-ink);
+  text-align: left;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  cursor: pointer;
+}
+
+.acw-flow-node:disabled {
+  cursor: default;
+  opacity: 0.72;
+}
+
+.acw-flow-node:hover:not(:disabled) {
+  border-color: var(--acw-border-strong);
+}
+
+.acw-flow-node[data-status='running'] {
+  background: var(--acw-orange-tint);
+  border-color: var(--acw-orange-ring);
+}
+
+.acw-flow-node[data-status='error'],
+.acw-flow-node[data-status='attention'] {
+  background: var(--acw-red-tint);
+}
+
+.acw-flow-node[data-status='done'] {
+  background: var(--acw-green-tint);
+}
+
+.acw-flow-node-title {
+  font-size: 11.5px;
+  font-weight: 600;
+  line-height: 16px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.acw-flow-node-sub,
+.acw-flow-node-state {
+  font-size: 10px;
+  line-height: 14px;
+  color: var(--acw-muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.acw-flow-link {
+  align-self: center;
+  flex: none;
+  color: var(--acw-muted);
+  font-size: 13px;
+}
+
+.acw-flow-link.acw-flow-join {
+  color: var(--acw-purple-ink);
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.acw-flow-branch {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 5px 9px 6px;
+  border-radius: 8px;
+  border: 1px dashed var(--acw-border-strong);
+  background: var(--acw-surface-subtle);
+}
+
+.acw-flow-branch-label {
+  align-self: center;
+  font-size: 9.5px;
+  line-height: 12px;
+  letter-spacing: 0.04em;
+  color: var(--acw-purple-ink);
+}
+
+/* Parallel nodes stack vertically; a spine + arms show the fork, and the
+   highlighted join arrow after the branch shows them converging again. */
+.acw-flow-branch-steps {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  position: relative;
+  padding-left: 9px;
+}
+
+.acw-flow-branch-steps::before {
+  content: '';
+  position: absolute;
+  left: 2px;
+  top: 16px;
+  bottom: 16px;
+  width: 1px;
+  background: var(--acw-border-strong);
+}
+
+.acw-flow-branch-steps .acw-flow-node {
+  flex: none;
+  width: 100%;
+  min-width: 108px;
+  max-width: none;
+  position: relative;
+}
+
+.acw-flow-branch-steps .acw-flow-node::before {
+  content: '';
+  position: absolute;
+  left: -7px;
+  top: 50%;
+  width: 6px;
+  height: 1px;
+  background: var(--acw-border-strong);
+}
+
+.acw-flow-current {
+  font-size: 11px;
+  color: var(--acw-secondary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 /* Task Cards */
 .acw-task-list {
   display: flex;

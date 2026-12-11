@@ -182,7 +182,7 @@ function parseAndCheckSchema(cleanText, schema) {
 }
 
 function buildTurnJobOptions(ctx, preset, prompt, opts) {
-  const { priorTurn, readonly, timeout, env, stage, role, cwd } = opts;
+  const { priorTurn, readonly, timeout, env, stage, role, cwd, groupId } = opts;
   return {
     target: preset.target,
     prompt,
@@ -201,6 +201,7 @@ function buildTurnJobOptions(ctx, preset, prompt, opts) {
       parentJobId: ctx.flowId,
       flowStage: stage || 'agent',
       flowRole: role || preset.role || preset.target,
+      flowGroup: groupId || null,
       ownerPid: ctx.ownerPid || null,
       ownerIdentity: ctx.ownerIdentity || null,
     },
@@ -416,6 +417,7 @@ export async function runAgentTurn(preset, taskPrompt, callOpts = {}) {
     role: resolved.role,
     cwd: resolved.cwd,
     signal: callOpts.signal || null,
+    groupId: resolved.groupId,
   };
   const startedAt = new Date().toISOString();
   const t0 = Date.now();

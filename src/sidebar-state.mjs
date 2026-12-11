@@ -177,7 +177,7 @@ function extractCallerSummary(job, specMeta, normalizedCallerSessionId) {
   };
 }
 
-const FLOW_SUMMARY_KEYS = ['flow_id', 'parent_job_id', 'flow_stage', 'flow_role'];
+const FLOW_SUMMARY_KEYS = ['flow_id', 'parent_job_id', 'flow_stage', 'flow_role', 'flow_group'];
 
 function extractFlowSummary(job, familyEntry) {
   const out = {

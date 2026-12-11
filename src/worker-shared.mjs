@@ -53,6 +53,7 @@ export function resolveJobAttribution(callerHost, callerSessionId, flowMeta = nu
   setIfTruthy(attr, 'parent_job_id', flowMeta?.parentJobId || process.env.ACW_PARENT_JOB_ID);
   setIfTruthy(attr, 'flow_stage', flowMeta?.flowStage);
   setIfTruthy(attr, 'flow_role', flowMeta?.flowRole);
+  setIfTruthy(attr, 'flow_group', flowMeta?.flowGroup);
   setIfTruthy(attr, 'owner_pid', flowMeta?.ownerPid);
   setIfTruthy(attr, 'owner_identity', flowMeta?.ownerIdentity);
   return attr;

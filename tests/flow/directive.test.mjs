@@ -22,6 +22,7 @@ import {
   renderCodexFlowSkill,
   renderCursorFlowSkill,
 } from '../../src/flow/skill-template.mjs';
+import { resolveJobAttribution } from '../../src/worker-shared.mjs';
 import { BIN, FAKE_FLOW_CLI, makeTempGitRepo, rmFlowDir, runFlowAcw } from '../helpers/flow.mjs';
 
 const CHAIN = '使用 /acw-codex审查代码  /acw-cursor复查代码  /acw-claude给出总结';
@@ -168,6 +169,85 @@ test('createDirectiveRunner runs steps in order and feeds prior outputs forward'
   assert.match(report, /OUT-codex/);
   assert.match(report, /OUT-claude/);
   assert.match(report, /job-cursor/);
+});
+
+test('parallel keywords group same-target steps and close on synthesis', () => {
+  const plan = parseDirective(
+    '只读，使用 /acw-cursor 并行以 REVIEW.md 视角审查 flow.mjs ' +
+      '/acw-cursor 并行以 SIMPLIFY.md 视角审查 flow.mjs ' +
+      '/acw-kiro 汇总两份结果'
+  );
+  assert.equal(plan.parallel, true);
+  assert.deepEqual(
+    plan.stages.map((stage) => stage.kind),
+    ['parallel', 'serial']
+  );
+  assert.deepEqual(
+    plan.stages[0].steps.map((step) => step.target),
+    ['cursor', 'cursor']
+  );
+  assert.deepEqual(
+    plan.stages[1].steps.map((step) => step.target),
+    ['kiro']
+  );
+  assert.equal(plan.stages[0].groupId, 'directive-stage-1');
+
+  const serial = parseDirective(CHAIN);
+  assert.equal(serial.parallel, false);
+  assert.deepEqual(
+    serial.stages.map((stage) => stage.kind),
+    ['serial', 'serial', 'serial']
+  );
+});
+
+test('createDirectiveRunner runs a parallel stage concurrently with shared prior', async () => {
+  const plan = parseDirective(
+    '/acw-codex审查代码 /acw-cursor并行复查 /acw-cursor并行再查 /acw-kiro汇总结果'
+  );
+  let inFlight = 0;
+  let peak = 0;
+  const seen = [];
+  const runner = createDirectiveRunner(plan, {
+    runStep: async (step, stepPrompt, callOpts) => {
+      if (callOpts.parallel) {
+        inFlight += 1;
+        peak = Math.max(peak, inFlight);
+        await new Promise((resolve) => setTimeout(resolve, 15));
+        inFlight -= 1;
+      }
+      seen.push({
+        target: step.target,
+        stage: callOpts.stage,
+        groupId: callOpts.groupId,
+        parallel: callOpts.parallel,
+        hasPrior: stepPrompt.includes('前序步骤结果'),
+        hasCodex: stepPrompt.includes('OUT-codex'),
+        hasCursor: stepPrompt.includes('OUT-cursor'),
+      });
+      return { text: `OUT-${step.target}`, jobId: `job-${step.target}` };
+    },
+  });
+  await runner({ prompt: '整体目标', cwd: '/tmp/ws' });
+
+  assert.equal(peak, 2, 'two parallel steps must overlap');
+  assert.deepEqual(
+    seen.map((item) => item.target),
+    ['codex', 'cursor', 'cursor', 'kiro']
+  );
+  assert.deepEqual(
+    seen.slice(1, 3).map((item) => item.parallel),
+    [true, true]
+  );
+  assert.equal(seen[1].groupId, 'directive-stage-2');
+  assert.equal(seen[2].groupId, 'directive-stage-2');
+  assert.equal(seen[0].groupId, null);
+  assert.equal(seen[3].groupId, null);
+  for (const item of seen.slice(1, 3)) {
+    assert.equal(item.hasPrior, true);
+    assert.equal(item.hasCodex, true, 'parallel steps see prior stages');
+    assert.equal(item.hasCursor, false, 'parallel steps never see sibling output');
+  }
+  assert.equal(seen[3].hasCursor, true, 'later stages see all parallel outputs');
 });
 
 test('createDirectiveRunner wraps step failures with step context', async () => {
@@ -391,4 +471,26 @@ test('src/mcp/*.mjs stay flat-copy safe (no parent-directory imports)', () => {
       `${name} must not import '../...': marketplace installers flat-copy src/mcp only`
     );
   }
+});
+
+test('parallel groupId reaches detached job attribution as flow_group', () => {
+  const runtimePath = path.resolve(
+    path.dirname(fileURLToPath(import.meta.url)),
+    '../../src/flow/runtime.mjs'
+  );
+  const runtime = fs.readFileSync(runtimePath, 'utf8');
+  assert.match(
+    runtime,
+    /groupId:\s*resolved\.groupId/u,
+    'execOpts must carry resolved.groupId or detached jobs lose their parallel group'
+  );
+  assert.match(runtime, /flowGroup:\s*groupId\s*\|\|\s*null/u);
+  const attr = resolveJobAttribution('dsh', 'session-1', {
+    flowId: 'flow-1',
+    parentJobId: 'flow-1',
+    flowStage: 'directive-1-cursor',
+    flowRole: 'directive-1-cursor',
+    flowGroup: 'directive-stage-1',
+  });
+  assert.equal(attr.flow_group, 'directive-stage-1');
 });

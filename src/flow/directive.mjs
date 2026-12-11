@@ -14,11 +14,13 @@ export {
   DIRECTIVE_ALIASES,
   DIRECTIVE_TARGETS,
   buildDirectiveChainLabel,
+  buildDirectiveStages,
   isDirectiveAlias,
   looksLikeDirective,
   parseDirective,
   resolveDirectiveInput,
 } from '../mcp/directive-input.mjs';
+import { buildDirectiveStages } from '../mcp/directive-input.mjs';
 
 function renderPriorBlock(prior) {
   if (prior.length === 0) return '';
@@ -30,11 +32,14 @@ function renderPriorBlock(prior) {
   return `## 前序步骤结果\n\n${sections.join('\n\n---\n\n')}\n\n`;
 }
 
-function buildStepPrompt({ plan, step, index, total, prior, basePrompt }) {
+function buildStepPrompt({ plan, step, index, total, prior, basePrompt, parallel = false }) {
   const parts = [
     `[acw-flow 指令式工作流 · 第 ${index + 1}/${total} 步 · ${step.token}]`,
     `原始工作流指令：${plan.raw}`,
   ];
+  if (parallel) {
+    parts.push('执行模式：本步骤与同阶段其他步骤并行执行；不要依赖同阶段步骤的输出。');
+  }
   const context = [plan.preamble, basePrompt].filter((item) => item && item.trim()).join('\n');
   if (context.trim()) parts.push(`整体任务背景：\n${context.trim()}`);
   parts.push(renderPriorBlock(prior));
@@ -63,6 +68,123 @@ function renderReport(plan, prior) {
   return [...head, '', ...sections].join('\n\n---\n\n');
 }
 
+function stepError(step, index, err) {
+  const detail = err?.message || err;
+  return Object.assign(
+    new Error(`directive step ${index + 1} (${step.token} · ${step.task}) failed: ${detail}`),
+    { cause: err }
+  );
+}
+
+async function runSerialStage({
+  stageSteps,
+  ctx,
+  plan,
+  basePrompt,
+  prior,
+  results,
+  invoke,
+  steps,
+  startIndex,
+  publishFlowStage,
+  flowArgs,
+  toItem,
+}) {
+  for (let position = 0; position < stageSteps.length; position += 1) {
+    const step = stageSteps[position];
+    const index = startIndex + position;
+    const stageName = `directive-${index + 1}-${step.target}`;
+    const phase = `directive ${index + 1}/${steps.length} · ${step.token}`;
+    publishFlowStage(ctx, { phase, status: 'running', text: step.task });
+    let outcome;
+    try {
+      outcome = await invoke(
+        step,
+        buildStepPrompt({ plan, step, index, total: steps.length, prior, basePrompt }),
+        {
+          stage: stageName,
+          role: stageName,
+          cwd: flowArgs.cwd,
+          index,
+          groupId: null,
+          parallel: false,
+        }
+      );
+    } catch (err) {
+      publishFlowStage(ctx, { phase, status: 'error', text: err?.message || 'step failed' });
+      throw stepError(step, index, err);
+    }
+    const item = toItem(step, index, outcome);
+    prior.push(item);
+    results.push(item);
+    publishFlowStage(ctx, { phase, status: 'done' });
+  }
+}
+
+async function runParallelStage({
+  stage,
+  ctx,
+  plan,
+  basePrompt,
+  prior,
+  results,
+  invoke,
+  steps,
+  startIndex,
+  publishFlowStage,
+  flowArgs,
+  toItem,
+}) {
+  const priorSnapshot = prior.map((item) => ({ ...item }));
+  publishFlowStage(ctx, {
+    phase: `directive stage ${stage.index} · ${stage.steps.length} steps parallel`,
+    status: 'running',
+    text: stage.steps.map((s) => s.task).join(' | '),
+  });
+  const outcomes = await Promise.all(
+    stage.steps.map(async (step, position) => {
+      const index = startIndex + position;
+      const stageName = `directive-${index + 1}-${step.target}`;
+      const phase = `directive ${index + 1}/${steps.length} · ${step.token} (parallel)`;
+      try {
+        const outcome = await invoke(
+          step,
+          buildStepPrompt({
+            plan,
+            step,
+            index,
+            total: steps.length,
+            prior: priorSnapshot,
+            basePrompt,
+            parallel: true,
+          }),
+          {
+            stage: stageName,
+            role: stageName,
+            cwd: flowArgs.cwd,
+            index,
+            groupId: stage.groupId || `directive-stage-${stage.index}`,
+            parallel: true,
+          }
+        );
+        publishFlowStage(ctx, { phase, status: 'done' });
+        return { ok: true, item: toItem(step, index, outcome) };
+      } catch (err) {
+        publishFlowStage(ctx, { phase, status: 'error', text: err?.message || 'step failed' });
+        return { ok: false, error: stepError(step, index, err) };
+      }
+    })
+  );
+  const failed = outcomes.find((entry) => !entry.ok);
+  for (const entry of outcomes) {
+    if (entry.ok) {
+      prior.push(entry.item);
+      results.push(entry.item);
+    }
+  }
+  if (failed) throw failed.error;
+}
+
 /**
  * Build a standard flow runner (`async ({ prompt, cwd, trace }) => output`) that walks
  * the steps in order. `runStep` is injectable for unit tests; the default uses the
@@ -74,6 +196,8 @@ export function createDirectiveRunner(plan, { runStep } = {}) {
   if (steps.length === 0) {
     throw new Error('directive workflow has no steps to run.');
   }
+  const stages =
+    Array.isArray(plan?.stages) && plan.stages.length ? plan.stages : buildDirectiveStages(steps);
   const invoke =
     runStep ||
     (async (step, stepPrompt, callOpts) => {
@@ -85,9 +209,19 @@ export function createDirectiveRunner(plan, { runStep } = {}) {
       const session = await preset.run(stepPrompt, {
         stage: callOpts.stage,
         role: callOpts.role,
+        groupId: callOpts.groupId || null,
       });
       return { text: session.text, jobId: session.jobId };
     });
+
+  const toItem = (step, index, outcome) => ({
+    index: index + 1,
+    target: step.target,
+    token: step.token,
+    task: step.task,
+    text: typeof outcome === 'string' ? outcome : String(outcome?.text ?? ''),
+    jobId: typeof outcome === 'object' && outcome ? outcome.jobId || null : null,
+  });
 
   return async (flowArgs = {}) => {
     const { ensureFlowContext, publishFlowStage } = await import('./runtime.mjs');
@@ -95,58 +229,31 @@ export function createDirectiveRunner(plan, { runStep } = {}) {
     const basePrompt = String(flowArgs.prompt || '').trim();
     const prior = [];
     const results = [];
+    let cursor = 0;
 
-    for (let index = 0; index < steps.length; index += 1) {
-      const step = steps[index];
-      const stage = `directive-${index + 1}-${step.target}`;
-      publishFlowStage(ctx, {
-        phase: `directive ${index + 1}/${steps.length} · ${step.token}`,
-        status: 'running',
-        text: step.task,
-      });
-      const stepPrompt = buildStepPrompt({
+    for (const stage of stages) {
+      const stageSteps = Array.isArray(stage.steps) ? stage.steps : [];
+      if (!stageSteps.length) continue;
+      const startIndex = cursor;
+      cursor += stageSteps.length;
+      const shared = {
+        ctx,
         plan,
-        step,
-        index,
-        total: steps.length,
-        prior,
         basePrompt,
-      });
-      let outcome;
-      try {
-        outcome = await invoke(step, stepPrompt, {
-          stage,
-          role: stage,
-          cwd: flowArgs.cwd,
-          index,
-        });
-      } catch (err) {
-        publishFlowStage(ctx, {
-          phase: `directive ${index + 1}/${steps.length} · ${step.token}`,
-          status: 'error',
-          text: err?.message || 'step failed',
-        });
-        const detail = err?.message || err;
-        throw Object.assign(
-          new Error(`directive step ${index + 1} (${step.token} · ${step.task}) failed: ${detail}`),
-          { cause: err }
-        );
-      }
-      const text = typeof outcome === 'string' ? outcome : String(outcome?.text ?? '');
-      const item = {
-        index: index + 1,
-        target: step.target,
-        token: step.token,
-        task: step.task,
-        text,
-        jobId: typeof outcome === 'object' && outcome ? outcome.jobId || null : null,
+        prior,
+        results,
+        invoke,
+        steps,
+        startIndex,
+        publishFlowStage,
+        flowArgs,
+        toItem,
       };
-      prior.push(item);
-      results.push(item);
-      publishFlowStage(ctx, {
-        phase: `directive ${index + 1}/${steps.length} · ${step.token}`,
-        status: 'done',
-      });
+      if (stage.kind === 'parallel' && stageSteps.length > 1) {
+        await runParallelStage({ ...shared, stage });
+      } else {
+        await runSerialStage({ ...shared, stageSteps });
+      }
     }
     return renderReport(plan, results);
   };
