@@ -452,10 +452,11 @@ body[data-ds-dark-theme] .acw-board,
 }
 
 .acw-section-bar {
-  height: 30px;
+  min-height: 30px;
   display: flex;
   align-items: center;
   justify-content: space-between;
+  flex-wrap: wrap;
   gap: 8px;
 }
 
@@ -486,6 +487,8 @@ body[data-ds-dark-theme] .acw-board,
 .acw-section-controls {
   display: flex;
   align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
   gap: 6px;
   flex: none;
 }
@@ -498,7 +501,16 @@ body[data-ds-dark-theme] .acw-board,
   background: var(--acw-surface-subtle);
   display: inline-flex;
   align-items: center;
+  flex: none;
   gap: 2px;
+}
+
+.acw-seg-divider {
+  width: 1px;
+  height: 14px;
+  flex: none;
+  margin: 0 3px;
+  background: var(--acw-border-strong);
 }
 
 .acw-seg-btn {
@@ -615,34 +627,18 @@ body[data-ds-dark-theme] .acw-board,
   gap: 7px;
 }
 
+/* The workflow tab sits inside .acw-segmented next to the session/workspace
+   tabs (after .acw-seg-divider), so it inherits .acw-seg-btn sizing and
+   [data-active] highlighting. Selecting it swaps the whole task list for the
+   flow-only view; it is no longer a disclosure toggle. */
 .acw-flow-toggle {
-  height: 26px;
-  padding: 0 8px;
-  border-radius: 7px;
-  border: 1px solid var(--acw-border);
-  background: var(--acw-surface-subtle);
-  color: var(--acw-secondary);
-  display: inline-flex;
-  align-items: center;
-  align-self: flex-start;
-  gap: 7px;
-  cursor: pointer;
-}
-
-.acw-flow-toggle:hover {
-  color: var(--acw-ink);
-  border-color: var(--acw-border-strong);
+  gap: 4px;
 }
 
 .acw-flow-title {
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--acw-ink);
-}
-
-.acw-flow-count {
-  font-size: 10px;
-  color: var(--acw-muted);
+  font-size: inherit;
+  font-weight: inherit;
+  color: inherit;
 }
 
 .acw-flow-body {
@@ -764,6 +760,43 @@ body[data-ds-dark-theme] .acw-board,
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.acw-flow-step-detail {
+  flex: none;
+  border-top: 1px dashed var(--acw-border);
+  padding-top: 7px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.acw-flow-step-meta {
+  font-size: 10px;
+  color: var(--acw-muted);
+}
+
+.acw-flow-step-preview {
+  font-size: 11px;
+  line-height: 16px;
+  color: var(--acw-secondary);
+  overflow-wrap: anywhere;
+}
+
+.acw-flow-step-locate {
+  align-self: flex-start;
+  padding: 3px 8px;
+  border-radius: 6px;
+  border: 1px solid var(--acw-border-strong);
+  background: var(--acw-surface-subtle);
+  color: var(--acw-secondary);
+  font-size: 10.5px;
+  cursor: pointer;
+}
+
+.acw-flow-step-locate:hover {
+  color: var(--acw-ink);
+  background: var(--acw-surface-hover);
 }
 
 .acw-flow-link {

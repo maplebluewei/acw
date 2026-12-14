@@ -469,10 +469,11 @@ body[data-ds-dark-theme] .acw-board,
 }
 
 .acw-section-bar {
-  height: 30px;
+  min-height: 30px;
   display: flex;
   align-items: center;
   justify-content: space-between;
+  flex-wrap: wrap;
   gap: 8px;
 }
 
@@ -503,6 +504,8 @@ body[data-ds-dark-theme] .acw-board,
 .acw-section-controls {
   display: flex;
   align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
   gap: 6px;
   flex: none;
 }
@@ -515,7 +518,16 @@ body[data-ds-dark-theme] .acw-board,
   background: var(--acw-surface-subtle);
   display: inline-flex;
   align-items: center;
+  flex: none;
   gap: 2px;
+}
+
+.acw-seg-divider {
+  width: 1px;
+  height: 14px;
+  flex: none;
+  margin: 0 3px;
+  background: var(--acw-border-strong);
 }
 
 .acw-seg-btn {
@@ -632,34 +644,18 @@ body[data-ds-dark-theme] .acw-board,
   gap: 7px;
 }
 
+/* The workflow tab sits inside .acw-segmented next to the session/workspace
+   tabs (after .acw-seg-divider), so it inherits .acw-seg-btn sizing and
+   [data-active] highlighting. Selecting it swaps the whole task list for the
+   flow-only view; it is no longer a disclosure toggle. */
 .acw-flow-toggle {
-  height: 26px;
-  padding: 0 8px;
-  border-radius: 7px;
-  border: 1px solid var(--acw-border);
-  background: var(--acw-surface-subtle);
-  color: var(--acw-secondary);
-  display: inline-flex;
-  align-items: center;
-  align-self: flex-start;
-  gap: 7px;
-  cursor: pointer;
-}
-
-.acw-flow-toggle:hover {
-  color: var(--acw-ink);
-  border-color: var(--acw-border-strong);
+  gap: 4px;
 }
 
 .acw-flow-title {
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--acw-ink);
-}
-
-.acw-flow-count {
-  font-size: 10px;
-  color: var(--acw-muted);
+  font-size: inherit;
+  font-weight: inherit;
+  color: inherit;
 }
 
 .acw-flow-body {
@@ -781,6 +777,43 @@ body[data-ds-dark-theme] .acw-board,
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.acw-flow-step-detail {
+  flex: none;
+  border-top: 1px dashed var(--acw-border);
+  padding-top: 7px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.acw-flow-step-meta {
+  font-size: 10px;
+  color: var(--acw-muted);
+}
+
+.acw-flow-step-preview {
+  font-size: 11px;
+  line-height: 16px;
+  color: var(--acw-secondary);
+  overflow-wrap: anywhere;
+}
+
+.acw-flow-step-locate {
+  align-self: flex-start;
+  padding: 3px 8px;
+  border-radius: 6px;
+  border: 1px solid var(--acw-border-strong);
+  background: var(--acw-surface-subtle);
+  color: var(--acw-secondary);
+  font-size: 10.5px;
+  cursor: pointer;
+}
+
+.acw-flow-step-locate:hover {
+  color: var(--acw-ink);
+  background: var(--acw-surface-hover);
 }
 
 .acw-flow-link {
@@ -1534,7 +1567,6 @@ body[data-ds-dark-theme] .acw-board,
       const TICK_MS = 1000;
       const LANG_STORAGE_KEY = 'acw-board-lang';
       const CAP_STORAGE_KEY = 'acw-board-cap-open';
-      const FLOW_STORAGE_KEY = 'acw-board-flow-open';
       const FLOW_GROUP_LIMIT = 3;
 
       const I18N = {
@@ -1552,6 +1584,8 @@ body[data-ds-dark-theme] .acw-board,
             '通过 AxisCrossWeave 向 agy / codex / claude / dsh / grok / cursor / kiro 派发任务或运行 flow 工作流时，会实时显示在这里。',
           waitingSessionTitle: '等待打开会话',
           showWorkspaceBtn: (n) => `查看工作区全部 (${n})`,
+          emptyFlowTitle: '当前工作区暂无工作流',
+          emptyFlowSub: '运行 /acw-flow 后，工作流执行路径与状态会显示在这里。',
           queryLabel: '提问',
           replyLabel: '回复',
           expandText: '展开阅读',
@@ -1595,7 +1629,9 @@ body[data-ds-dark-theme] .acw-board,
           flowAttention: '需关注',
           flowCurrent: (phase) => `当前：${phase}`,
           flowMeta: (steps, duration) => `${steps} 个步骤 · ${duration}`,
-          flowLocate: '定位任务',
+          flowInspect: '查看步骤详情',
+          flowLocate: '查看任务',
+          flowStepEmpty: '暂无步骤摘要',
           flowNoPhase: '等待阶段更新',
         },
         en: {
@@ -1612,6 +1648,8 @@ body[data-ds-dark-theme] .acw-board,
             'Tasks dispatched via AxisCrossWeave to agy, codex, claude, dsh, grok, cursor, kiro, or flow workflows appear here.',
           waitingSessionTitle: 'Waiting for active session',
           showWorkspaceBtn: (n) => `Show workspace (${n})`,
+          emptyFlowTitle: 'No workflows in this workspace',
+          emptyFlowSub: 'Run /acw-flow to see execution paths and status here.',
           queryLabel: 'Query',
           replyLabel: 'Reply',
           expandText: 'Expand',
@@ -1655,7 +1693,9 @@ body[data-ds-dark-theme] .acw-board,
           flowAttention: 'Attention',
           flowCurrent: (phase) => `Current: ${phase}`,
           flowMeta: (steps, duration) => `${steps} steps · ${duration}`,
+          flowInspect: 'Inspect step',
           flowLocate: 'Locate task',
+          flowStepEmpty: 'No step summary',
           flowNoPhase: 'Waiting for phase update',
         },
       };
@@ -2062,15 +2102,21 @@ body[data-ds-dark-theme] .acw-board,
         return false;
       }
 
-      function readSavedFlowOpen() {
-        try {
-          const saved = localStorage.getItem(FLOW_STORAGE_KEY);
-          if (saved === 'true') return true;
-          if (saved === 'false') return false;
-        } catch {
-          /* ignore */
-        }
-        return true;
+      // The flow root represents the workflow itself; steps are ordinary delegated
+      // tasks that a workflow spawned. The path diagram uses both, while the task
+      // list only excludes the root: steps stay visible in session/workspace.
+      function isFlowRoot(job) {
+        return Boolean(job && job.id && job.target === 'flow');
+      }
+
+      function isFlowStep(job) {
+        return Boolean(job && job.id && job.flow_id && job.flow_id !== job.id);
+      }
+
+      // Membership rule for buildFlowGroups so the diagram never disagrees with the
+      // tab: roots and their steps both belong to the workflow data set.
+      function isFlowJob(job) {
+        return isFlowRoot(job) || isFlowStep(job);
       }
 
       function parseFlowTime(iso) {
@@ -2117,7 +2163,7 @@ body[data-ds-dark-theme] .acw-board,
           return group;
         };
         for (const job of Array.isArray(jobs) ? jobs : []) {
-          if (!job || !job.id) continue;
+          if (!isFlowJob(job)) continue;
           if (job.target === 'flow') ensure(job.id).root = job;
           if (job.flow_id && job.flow_id !== job.id) ensure(job.flow_id).steps.push(job);
         }
@@ -2449,8 +2495,8 @@ body[data-ds-dark-theme] .acw-board,
           destroyed: false,
           lang: readSavedLang(),
           capExpanded: readSavedCapOpen(),
-          flowExpanded: readSavedFlowOpen(),
           scope: 'workspace',
+          flowStepFocus: null,
           userPinnedScope: false,
           lastAutoSessionId: initial.sessionId || null,
           workspace: initial.workspaceLabel || '',
@@ -2536,7 +2582,14 @@ body[data-ds-dark-theme] .acw-board,
         const workspaceBtnText = el('span');
         const workspaceCountEl = el('span', 'acw-seg-count acw-mono', '0');
         workspaceBtn.append(workspaceBtnText, workspaceCountEl);
-        segmented.append(sessionBtn, workspaceBtn);
+        const flowToggle = el('button', 'acw-seg-btn acw-flow-toggle');
+        flowToggle.type = 'button';
+        const flowTitle = el('span', 'acw-flow-title');
+        const flowCount = el('span', 'acw-seg-count acw-mono', '0');
+        flowToggle.append(flowTitle, flowCount);
+        const flowDivider = el('span', 'acw-seg-divider');
+        flowDivider.setAttribute('aria-hidden', 'true');
+        segmented.append(sessionBtn, workspaceBtn, flowDivider, flowToggle);
 
         const refreshBtn = el('button', 'acw-icon-btn acw-mono');
         refreshBtn.type = 'button';
@@ -2553,16 +2606,12 @@ body[data-ds-dark-theme] .acw-board,
 
         const flowWrap = el('div', 'acw-flow-wrap');
         flowWrap.hidden = true;
-        const flowToggle = el('button', 'acw-flow-toggle');
-        flowToggle.type = 'button';
-        let flowChevron = createDisclosureEl(state.flowExpanded, 'sm');
-        const flowTitle = el('span', 'acw-flow-title');
-        const flowCount = el('span', 'acw-flow-count acw-mono', '0');
-        flowToggle.append(flowChevron, flowTitle, flowCount);
         const flowBody = el('div', 'acw-flow-body');
-        flowWrap.append(flowToggle, flowBody);
+        flowWrap.append(flowBody);
 
         const listEl = el('div', 'acw-task-list');
+        // Workspace label and error banner always sit directly under the section
+        // bar, so the workflow diagram opens in the same place the task list does.
         section.append(sectionBar, workspaceStrip, errorBanner, flowWrap, listEl);
         scrollEl.append(capCard, section);
 
@@ -2593,7 +2642,8 @@ body[data-ds-dark-theme] .acw-board,
         }
 
         function applyScopeSelection(nextScope, pinned) {
-          state.scope = nextScope === 'session' ? 'session' : 'workspace';
+          state.scope =
+            nextScope === 'flow' ? 'flow' : nextScope === 'session' ? 'session' : 'workspace';
           if (pinned) state.userPinnedScope = true;
           renderAll();
         }
@@ -2608,18 +2658,7 @@ body[data-ds-dark-theme] .acw-board,
           renderHeaderAndCaps();
         });
 
-        flowToggle.addEventListener('click', () => {
-          state.flowExpanded = !state.flowExpanded;
-          try {
-            localStorage.setItem(FLOW_STORAGE_KEY, String(state.flowExpanded));
-          } catch {
-            /* ignore */
-          }
-          flowSig = '';
-          renderFlows(
-            state.scope === 'session' ? state.jobs.filter((j) => j.caller_match) : state.jobs
-          );
-        });
+        flowToggle.addEventListener('click', () => applyScopeSelection('flow', true));
 
         langBtn.addEventListener('click', () => {
           state.lang = state.lang === 'zh' ? 'en' : 'zh';
@@ -2980,17 +3019,17 @@ body[data-ds-dark-theme] .acw-board,
           }
 
           const canInsert = Boolean(adapter && typeof adapter.prefillInput === 'function');
-          const isFlowJob = job.target === 'flow';
-          const contKey = `${isFlowJob ? 'trace' : 'cont'}:${job.id}`;
+          const isFlowTarget = job.target === 'flow';
+          const contKey = `${isFlowTarget ? 'trace' : 'cont'}:${job.id}`;
           const contCopied = state.copiedKeys.has(contKey);
-          const contDraft = isFlowJob
+          const contDraft = isFlowTarget
             ? canInsert
               ? `/acw-flow Inspect trace for ${job.id} `
               : `acw flow trace ${job.id} --markdown`
             : canInsert
               ? `/acw-${job.target || 'agy'} Continue task ${job.id}: `
               : `acw continue --id ${job.id} --prompt "..."`;
-          const contLabel = isFlowJob
+          const contLabel = isFlowTarget
             ? canInsert
               ? tr.traceInsert
               : tr.traceCopy
@@ -3016,6 +3055,7 @@ body[data-ds-dark-theme] .acw-board,
 
         function createCardRecord(jobId) {
           const card = el('article', 'acw-task-card');
+          card.dataset.jobId = jobId;
           const summary = el('button', 'acw-task-summary');
           summary.type = 'button';
 
@@ -3255,15 +3295,20 @@ body[data-ds-dark-theme] .acw-board,
           }
 
           sectionTitleText.textContent = tr.tasksTitle;
-          const sessionMatches = state.jobs.filter((j) => j.caller_match).length;
+          const taskJobs = state.jobs.filter((j) => !isFlowRoot(j));
+          const sessionMatches = taskJobs.filter((j) => j.caller_match).length;
           sessionBtnText.textContent = tr.scopeSession;
           workspaceBtnText.textContent = tr.scopeWorkspace;
+          flowTitle.textContent = tr.flowTitle;
           sessionCountEl.textContent = String(sessionMatches);
-          workspaceCountEl.textContent = String(state.jobs.length);
+          workspaceCountEl.textContent = String(taskJobs.length);
+          flowCount.textContent = String(buildFlowGroups(state.jobs).length);
           sessionBtn.dataset.active = String(state.scope === 'session');
           workspaceBtn.dataset.active = String(state.scope === 'workspace');
+          flowToggle.dataset.active = String(state.scope === 'flow');
           sessionBtn.setAttribute('aria-selected', String(state.scope === 'session'));
           workspaceBtn.setAttribute('aria-selected', String(state.scope === 'workspace'));
+          flowToggle.setAttribute('aria-selected', String(state.scope === 'flow'));
 
           refreshBtn.dataset.refreshing = String(state.manualRefreshing);
           refreshBtn.title = tr.refreshTip;
@@ -3280,17 +3325,18 @@ body[data-ds-dark-theme] .acw-board,
           cardRecords.clear();
           listEl.textContent = '';
           const box = el('div', 'acw-empty-state');
+          const taskJobs = state.jobs.filter((j) => !isFlowRoot(j));
           if (state.notice) {
             box.append(
               el('div', 'acw-empty-title', tr.waitingSessionTitle),
               el('div', 'acw-empty-sub', state.notice)
             );
-          } else if (state.scope === 'session' && state.jobs.length > 0) {
+          } else if (state.scope === 'session' && taskJobs.length > 0) {
             box.append(
               el('div', 'acw-empty-title', tr.emptySessionTitle),
               el('div', 'acw-empty-sub', tr.emptySessionSub)
             );
-            const btn = el('button', 'acw-action-btn', tr.showWorkspaceBtn(state.jobs.length));
+            const btn = el('button', 'acw-action-btn', tr.showWorkspaceBtn(taskJobs.length));
             btn.type = 'button';
             btn.addEventListener('click', () => applyScopeSelection('workspace', true));
             box.appendChild(btn);
@@ -3304,22 +3350,54 @@ body[data-ds-dark-theme] .acw-board,
           return true;
         }
 
-        function focusFlowJob(jobId) {
+        // The workflow tab has no task list, so clicking a path node expands that
+        // step's summary inside the flow card instead of scrolling to a card.
+        function toggleFlowStepDetail(jobId) {
           if (!jobId || state.destroyed) return;
-          state.expanded.add(jobId);
-          renderCardById(jobId);
-          void loadDetail(jobId, false);
+          state.flowStepFocus = state.flowStepFocus === jobId ? null : jobId;
+          flowSig = '';
+          renderFlows();
+        }
+
+        function locateFlowStep(jobId) {
+          if (!jobId || state.destroyed) return;
+          // Steps are ordinary delegated tasks, so they live in the workspace view.
+          applyScopeSelection('workspace', true);
           const rec = cardRecords.get(jobId);
           if (rec && typeof rec.card.scrollIntoView === 'function') {
             rec.card.scrollIntoView({ block: 'nearest' });
           }
         }
 
+        function createFlowStepDetail(step, tr) {
+          const job = state.jobs.find((j) => j.id === step.id) || step;
+          const detail = el('div', 'acw-flow-step-detail');
+          detail.append(
+            el(
+              'div',
+              'acw-flow-step-meta acw-mono',
+              `${job.flow_stage || step.flow_stage || 'step'} · ${job.target || step.target || 'agent'} · ${formatClockDuration(job.elapsed_ms ?? step.elapsed_ms)}`
+            ),
+            el(
+              'div',
+              'acw-flow-step-preview',
+              String(job.prompt_preview || '').trim() || tr.flowStepEmpty
+            )
+          );
+          if (isFlowStep(job)) {
+            const locate = el('button', 'acw-flow-step-locate', tr.flowLocate);
+            locate.type = 'button';
+            locate.addEventListener('click', () => locateFlowStep(step.id));
+            detail.appendChild(locate);
+          }
+          return detail;
+        }
+
         function createFlowNode(label, sub, status, onClick, tr) {
           const node = el('button', 'acw-flow-node');
           node.type = 'button';
           node.dataset.status = status;
-          node.title = `${label} · ${sub} · ${tr.flowLocate}`;
+          node.title = `${label} · ${sub} · ${tr.flowInspect}`;
           node.append(
             el('span', 'acw-flow-node-title', label),
             el('span', 'acw-flow-node-sub acw-mono', sub),
@@ -3329,25 +3407,30 @@ body[data-ds-dark-theme] .acw-board,
           return node;
         }
 
-        function renderFlows(visibleJobs) {
-          const groups = buildFlowGroups(visibleJobs);
+        function renderFlows() {
+          // The path diagram belongs exclusively to the workflow tab; the other
+          // two views never render it, even when flow jobs exist in the payload.
+          const showFlows = state.scope === 'flow';
+          flowWrap.hidden = !showFlows;
+          flowBody.hidden = !showFlows;
+          if (!showFlows) return;
+          const groups = buildFlowGroups(state.jobs);
           const tr = t();
-          flowWrap.hidden = groups.length === 0;
-          if (!groups.length) return;
-
-          flowTitle.textContent = tr.flowTitle;
-          flowCount.textContent = String(groups.length);
-          if (flowChevron.dataset.open !== String(state.flowExpanded)) {
-            const nextChevron = createDisclosureEl(state.flowExpanded, 'sm');
-            flowChevron.replaceWith(nextChevron);
-            flowChevron = nextChevron;
+          if (groups.length === 0) {
+            flowSig = '';
+            flowBody.textContent = '';
+            const empty = el('div', 'acw-flow-empty acw-empty-state');
+            empty.append(
+              el('div', 'acw-empty-title', tr.emptyFlowTitle),
+              el('div', 'acw-empty-sub', tr.emptyFlowSub)
+            );
+            flowBody.appendChild(empty);
+            return;
           }
-          flowToggle.setAttribute('aria-expanded', String(state.flowExpanded));
-          flowBody.hidden = !state.flowExpanded;
 
           const nextSig = JSON.stringify([
             state.lang,
-            state.flowExpanded,
+            state.flowStepFocus,
             groups.map((group) => [
               group.id,
               group.status,
@@ -3397,7 +3480,7 @@ body[data-ds-dark-theme] .acw-board,
               rootSub,
               group.status,
               () => {
-                if (group.root) focusFlowJob(group.root.id);
+                if (group.root) toggleFlowStepDetail(group.root.id);
               },
               tr
             );
@@ -3419,7 +3502,7 @@ body[data-ds-dark-theme] .acw-board,
                     flowNodeLabel(step, tr, stage, 0),
                     `${step.target || 'agent'} · ${formatClockDuration(step.elapsed_ms)}`,
                     String(step.status || 'done'),
-                    () => focusFlowJob(step.id),
+                    () => toggleFlowStepDetail(step.id),
                     tr
                   )
                 );
@@ -3440,7 +3523,7 @@ body[data-ds-dark-theme] .acw-board,
                       flowNodeLabel(step, tr, stage, position),
                       `${step.target || 'agent'} · ${formatClockDuration(step.elapsed_ms)}`,
                       String(step.status || 'done'),
-                      () => focusFlowJob(step.id),
+                      () => toggleFlowStepDetail(step.id),
                       tr
                     )
                   );
@@ -3458,15 +3541,30 @@ body[data-ds-dark-theme] .acw-board,
             );
             current.title = group.phase || '';
             card.append(head, path, current);
+            const focusedStep =
+              (group.root && group.root.id === state.flowStepFocus ? group.root : null) ||
+              group.steps.find((step) => step.id === state.flowStepFocus) ||
+              null;
+            if (focusedStep) card.appendChild(createFlowStepDetail(focusedStep, tr));
             flowBody.appendChild(card);
           }
         }
 
         function renderAll() {
           renderHeaderAndCaps();
+          renderFlows();
+          // The workflow tab owns the path diagram and nothing else: no delegated
+          // task cards render beneath it. Session/workspace are the only views with
+          // a task list; they show flow steps but never the flow root itself.
+          listEl.hidden = state.scope === 'flow';
+          if (state.scope === 'flow') {
+            cardRecords.clear();
+            listEl.textContent = '';
+            return;
+          }
+          const taskJobs = state.jobs.filter((j) => !isFlowRoot(j));
           const visibleJobs =
-            state.scope === 'session' ? state.jobs.filter((j) => j.caller_match) : state.jobs;
-          renderFlows(visibleJobs);
+            state.scope === 'session' ? taskJobs.filter((j) => j.caller_match) : taskJobs;
           if (renderEmptyState(visibleJobs)) return;
 
           const emptyNode = listEl.querySelector('.acw-empty-state');
@@ -3590,7 +3688,9 @@ body[data-ds-dark-theme] .acw-board,
             }
             if (state.callerSessionId) state.lastAutoSessionId = state.callerSessionId;
             if (!state.userPinnedScope) {
-              const hasMatch = Boolean(state.callerSessionId) && state.jobs.some((j) => j.caller_match);
+              const hasMatch =
+                Boolean(state.callerSessionId) &&
+                state.jobs.some((j) => j.caller_match && !isFlowRoot(j));
               state.scope = hasMatch ? 'session' : 'workspace';
             }
 

@@ -517,3 +517,111 @@ test('AcwBoard keeps scroll on reorder and settles queued/failed detail fetches'
     board.destroy();
   });
 });
+
+test('workflow tab is diagram-only and task tabs keep flow steps', async () => {
+  await withFakeBoardEnv(async ({ AcwBoard, container }) => {
+    const jobs = [
+      {
+        id: 'flow-root',
+        target: 'flow',
+        model: 'directive',
+        status: 'done',
+        started_at: '2026-01-01T00:00:00Z',
+        elapsed_ms: 3000,
+      },
+      {
+        id: 'cursor-step',
+        target: 'cursor',
+        flow_id: 'flow-root',
+        flow_stage: 'directive-1-cursor',
+        status: 'done',
+        caller_match: true,
+        started_at: '2026-01-01T00:00:01Z',
+      },
+      {
+        id: 'kiro-step',
+        target: 'kiro',
+        flow_id: 'flow-root',
+        flow_stage: 'directive-2-kiro',
+        status: 'done',
+        caller_match: true,
+        started_at: '2026-01-01T00:00:03Z',
+      },
+      { id: 'session-task', target: 'codex', status: 'done', caller_match: true },
+      { id: 'other-task', target: 'claude', status: 'done' },
+    ];
+    const board = AcwBoard.mount(container, {
+      host: 'dsh',
+      getInitialState: () => ({ workspaceLabel: '/ws', sessionId: 's1' }),
+      fetchBoard: async () => ({ workspace: '/ws', caller_session_id: 's1', jobs }),
+    });
+    await flushMicrotasks();
+
+    const cardIds = () => container.querySelectorAll('.acw-task-card').map((c) => c.dataset.jobId);
+    const seg = container.querySelectorAll('.acw-seg-btn');
+    const counts = () => seg.map((btn) => btn.children[1].textContent);
+    const flowWrap = container.querySelector('.acw-flow-wrap');
+    const flowBody = container.querySelector('.acw-flow-body');
+    const listEl = container.querySelector('.acw-task-list');
+    const sectionChildren = container.querySelector('.acw-section').children;
+    const stripIdx = sectionChildren.findIndex((c) =>
+      String(c.className).includes('acw-workspace-strip')
+    );
+    const wrapIdx = sectionChildren.findIndex((c) => String(c.className).includes('acw-flow-wrap'));
+    assert.ok(
+      stripIdx >= 0 && wrapIdx >= 0 && stripIdx < wrapIdx,
+      'workspace label is below the diagram'
+    );
+
+    // Auto scope picks session; flow steps are ordinary tasks and stay visible,
+    // only the flow root is excluded from the task tabs.
+    assert.deepEqual(cardIds(), ['cursor-step', 'kiro-step', 'session-task']);
+    assert.deepEqual(counts(), ['3', '4', '1']);
+    assert.equal(listEl.hidden, false);
+    assert.equal(flowWrap.hidden, true);
+    assert.equal(flowBody.hidden, true);
+    assert.equal(seg[2].dataset.active, 'false');
+
+    seg[1].click();
+    assert.deepEqual(cardIds(), ['cursor-step', 'kiro-step', 'session-task', 'other-task']);
+    assert.equal(flowWrap.hidden, true);
+    assert.equal(flowBody.hidden, true);
+
+    // Workflow tab shows the path diagram and NO task cards at all.
+    seg[2].click();
+    assert.deepEqual(cardIds(), []);
+    assert.equal(listEl.hidden, true);
+    assert.equal(flowWrap.hidden, false);
+    assert.equal(flowBody.hidden, false);
+    assert.equal(seg[2].dataset.active, 'true');
+    assert.equal(seg[0].dataset.active, 'false');
+    assert.equal(container.querySelectorAll('.acw-flow-card').length, 1);
+    assert.equal(container.querySelectorAll('.acw-flow-node').length, 3);
+
+    // Clicking a path node expands that step inside the flow card (no cards).
+    container.querySelectorAll('.acw-flow-node')[1].click();
+    assert.equal(container.querySelectorAll('.acw-flow-step-detail').length, 1);
+    assert.equal(container.querySelectorAll('.acw-flow-step-locate').length, 1);
+    assert.deepEqual(cardIds(), []);
+    container.querySelectorAll('.acw-flow-node')[1].click();
+    assert.equal(container.querySelectorAll('.acw-flow-step-detail').length, 0);
+
+    // "Locate task" jumps to the workspace view where the step is a real card.
+    container.querySelectorAll('.acw-flow-node')[1].click();
+    container.querySelector('.acw-flow-step-locate').click();
+    assert.equal(seg[1].dataset.active, 'true');
+    assert.equal(listEl.hidden, false);
+    assert.equal(flowWrap.hidden, true);
+    assert.ok(cardIds().includes('cursor-step'));
+
+    // Switching back hides the diagram and restores the session task list.
+    seg[0].click();
+    assert.deepEqual(cardIds(), ['cursor-step', 'kiro-step', 'session-task']);
+    assert.equal(listEl.hidden, false);
+    assert.equal(flowWrap.hidden, true);
+    assert.equal(flowBody.hidden, true);
+    assert.equal(seg[2].dataset.active, 'false');
+
+    board.destroy();
+  });
+});

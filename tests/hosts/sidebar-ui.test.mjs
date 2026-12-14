@@ -42,6 +42,48 @@ test('sidebar covers every harness with a pixel icon and a capability chip', () 
   const css = fs.readFileSync(path.join(ROOT_DIR, 'src/ui/acw-board.css'), 'utf8');
   assert.match(css, /\.acw-flow-node/u, 'board css is missing workflow nodes');
   assert.ok(bundle.includes('acw-flow-wrap'), 'generated dsh/client.js is missing the module');
+  assert.match(
+    board,
+    /segmented\.append\(sessionBtn, workspaceBtn, flowDivider, flowToggle\)/u,
+    'workflow toggle must sit in the same segmented bar as session/workspace'
+  );
+  assert.match(board, /flowWrap\.append\(flowBody\)/u, 'flow wrap should only hold the body');
+  assert.match(css, /\.acw-seg-divider/u, 'board css is missing the segmented divider');
+  assert.ok(bundle.includes('acw-seg-divider'), 'generated client is missing the inline toggle');
+});
+
+test('workflow view is diagram-only while session/workspace keep flow steps', () => {
+  const boardSource = fs.readFileSync(path.join(ROOT_DIR, 'src/ui/acw-board.js'), 'utf8');
+  const bundle = fs.readFileSync(path.join(ROOT_DIR, 'dsh', 'client.js'), 'utf8');
+  assert.match(boardSource, /function isFlowRoot\(job\)/u, 'missing flow-root predicate');
+  assert.match(boardSource, /function isFlowStep\(job\)/u, 'missing flow-step predicate');
+  assert.match(boardSource, /applyScopeSelection\('flow', true\)/u, 'flow tab is not a scope');
+  assert.match(
+    boardSource,
+    /listEl\.hidden = state\.scope === 'flow'/u,
+    'workflow view still renders task cards'
+  );
+  assert.match(
+    boardSource,
+    /state\.jobs\.filter\(\(j\) => !isFlowRoot\(j\)\)/u,
+    'task views must only exclude the flow root, not its steps'
+  );
+  assert.match(boardSource, /if \(!isFlowJob\(job\)\) continue/u, 'diagram membership drifted');
+  assert.match(boardSource, /flowWrap\.hidden = !showFlows/u, 'diagram is not scope-gated');
+  assert.match(boardSource, /acw-flow-step-detail/u, 'path nodes lost their in-view detail');
+  assert.match(boardSource, /acw-flow-step-locate/u, 'step detail lost its locate action');
+  assert.match(
+    boardSource,
+    /section\.append\(sectionBar, workspaceStrip, errorBanner, flowWrap, listEl\)/u,
+    'workspace label must sit above the flow diagram, like in the task views'
+  );
+  assert.doesNotMatch(boardSource, /flowExpanded/u, 'workflow tab must not be a disclosure');
+  assert.doesNotMatch(boardSource, /api\/flow/u, 'unexpected new backend endpoint');
+  assert.match(
+    bundle,
+    /state\.jobs\.filter\(\(j\) => !isFlowRoot\(j\)\)/u,
+    'generated client is out of sync'
+  );
 });
 
 test('flow groups are derived from board jobs without a backend API change', () => {
