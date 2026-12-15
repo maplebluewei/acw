@@ -112,7 +112,7 @@
     const brand = el('div', 'panel-brand');
     brand.append(
       el('span', 'panel-brand-mark'),
-      el('span', 'panel-title', 'acw'),
+      el('span', 'panel-title', 'ACW-跨AGENT多宿主统一编排'),
       el('span', 'panel-brand-tag', 'PANEL')
     );
     const wsField = el('div', 'panel-topbar-field');
@@ -156,7 +156,7 @@
   function buildHostsCard() {
     const card = el('div', 'panel-card');
     card.append(
-      sectionHead('01 / DISCOVERY', '已发现的宿主', '三层扫描：CLI · 应用 · 插件', scanMeta),
+      sectionHead('01 / DISCOVERY', '宿主列表', '三层扫描：CLI · 应用 · 插件', scanMeta),
       hostGrid
     );
     return card;
@@ -172,7 +172,7 @@
     const card = el('div', 'panel-card');
     const head = sectionHead(
       '02 / DISPATCH',
-      '向宿主委派任务',
+      '委派任务',
       '默认选中第一个可用宿主，也可通过宿主列表或下拉框切换'
     );
     const grid = el('div', 'panel-dispatch-grid');
@@ -223,7 +223,7 @@
   function buildFooter() {
     const footer = el('div', 'panel-footer');
     footer.append(
-      el('span', '', 'ACW PANEL · LOCAL CONTROL PLANE'),
+      el('span', '', '织枢 PANEL · LOCAL CONTROL PLANE'),
       el('span', '', '仅监听 127.0.0.1 · 只读优先 · 写操作需令牌确认')
     );
     return footer;

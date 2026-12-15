@@ -146,8 +146,10 @@ body::before {
 }
 
 .panel-topbar-field select {
-  min-width: 260px;
-  max-width: 420px;
+  width: 170px;
+  min-width: 150px;
+  max-width: 190px;
+  flex: 0 1 auto;
 }
 
 .panel-label {
@@ -955,6 +957,12 @@ body::before {
   .panel-dispatch-grid {
     grid-template-columns: repeat(4, minmax(0, 1fr));
   }
+
+  /* Keep the topbar actions on one line: the workspace path is already
+     visible in the select, so the HOME chip is redundant at narrow widths. */
+  .panel-home-chip {
+    display: none;
+  }
 }
 
 @media (max-width: 900px) {
@@ -971,8 +979,9 @@ body::before {
   }
 
   .panel-topbar-field select {
-    min-width: 0;
-    max-width: 100%;
+    width: 150px;
+    min-width: 120px;
+    max-width: 170px;
   }
 
   .panel-host-grid {
