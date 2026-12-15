@@ -22,6 +22,7 @@ const SUBCOMMAND_HANDLERS = {
   config: cmdConfig,
   doctor: cmdDoctor,
   install: cmdInstall,
+  panel: async (opts) => (await import('./panel/cli.mjs')).cmdPanel(opts),
   _update_check: () => checkForUpdate(),
   _worker: (opts) => cmdWorker(opts._[0]),
   _flow_worker: async (opts) => (await import('./commands/flow.mjs')).cmdFlowWorker(opts._[0]),

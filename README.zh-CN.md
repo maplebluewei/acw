@@ -52,6 +52,21 @@ AxisCrossWeave 把跨客户端派活做成了**默认丢到后台跑、结果按
   <img src="assets/sidebar-extension.png" width="420" alt="Antigravity (agy) 与 DeepSeek Harness (dsh) 中的 AxisCrossWeave 统一侧边栏面板截图，展示 Codex、Claude Code、Antigravity worktree 与 DeepSeek Harness 并行任务">
 </p>
 
+### 独立宿主面板（`acw panel`）
+
+`acw panel` 启动一个可选的本地面板：自动扫描电脑上所有支持的宿主，并把「选择宿主」和 `agy` / `dsh` 侧边栏里那套任务面板放在一起：
+
+```bash
+acw panel                       # 打开 http://127.0.0.1:<端口>/?token=<随机>
+acw panel --home /Users/me --cwd /path/to/repo --no-open --json
+```
+
+- **三层扫描**：CLI 二进制（复用 `discoverAllTargets()` 与 `targets.json` 的 pinned 记录）、宿主 App / 配置痕迹、acw 插件挂载（清单与版本漂移）。状态分 `ready`、`plugin_only`、`app_only`、`needs_install`、`unavailable`。
+- **选择宿主**：复制 `/acw-<宿主>` 指令、向选中宿主发起委派、安装 / 更新该宿主插件（均需明确确认）。卡片由实时扫描结果驱动，不是写死的列表。
+- **任务面板**：内嵌现有 `AcwBoard.mount()`，代码零改动 —— 本会话 / 工作区 / 工作流三视图、流程图、详情与取消行为完全一致；「全局任务」视图汇总 `~/.acw/trajectories` 下跨工作区任务。
+- **本机且安全**：只监听 `127.0.0.1`、`no-store`、写接口随机 token、工作区白名单、默认只读。零运行时依赖、不新增持久化状态、不改 CLI / MCP 契约。
+- 当 shell 的 `$HOME` 与真实用户目录不一致时，用 `--home`（或 `ACW_PANEL_HOME`）指定，否则会漏掉插件挂载；`ACW_PANEL_TOKEN` 可固定 token。
+
 ### 跨工具配合的几个常见场景
 
 - <img src="assets/badges/cuj-parallel-review.svg" height="18" alt="Parallel Review"> **后台同时派 2 个 Sol 分头查代码** _（Antigravity → 2× Codex）_ — 把 `webhook/` 和 `retry/` 两个模块的排查拆给两个 `sol` 并行去查，你本地照常跑单测、改代码，两头互不耽误，谁查完结果自动回来汇总：

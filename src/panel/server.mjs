@@ -1,0 +1,378 @@
+import fs from 'node:fs';
+import { createServer } from 'node:http';
+import path from 'node:path';
+import { createHash, randomBytes } from 'node:crypto';
+import { fileURLToPath } from 'node:url';
+import { callTool } from '../mcp/tools.mjs';
+import { runInstall } from '../installer.mjs';
+import { cancelBoardJob, listWorkspaceBoard, readBoardJobDetail } from '../sidebar-state.mjs';
+import { aggregateBoard, listKnownWorkspaces } from './board-aggregator.mjs';
+import { deleteBoardJob } from './job-delete.mjs';
+import { HOST_LABELS } from './host-paths.mjs';
+import { scanHosts } from './host-scan.mjs';
+
+const PANEL_DIR = path.dirname(fileURLToPath(import.meta.url));
+const REPO_ROOT = path.resolve(PANEL_DIR, '..', '..');
+const UI_DIR = path.join(PANEL_DIR, 'ui');
+const ACW_BIN = path.join(REPO_ROOT, 'bin', 'acw.mjs');
+const BIND_HOST = '127.0.0.1';
+const MAX_JSON_BODY_BYTES = 64 * 1024;
+
+// Canonical host glyphs from the repo's icon set (same source as the board's
+// TARGET_PIXEL_SVGS), exposed under /icons/<id>.svg for the host matrix.
+const HOST_ICON_FILES = {
+  agy: 'antigravity-pixel.svg',
+  codex: 'codex-pixel.svg',
+  claude: 'claude-code-pixel.svg',
+  dsh: 'deepseek-harness-pixel.svg',
+  grok: 'grok-pixel.svg',
+  cursor: 'cursor-pixel.svg',
+  kiro: 'kiro-pixel.svg',
+};
+
+const STATIC_FILES = {
+  '/': { file: path.join(UI_DIR, 'index.html'), type: 'text/html; charset=utf-8' },
+  '/panel.css': { file: path.join(UI_DIR, 'panel.css'), type: 'text/css; charset=utf-8' },
+  '/panel.js': {
+    file: path.join(UI_DIR, 'panel.js'),
+    type: 'application/javascript; charset=utf-8',
+  },
+  '/board.css': {
+    file: path.join(REPO_ROOT, 'src', 'ui', 'acw-board.css'),
+    type: 'text/css; charset=utf-8',
+  },
+  '/board.js': {
+    file: path.join(REPO_ROOT, 'src', 'ui', 'acw-board.js'),
+    type: 'application/javascript; charset=utf-8',
+  },
+  ...Object.fromEntries(
+    Object.entries(HOST_ICON_FILES).map(([id, name]) => [
+      `/icons/${id}.svg`,
+      {
+        file: path.join(REPO_ROOT, 'assets', 'icons', name),
+        type: 'image/svg+xml',
+      },
+    ])
+  ),
+};
+
+function sendResponse(res, status, contentType, body) {
+  res.writeHead(status, { 'Content-Type': contentType, 'Cache-Control': 'no-store' });
+  res.end(body);
+}
+
+function sendJson(res, status, payload) {
+  sendResponse(res, status, 'application/json; charset=utf-8', JSON.stringify(payload));
+}
+
+function isAuthorized(req, url, token) {
+  if (req.method === 'GET' || !token) return true;
+  const header = req.headers['x-panel-token'];
+  const provided = Array.isArray(header) ? header[0] : header || url.searchParams.get('token');
+  return provided === token;
+}
+
+function readJsonBody(req) {
+  return new Promise((resolve, reject) => {
+    let total = 0;
+    let tooLarge = false;
+    const chunks = [];
+    req.on('data', (chunk) => {
+      const buf = Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk);
+      total += buf.length;
+      if (total > MAX_JSON_BODY_BYTES) {
+        tooLarge = true;
+        return;
+      }
+      if (!tooLarge) chunks.push(buf);
+    });
+    req.on('end', () => {
+      if (tooLarge) {
+        reject(new Error('Request body too large'));
+        return;
+      }
+      const text = Buffer.concat(chunks).toString('utf8').trim();
+      if (!text) {
+        resolve({});
+        return;
+      }
+      try {
+        resolve(JSON.parse(text));
+      } catch {
+        reject(new Error('Invalid JSON body'));
+      }
+    });
+    req.on('error', reject);
+  });
+}
+
+function resolveWorkspace(raw, ctx) {
+  if (raw === undefined || raw === null || String(raw).trim() === '') return ctx.workspace;
+  const candidate = path.resolve(String(raw).trim());
+  return ctx.workspaces.has(candidate) ? candidate : null;
+}
+
+// The panel is a standalone host, so it owns a stable session id instead of
+// borrowing a conversation id from an IDE. Deriving it from `home` keeps the
+// "current session" view stable across panel restarts without new state files.
+export function panelSessionId(home) {
+  const explicit = String(process.env.ACW_PANEL_SESSION_ID || '').trim();
+  if (explicit) return explicit;
+  return `panel-${createHash('sha256')
+    .update(String(home || ''))
+    .digest('hex')
+    .slice(0, 16)}`;
+}
+
+// Dispatches made before this session id existed have caller_host='panel' but
+// no caller_session_id; fold them into the panel session so they are visible.
+export function applyPanelSession(board, conv, ctx) {
+  if (!board || conv !== ctx.sessionId) return board;
+  for (const job of board.jobs || []) {
+    if (job.caller_host === 'panel' && !job.caller_session_id) {
+      job.caller_session_id = ctx.sessionId;
+      job.caller_match = true;
+    }
+  }
+  return board;
+}
+
+function serveStatic(res, pathname) {
+  const asset = STATIC_FILES[pathname];
+  if (!asset) return false;
+  try {
+    sendResponse(res, 200, asset.type, fs.readFileSync(asset.file));
+    return true;
+  } catch {
+    sendJson(res, 500, { ok: false, error: `Cannot serve ${pathname}` });
+    return true;
+  }
+}
+
+async function handleGetRoute(res, url, ctx) {
+  const pathname = url.pathname;
+  if (Object.prototype.hasOwnProperty.call(STATIC_FILES, pathname)) {
+    return serveStatic(res, pathname);
+  }
+  if (pathname === '/api/hosts') {
+    const result = await scanHosts({
+      home: ctx.home,
+      force: url.searchParams.has('refresh'),
+      includeContracts: url.searchParams.get('contracts') === '1',
+    });
+    sendJson(res, 200, { ok: true, ...result });
+    return true;
+  }
+  if (pathname === '/api/workspaces') {
+    sendJson(res, 200, {
+      ok: true,
+      current: ctx.workspace,
+      home: ctx.home,
+      session_id: ctx.sessionId,
+      workspaces: [
+        { workspace: ctx.workspace, exists: true, last_active_at: null },
+        ...listKnownWorkspaces().filter((w) => w.workspace !== ctx.workspace),
+      ],
+    });
+    return true;
+  }
+  if (pathname === '/api/board') {
+    const workspace = resolveWorkspace(url.searchParams.get('workspace'), ctx);
+    if (!workspace) {
+      sendJson(res, 400, { ok: false, error: 'Workspace is not registered' });
+      return true;
+    }
+    const conv = url.searchParams.get('conversationId') || ctx.sessionId;
+    const board = listWorkspaceBoard(workspace, { callerSessionId: conv });
+    sendJson(res, 200, { ok: true, ...applyPanelSession(board, conv, ctx) });
+    return true;
+  }
+  if (pathname === '/api/job') {
+    const id = String(url.searchParams.get('id') || '').trim();
+    if (!id) {
+      sendJson(res, 400, { ok: false, error: 'Missing job id' });
+      return true;
+    }
+    const workspace = resolveWorkspace(url.searchParams.get('workspace'), ctx);
+    if (!workspace) {
+      sendJson(res, 400, { ok: false, error: 'Workspace is not registered' });
+      return true;
+    }
+    const detail = readBoardJobDetail(workspace, id);
+    sendJson(res, detail.ok ? 200 : 404, detail);
+    return true;
+  }
+  if (pathname === '/api/aggregate') {
+    sendJson(res, 200, aggregateBoard());
+    return true;
+  }
+  return false;
+}
+
+function parseToolText(text) {
+  try {
+    return JSON.parse(text);
+  } catch {
+    return null;
+  }
+}
+
+function validateDispatch(body, ctx) {
+  const to = String(body?.to || '').trim();
+  const prompt = String(body?.prompt || '').trim();
+  const workspace = resolveWorkspace(body?.workspace || body?.cwd, ctx);
+  if (!workspace) return { error: 'Workspace is not registered' };
+  if (!Object.prototype.hasOwnProperty.call(HOST_LABELS, to)) {
+    return { error: `Unknown target "${to}"` };
+  }
+  if (!prompt) return { error: 'Prompt is required' };
+  const args = { cwd: workspace, to, prompt };
+  if (body.readonly) args.readonly = true;
+  if (body.raw) args.raw = true;
+  for (const key of ['model', 'effort', 'timeout']) {
+    if (typeof body[key] === 'string' && body[key].trim()) args[key] = body[key].trim();
+  }
+  return { args };
+}
+
+async function handleDispatchRoute(res, body, ctx) {
+  const validated = validateDispatch(body, ctx);
+  if (validated.error) {
+    sendJson(res, 400, { ok: false, error: validated.error });
+    return;
+  }
+  const result = await callTool(ACW_BIN, 'acw_send', validated.args, {
+    env: { ACW_CALLER_HOST: 'panel', ACW_CALLER_SESSION_ID: ctx.sessionId },
+  });
+  const text = result.content?.map((c) => c.text).join('\n') || '';
+  const parsed = parseToolText(text);
+  sendJson(res, result.isError ? 400 : 200, {
+    ok: !result.isError,
+    job_id: parsed?.job_id || parsed?.id || null,
+    output: text,
+  });
+}
+
+async function handleInstallRoute(res, body) {
+  const host = String(body?.host || 'all').toLowerCase();
+  if (!['all', 'agy', 'codex', 'cursor', 'kiro', 'grok'].includes(host)) {
+    sendJson(res, 400, { ok: false, error: `Invalid host "${host}"` });
+    return;
+  }
+  const outcome = runInstall({ host, force: Boolean(body?.force) });
+  sendJson(res, 200, { ok: true, host, results: outcome.results });
+}
+
+async function handlePostRoute(req, res, url, body, ctx) {
+  if (url.pathname === '/api/cancel') {
+    const id = String(body?.id || url.searchParams.get('id') || '').trim();
+    if (!id) {
+      sendJson(res, 400, { ok: false, error: 'Missing job id' });
+      return true;
+    }
+    const workspace = resolveWorkspace(body?.workspace, ctx);
+    if (!workspace) {
+      sendJson(res, 400, { ok: false, error: 'Workspace is not registered' });
+      return true;
+    }
+    sendJson(res, 200, await cancelBoardJob(workspace, id));
+    return true;
+  }
+  if (url.pathname === '/api/delete') {
+    const id = String(body?.id || url.searchParams.get('id') || '').trim();
+    if (!id) {
+      sendJson(res, 400, { ok: false, error: 'Missing job id' });
+      return true;
+    }
+    const workspace = resolveWorkspace(body?.workspace, ctx);
+    if (!workspace) {
+      sendJson(res, 400, { ok: false, error: 'Workspace is not registered' });
+      return true;
+    }
+    const result = deleteBoardJob(workspace, id);
+    sendJson(res, result.ok ? 200 : 400, result);
+    return true;
+  }
+  if (url.pathname === '/api/dispatch') {
+    await handleDispatchRoute(res, body, ctx);
+    return true;
+  }
+  if (url.pathname === '/api/install') {
+    await handleInstallRoute(res, body);
+    return true;
+  }
+  return false;
+}
+
+function buildContext({ home, workspace, token, sessionId }) {
+  const current = path.resolve(workspace);
+  const workspaces = new Set([current]);
+  for (const entry of listKnownWorkspaces()) workspaces.add(entry.workspace);
+  return {
+    home,
+    workspace: current,
+    workspaces,
+    token,
+    sessionId: String(sessionId || '').trim() || panelSessionId(home),
+  };
+}
+
+export async function startPanelServer({
+  port = 0,
+  token,
+  home,
+  workspace = process.cwd(),
+  sessionId,
+  quiet = false,
+} = {}) {
+  const expectedToken = token === undefined ? randomBytes(16).toString('hex') : String(token || '');
+  const ctx = buildContext({ home, workspace, token: expectedToken, sessionId });
+  const server = createServer(async (req, res) => {
+    try {
+      const url = new URL(req.url || '/', `http://${BIND_HOST}`);
+      if (!isAuthorized(req, url, expectedToken)) {
+        sendJson(res, 401, { ok: false, error: 'unauthorized' });
+        return;
+      }
+      if (req.method === 'GET' && (await handleGetRoute(res, url, ctx))) return;
+      if (req.method === 'POST') {
+        let body;
+        try {
+          body = await readJsonBody(req);
+        } catch (err) {
+          sendJson(res, 400, { ok: false, error: err.message });
+          return;
+        }
+        if (await handlePostRoute(req, res, url, body, ctx)) return;
+      }
+      sendJson(res, 404, { ok: false, error: 'Not Found' });
+    } catch (err) {
+      sendJson(res, 500, { ok: false, error: err?.message || 'Internal server error' });
+    }
+  });
+  return new Promise((resolve, reject) => {
+    server.once('error', reject);
+    server.listen(Number(port) || 0, BIND_HOST, () => {
+      const addr = server.address();
+      const actualPort = typeof addr === 'object' && addr ? addr.port : Number(port) || 0;
+      const url = `http://${BIND_HOST}:${actualPort}/`;
+      if (!quiet) {
+        const suffix = expectedToken ? `?token=${expectedToken}` : '';
+        process.stdout.write(`[acw panel] ${url}${suffix}\n`);
+      }
+      resolve({
+        server,
+        host: BIND_HOST,
+        port: actualPort,
+        token: expectedToken,
+        sessionId: ctx.sessionId,
+        url,
+        close: () =>
+          new Promise((done) => {
+            server.closeAllConnections?.();
+            server.close(() => done());
+          }),
+      });
+    });
+  });
+}

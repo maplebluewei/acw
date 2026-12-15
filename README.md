@@ -52,6 +52,21 @@ Installing on **Antigravity (`agy`)** or **DeepSeek Harness (`dsh`)** adds the u
   <img src="assets/sidebar-extension.png" width="420" alt="Unified AxisCrossWeave sidebar panel inside Antigravity (agy) and DeepSeek Harness (dsh) tracking Codex, Claude Code, Antigravity worktree, and DeepSeek Harness tasks">
 </p>
 
+### Standalone host panel (`acw panel`)
+
+`acw panel` starts a local, optional dashboard that scans every supported harness on the machine and puts host selection next to the exact same task board used by the `agy` / `dsh` sidebars:
+
+```bash
+acw panel                       # opens http://127.0.0.1:<port>/?token=<random>
+acw panel --home /Users/me --cwd /path/to/repo --no-open --json
+```
+
+- **Three-layer scan**: CLI binaries (reusing `discoverAllTargets()` and pinned `targets.json`), host app / config traces, and acw plugin mounts (manifests + version drift). Statuses: `ready`, `plugin_only`, `app_only`, `needs_install`, `unavailable`.
+- **Host selection**: copy the `/acw-<target>` command, dispatch a task to a selected target, or install / update that host's plugin (explicit confirmation required). Cards are driven by live scan data, not a hardcoded list.
+- **Task board**: the existing `AcwBoard.mount()` widget is embedded unchanged — session / workspace / workflow views, flow diagrams, details and cancellation all behave identically. A "global tasks" view aggregates `~/.acw/trajectories` across workspaces.
+- **Local and safe**: bound to `127.0.0.1`, `no-store`, random token on write APIs, workspace allowlist, read-only by default. Zero runtime dependencies, no new persistent state, no changes to CLI / MCP contracts.
+- Use `--home` (or `ACW_PANEL_HOME`) when the shell's `$HOME` differs from the real user directory, otherwise plugin mounts may be missed. `ACW_PANEL_TOKEN` can pin the token.
+
 ### Cross-ecosystem workflows
 
 - <img src="assets/badges/cuj-parallel-review.svg" height="18" alt="Parallel Review"> **Fan out 2× Sol slice reviews from Carbon** _(Antigravity → 2× Codex)_ — Split deep code reviews across modules without blocking local tests; staggered async results merge cleanly on wakeup:

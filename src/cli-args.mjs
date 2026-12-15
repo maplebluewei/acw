@@ -59,6 +59,9 @@ const VALUE_FLAGS = new Set([
   '--prompt-file',
   '--host',
   '--config',
+  '--port',
+  '--home',
+  '--cwd',
 ]);
 
 const BOOL_FLAGS = new Set([
@@ -82,6 +85,7 @@ const BOOL_FLAGS = new Set([
   '--check',
   '--ping',
   '--offline',
+  '--no-open',
   '--help',
   '-h',
   '--version',
@@ -94,6 +98,7 @@ const BOOL_FLAG_ALIASES = {
   '-v': 'version',
   '--version': 'version',
   '--no-codex-cli': 'noCodexCli',
+  '--no-open': 'noOpen',
   '--full-access': 'unrestricted',
   '--unrestricted': 'unrestricted',
 };
@@ -265,6 +270,7 @@ export function printHelp() {
     '    [--config <path>] [--json]',
     '  acw doctor [--check] [--ping] [--offline] [--json]',
     '  acw install [--host all|agy|codex|cursor|kiro|grok] [--force] [--no-codex-cli] [--json]',
+    '  acw panel [--port <n>] [--home <dir>] [--cwd <dir>] [--no-open] [--json]',
     '',
     'Exit codes for `wait` / `--wait` / `status <id>`:',
     '  0 = done | 2 = running | 3 = error/crashed | 4 = canceled | 5 = attention (resumable)',
