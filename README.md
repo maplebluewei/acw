@@ -49,7 +49,7 @@ Invoke `/acw-<harness>` (or `/acw:<harness>` in Claude Code, `$acw:<harness>` in
 Installing on **Antigravity (`agy`)** or **DeepSeek Harness (`dsh`)** adds the unified AxisCrossWeave sidebar panel—tracking live background runs across all connected harnesses, inspecting Q&A outputs, and aggregating sibling Git worktrees (`wt:*`) in one view ([Install ↓](#install)):
 
 <p align="center">
-  <img src="assets/sidebar-extension.png" width="420" alt="Unified AxisCrossWeave sidebar panel inside Antigravity (agy) and DeepSeek Harness (dsh) tracking Codex, Claude Code, Antigravity worktree, and DeepSeek Harness tasks">
+  <img src="assets/sidebar-extension.png" width="420" alt="Unified ACW sidebar inside Antigravity (agy) and DeepSeek Harness (dsh): /acw-* quick commands with official host icons, and session / workspace / workflow task views tracking Codex, Claude Code, Antigravity and DeepSeek Harness runs">
 </p>
 
 <a id="acw-panel"></a>
@@ -63,6 +63,10 @@ acw panel                       # opens http://127.0.0.1:<port>/?token=<random>
 acw panel --home /Users/me --cwd /path/to/repo --no-open --json
 npm run panel                   # equivalent to `acw panel`
 ```
+
+<p align="center">
+  <img src="assets/acw-panel.png" width="760" alt="ACW standalone host panel: discovered-host cards on the left, task board with session / workspace / workflow views on the right, dark console styling">
+</p>
 
 - **Three-layer scan**: CLI binaries (resolved with `resolveTargetBinary` + concurrent, timeout-bounded `--version` probes, 30 s cache), host app / config traces, and acw plugin mounts (manifests + version drift). Statuses: `ready`, `plugin_only`, `app_only`, `needs_install`, `unavailable`. Cards show each host's official pixel icon, name and major version — driven by live scan data, not a hardcoded list.
 - **Host selection**: click anywhere on a card to select it (the dispatch form defaults to the first usable host), copy the `/acw-<target>` command, dispatch a task, or install / update that host's plugin (explicit confirmation required). Unusable targets are disabled in the selector.
@@ -140,6 +144,19 @@ leading text makes every step read-only; inside one step's text it scopes to
 that step only. Named `.mjs` flows are never hijacked, even if their prompt
 mentions `/acw-codex` in prose. `acw flow list --json` reports it under
 `builtins: [{ name: "directive" }]`.
+
+**Parallel stages.** Mark each step in a batch with `并行` / `同时` / `parallel`:
+same-target marked steps collapse into one parallel stage (a `Promise.all` fork),
+sharing only the previous stage's outputs — never each other's. A `汇总` /
+`总结` / `串行` keyword or a different target closes the batch with a join:
+
+> `/acw-flow 使用 /acw-codex审查代码  /acw-cursor并行复查A  /acw-cursor并行复查B  /acw-claude汇总给出总结`
+
+![Animated acw-flow directive chain: one /acw-flow request is parsed into a serial codex step, a parallel two-branch cursor fork/join stage, and a serial claude summary; the workflow view lights each node running then done, and acw_wait returns a Markdown report](assets/cuj-acw-flow-directive.svg)
+
+For named `.mjs` flows, the detached runner also profiles stage bottlenecks —
+launch `dev/flow.mjs` out-of-process across Cursor Agent CLI (account default)
+and GPT-6.2-Sol (high) and inspect the proportional swimlane trace:
 
 ![Animated acw-flow demo: launch dev/flow.mjs detached from your coding app across Cursor Agent CLI (account default) and GPT-6.2-Sol (high), rendering a proportional swimlane trace and stage bottleneck profile](assets/cuj-acw-flow.svg)
 

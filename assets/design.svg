@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 264" fill="#202124" role="img" aria-label="AxisCrossWeave connects Antigravity, Codex, Claude Code, and DeepSeek Harness so coding agents can assign tasks and discuss across turns on one shared project.">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 372" fill="#202124" role="img" aria-label="AxisCrossWeave connects Antigravity, Codex, Claude Code, DeepSeek Harness, Grok Build, Cursor Agent CLI, and Kiro CLI so coding agents can assign tasks and discuss across turns on one shared project.">
   <style>
     text { font-family: system-ui, -apple-system, "Segoe UI", sans-serif; }
     .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
@@ -11,16 +11,16 @@
   </defs>
 
   <!-- Drafting Grid Canvas -->
-  <rect x="1" y="1" width="918" height="262" rx="8" fill="#F8F9FA" stroke="#202124" stroke-width="1.5"/>
-  <rect x="2" y="2" width="916" height="260" rx="8" fill="url(#grid)"/>
+  <rect x="1" y="1" width="918" height="370" rx="8" fill="#F8F9FA" stroke="#202124" stroke-width="1.5"/>
+  <rect x="2" y="2" width="916" height="368" rx="8" fill="url(#grid)"/>
 
   <!-- Corner Registration Crosshairs -->
   <g stroke="#3B35B5" stroke-width="1.5" opacity="0.85">
     <line x1="18" y1="22" x2="30" y2="22"/><line x1="24" y1="16" x2="24" y2="28"/>
-    <line x1="890" y1="242" x2="902" y2="242"/><line x1="896" y1="236" x2="896" y2="248"/>
+    <line x1="890" y1="350" x2="902" y2="350"/><line x1="896" y1="344" x2="896" y2="356"/>
   </g>
 
-  <!-- ==================== 4 PEER AGENT HARNESSES ==================== -->
+  <!-- ==================== 7 PEER AGENT HARNESSES ==================== -->
   
   <g transform="translate(28,42)">
     <g shape-rendering="crispEdges">
@@ -292,4 +292,146 @@
     <tspan fill="#202124">delegate tasks</tspan><tspan dx="6" fill="#3B35B5">&#8644;</tspan><tspan dx="6" fill="#202124">continue turns</tspan>
   </text>
   <text x="460" y="206" text-anchor="middle" font-size="10.8" class="muted">async by default &#183; progressive disclosure</text>
+  <!-- brand-colored buses from the 3 additional hosts up to the adapter -->
+  <g shape-rendering="crispEdges">
+    <rect x="166" y="254" width="2" height="19" fill="#334155"/>
+    <rect x="167" y="252" width="293" height="2" fill="#334155"/>
+    <rect x="458" y="254" width="2" height="19" fill="#475569"/>
+    <rect x="459" y="252" width="1" height="2" fill="#475569"/>
+    <rect x="750" y="254" width="2" height="19" fill="#7C3AED"/>
+    <rect x="460" y="252" width="291" height="2" fill="#7C3AED"/>
+    <rect x="459" y="240" width="2" height="13" fill="#3B35B5"/>
+    <rect x="164" y="268" width="6" height="5" fill="#202124"/><rect x="165" y="270" width="4" height="3" fill="#334155"/>
+    <rect x="456" y="268" width="6" height="5" fill="#202124"/><rect x="457" y="270" width="4" height="3" fill="#475569"/>
+    <rect x="748" y="268" width="6" height="5" fill="#202124"/><rect x="749" y="270" width="4" height="3" fill="#7C3AED"/>
+  </g>
+
+  <g transform="translate(28,272)">
+    <g shape-rendering="crispEdges">
+      <path fill="#E4E7EB" d="M9,3 H272 V6 H275 V9 H278 V81 H275 V84 H272 V87 H9 V84 H6 V81 H3 V9 H6 V6 H9 Z"/>
+      <path fill="#CBD0D6" d="M6,0 H269 V3 H272 V6 H275 V78 H272 V81 H269 V84 H6 V81 H3 V78 V6 H6 V3 H6 Z"/>
+      <path fill="#FFFFFF" d="M8,2 H267 V5 H270 V8 H273 V76 H270 V79 H267 V82 H8 V79 H5 V76 V8 H8 V5 H8 Z"/>
+      <path fill="#D7DEE9" d="M18,16 H73 V18 H75 V20 H77 V67 H75 V69 H73 V71 H18 V69 H16 V67 H14 V20 H16 V18 H18 Z"/>
+      <path fill="#F4F7FB" d="M20,18 H71 V20 H73 V22 H75 V65 H73 V67 H71 V69 H20 V67 H18 V65 H16 V22 H18 V20 H20 Z"/>
+    </g>
+    <g transform="translate(21.5,19.5) scale(2.400)" shape-rendering="crispEdges"><g shape-rendering="crispEdges">
+    <g fill="#475569">
+      <rect x="4" y="0" width="12" height="1"/>
+      <rect x="2" y="1" width="2" height="1"/>
+      <rect x="16" y="1" width="2" height="1"/>
+      <rect x="1" y="2" width="1" height="2"/>
+      <rect x="18" y="2" width="1" height="2"/>
+      <rect x="0" y="4" width="1" height="6"/>
+      <rect x="19" y="4" width="1" height="6"/>
+    </g>
+    <g fill="#334155">
+      <rect x="4" y="1" width="12" height="1"/>
+      <rect x="0" y="10" width="1" height="6"/>
+      <rect x="19" y="10" width="1" height="6"/>
+      <rect x="1" y="16" width="1" height="2"/>
+      <rect x="18" y="16" width="1" height="2"/>
+      <rect x="2" y="18" width="2" height="1"/>
+      <rect x="16" y="18" width="2" height="1"/>
+      <rect x="4" y="19" width="12" height="1"/>
+    </g>
+    <g fill="#1E293B">
+      <rect x="2" y="2" width="16" height="1"/>
+      <rect x="2" y="3" width="14" height="1"/>
+      <rect x="17" y="3" width="1" height="1"/>
+      <rect x="1" y="4" width="7" height="1"/>
+      <rect x="13" y="4" width="2" height="1"/>
+      <rect x="17" y="4" width="2" height="1"/>
+      <rect x="1" y="5" width="5" height="1"/>
+      <rect x="12" y="5" width="2" height="1"/>
+      <rect x="16" y="5" width="3" height="1"/>
+      <rect x="1" y="6" width="4" height="2"/>
+      <rect x="8" y="6" width="5" height="1"/>
+      <rect x="7" y="7" width="5" height="1"/>
+      <rect x="15" y="6" width="4" height="2"/>
+      <rect x="1" y="8" width="3" height="2"/>
+      <rect x="6" y="8" width="5" height="1"/>
+      <rect x="13" y="8" width="1" height="1"/>
+      <rect x="6" y="9" width="4" height="1"/>
+      <rect x="12" y="9" width="2" height="1"/>
+      <rect x="16" y="8" width="3" height="2"/>
+    </g>
+    <g fill="#0F172A">
+      <rect x="1" y="10" width="3" height="2"/>
+      <rect x="6" y="10" width="3" height="1"/>
+      <rect x="11" y="10" width="3" height="1"/>
+      <rect x="6" y="11" width="8" height="1"/>
+      <rect x="16" y="10" width="3" height="2"/>
+      <rect x="1" y="12" width="4" height="2"/>
+      <rect x="7" y="12" width="6" height="1"/>
+      <rect x="7" y="13" width="5" height="1"/>
+      <rect x="15" y="12" width="4" height="2"/>
+      <rect x="1" y="14" width="3" height="1"/>
+      <rect x="6" y="14" width="2" height="1"/>
+      <rect x="14" y="14" width="5" height="1"/>
+      <rect x="1" y="15" width="2" height="1"/>
+      <rect x="5" y="15" width="2" height="1"/>
+      <rect x="12" y="15" width="7" height="1"/>
+      <rect x="2" y="16" width="1" height="1"/>
+      <rect x="4" y="16" width="14" height="1"/>
+      <rect x="2" y="17" width="16" height="1"/>
+      <rect x="4" y="18" width="12" height="1"/>
+    </g>
+    <g fill="#CBD5E1">
+      <rect x="12" y="4" width="1" height="1"/>
+      <rect x="9" y="10" width="1" height="1"/>
+      <rect x="7" y="15" width="1" height="1"/>
+    </g>
+    <g fill="#FFFFFF">
+      <rect x="16" y="3" width="1" height="1"/>
+      <rect x="8" y="4" width="4" height="1"/>
+      <rect x="15" y="4" width="2" height="1"/>
+      <rect x="6" y="5" width="6" height="1"/>
+      <rect x="14" y="5" width="2" height="1"/>
+      <rect x="5" y="6" width="3" height="1"/>
+      <rect x="13" y="6" width="2" height="1"/>
+      <rect x="5" y="7" width="2" height="1"/>
+      <rect x="12" y="7" width="3" height="1"/>
+      <rect x="4" y="8" width="2" height="4"/>
+      <rect x="11" y="8" width="2" height="1"/>
+      <rect x="10" y="9" width="2" height="1"/>
+      <rect x="10" y="10" width="1" height="1"/>
+      <rect x="14" y="8" width="2" height="4"/>
+      <rect x="5" y="12" width="2" height="2"/>
+      <rect x="13" y="12" width="2" height="1"/>
+      <rect x="12" y="13" width="3" height="1"/>
+      <rect x="4" y="14" width="2" height="1"/>
+      <rect x="8" y="14" width="6" height="1"/>
+      <rect x="3" y="15" width="2" height="1"/>
+      <rect x="8" y="15" width="4" height="1"/>
+      <rect x="3" y="16" width="1" height="1"/>
+    </g>
+  </g></g>
+    <text x="90" y="39" font-size="14.5" font-weight="700" fill="#202124">Grok Build</text>
+    <text x="90" y="59" font-size="12"><tspan font-weight="600" fill="#334155">xAI</tspan><tspan dx="4" fill="#5F6368">&#183; Grok</tspan></text>
+  </g>
+  <g transform="translate(320,272)">
+    <g shape-rendering="crispEdges">
+      <path fill="#E4E7EB" d="M9,3 H272 V6 H275 V9 H278 V81 H275 V84 H272 V87 H9 V84 H6 V81 H3 V9 H6 V6 H9 Z"/>
+      <path fill="#CBD0D6" d="M6,0 H269 V3 H272 V6 H275 V78 H272 V81 H269 V84 H6 V81 H3 V78 V6 H6 V3 H6 Z"/>
+      <path fill="#FFFFFF" d="M8,2 H267 V5 H270 V8 H273 V76 H270 V79 H267 V82 H8 V79 H5 V76 V8 H8 V5 H8 Z"/>
+      <path fill="#E2E8F0" d="M18,16 H73 V18 H75 V20 H77 V67 H75 V69 H73 V71 H18 V69 H16 V67 H14 V20 H16 V18 H18 Z"/>
+      <path fill="#F7FAFC" d="M20,18 H71 V20 H73 V22 H75 V65 H73 V67 H71 V69 H20 V67 H18 V65 H16 V22 H18 V20 H20 Z"/>
+    </g>
+    <g transform="translate(21.5,19.5) scale(3.000)" shape-rendering="crispEdges"><g shape-rendering="crispEdges"><g fill="#F1F5F9"><rect x="7" y="1" width="2" height="1"/><rect x="6" y="2" width="4" height="1"/><rect x="5" y="3" width="6" height="1"/><rect x="4" y="4" width="8" height="1"/><rect x="3" y="5" width="10" height="1"/><rect x="2" y="6" width="12" height="1"/><rect x="1" y="7" width="14" height="1"/></g><g fill="#A8B3C4"><rect x="2" y="8" width="12" height="1"/><rect x="3" y="9" width="10" height="1"/><rect x="4" y="10" width="8" height="1"/><rect x="5" y="11" width="6" height="1"/><rect x="6" y="12" width="4" height="1"/><rect x="7" y="13" width="2" height="1"/></g></g></g>
+    <text x="90" y="39" font-size="13.5" font-weight="700" fill="#202124">Cursor Agent CLI</text>
+    <text x="90" y="59" font-size="12"><tspan font-weight="600" fill="#475569">Cursor</tspan><tspan dx="4" fill="#5F6368">&#183; CLI</tspan></text>
+  </g>
+  <g transform="translate(612,272)">
+    <g shape-rendering="crispEdges">
+      <path fill="#E4E7EB" d="M9,3 H272 V6 H275 V9 H278 V81 H275 V84 H272 V87 H9 V84 H6 V81 H3 V9 H6 V6 H9 Z"/>
+      <path fill="#CBD0D6" d="M6,0 H269 V3 H272 V6 H275 V78 H272 V81 H269 V84 H6 V81 H3 V78 V6 H6 V3 H6 Z"/>
+      <path fill="#FFFFFF" d="M8,2 H267 V5 H270 V8 H273 V76 H270 V79 H267 V82 H8 V79 H5 V76 V8 H8 V5 H8 Z"/>
+      <path fill="#EDE9FE" d="M18,16 H73 V18 H75 V20 H77 V67 H75 V69 H73 V71 H18 V69 H16 V67 H14 V20 H16 V18 H18 Z"/>
+      <path fill="#F7F5FF" d="M20,18 H71 V20 H73 V22 H75 V65 H73 V67 H71 V69 H20 V67 H18 V65 H16 V22 H18 V20 H20 Z"/>
+    </g>
+    <g transform="translate(21.5,19.5) scale(3.000)" shape-rendering="crispEdges"><g shape-rendering="crispEdges"><g fill="#7C3AED"><rect x="3" y="2" width="3" height="12"/></g><g fill="#A78BFA"><rect x="6" y="6" width="2" height="2"/><rect x="7" y="5" width="2" height="2"/><rect x="8" y="4" width="2" height="2"/><rect x="9" y="3" width="2" height="2"/><rect x="10" y="2" width="2" height="2"/></g><g fill="#C4B5FD"><rect x="6" y="9" width="2" height="2"/><rect x="7" y="10" width="2" height="2"/><rect x="8" y="11" width="2" height="2"/><rect x="9" y="12" width="2" height="2"/><rect x="10" y="13" width="2" height="1"/></g><g fill="#EDE9FE"><rect x="3" y="3" width="1" height="3"/></g></g></g>
+    <text x="90" y="39" font-size="14.0" font-weight="700" fill="#202124">Kiro CLI</text>
+    <text x="90" y="59" font-size="12"><tspan font-weight="600" fill="#7C3AED">AWS</tspan><tspan dx="4" fill="#5F6368">&#183; CLI</tspan></text>
+  </g>
+
 </svg>

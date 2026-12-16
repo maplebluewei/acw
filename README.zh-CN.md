@@ -49,7 +49,7 @@ AxisCrossWeave 把跨客户端派活做成了**默认丢到后台跑、结果按
 装在 **Antigravity (`agy`)** 或 **DeepSeek Harness (`dsh`)** 里时，还会多出一个统一的 AxisCrossWeave 侧边栏——各家的后台任务走到哪一步、你问了什么、对方答了什么都能点开看，同一个仓库下不同 Git worktree（`wt:*`）的任务也会自动归到一起（[安装方式 ↓](#安装)）：
 
 <p align="center">
-  <img src="assets/sidebar-extension.png" width="420" alt="Antigravity (agy) 与 DeepSeek Harness (dsh) 中的 AxisCrossWeave 统一侧边栏面板截图，展示 Codex、Claude Code、Antigravity worktree 与 DeepSeek Harness 并行任务">
+  <img src="assets/sidebar-extension.png" width="420" alt="Antigravity (agy) 与 DeepSeek Harness (dsh) 中的 ACW 统一侧边栏：/acw-* 快捷指令（官方宿主图标）与本会话 / 工作区 / 工作流三视图，跟踪 Codex、Claude Code、Antigravity 与 DeepSeek Harness 任务">
 </p>
 
 <a id="acw-panel"></a>
@@ -63,6 +63,10 @@ acw panel                       # 打开 http://127.0.0.1:<端口>/?token=<随�
 acw panel --home /Users/me --cwd /path/to/repo --no-open --json
 npm run panel                   # 等价于 `acw panel`
 ```
+
+<p align="center">
+  <img src="assets/acw-panel.png" width="760" alt="ACW 独立宿主面板：左侧已发现宿主卡片，右侧带本会话 / 工作区 / 工作流三视图的任务面板，深色控制台风格">
+</p>
 
 - **三层扫描**：CLI 二进制（`resolveTargetBinary` + 并发、带超时的 `--version` 探测，30 秒缓存）、宿主 App / 配置痕迹、acw 插件挂载（清单与版本漂移）。状态分 `ready`、`plugin_only`、`app_only`、`needs_install`、`unavailable`。卡片展示各宿主官方像素图标、名称与主版本号，由实时扫描结果驱动，不是写死的列表。
 - **选择宿主**：点击卡片任意位置即可选中（委派表单默认选第一个可用宿主），可复制 `/acw-<宿主>` 指令、发起委派、安装 / 更新该宿主插件（均需明确确认）；不可用的宿主在下拉框中禁用。
@@ -127,6 +131,14 @@ npm run panel                   # 等价于 `acw panel`
 > `/acw-flow 使用 /acw-codex审查代码  /acw-cursor复查代码  /acw-claude给出总结`
 
 调用 `acw_flow({ cwd, flow: "directive", prompt: "<整条指令>" })`（命令行等价写法：`acw flow directive --stdin --json`，指令串走 stdin）。当指令串放在 `prompt` 里时 `flow` 可以省略；`auto` / `inline` / `chain` / `pipeline` 都是别名，也可以把整条串直接填进 `flow`。`$acw:codex`、`/acw:codex`、`acw-codex` 同样能识别，中文任务可以紧贴标记（`/acw-codex审查代码`）。开头的「只读 / read-only」会让所有步骤只读，写在某一步自己的文字里则只作用于该步骤。已保存的 `.mjs` 流永远不会被劫持，哪怕 prompt 里顺口提到了 `/acw-codex`。`acw flow list --json` 会在 `builtins: [{ name: "directive" }]` 里列出它。
+
+**并行阶段。** 给同一批次里的每一步都加上「并行 / 同时 / parallel」标记：同目标的标记步骤会合并成一个并行阶段（`Promise.all` 分叉），彼此只共享上一阶段的输出、互相看不到对方结果。出现「汇总 / 总结 / 串行」关键字或换了目标，就以 join 收尾这一批：
+
+> `/acw-flow 使用 /acw-codex审查代码  /acw-cursor并行复查A  /acw-cursor并行复查B  /acw-claude汇总给出总结`
+
+![acw-flow 指令链动态演示：一条 /acw-flow 指令被解析成串行的 codex 审查、可并行的双分支 cursor 复查 fork/join 阶段、以及串行的 claude 汇总；工作流视图里每个节点依次从 running 点亮到 done，最后 acw_wait 返回 Markdown 汇总报告](assets/cuj-acw-flow-directive.svg)
+
+对于具名 `.mjs` 流，后台运行器还会自动做阶段耗时画像——把 `dev/flow.mjs` 独立派发出去，跨 Cursor Agent CLI（账号默认模型）与 GPT-6.2-Sol (high) 执行，再查看按真实时长比例的泳道追踪：
 
 ![acw-flow 动态演示：在桌面编程应用内敲入 /acw-flow 后台独立派发 dev/flow.mjs，逐行驱动 Cursor Agent CLI（账号默认模型）与 GPT-6.2-Sol (high) 的双轮评审闭环，并按真实时长比例生成泳道追踪与瓶颈画像](assets/cuj-acw-flow.svg)
 
