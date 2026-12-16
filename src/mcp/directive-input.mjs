@@ -1,4 +1,4 @@
-// Lightweight directive-chain parser for the `acw_flow` MCP tool.
+// Lightweight directive-chain parser for the `acw_swarm` MCP tool.
 //
 // This module lives in `src/mcp/` on purpose. The marketplace/plugin installers
 // (`copyMarketplaceMcpFiles()` in installer.mjs) flat-copy only `src/mcp/*.mjs`
@@ -31,7 +31,7 @@ export const DIRECTIVE_ALIASES = Object.freeze([
   'pipeline',
 ]);
 
-const IGNORED_TOKENS = new Set(['flow', 'jobs']);
+const IGNORED_TOKENS = new Set(['swarm', 'flow', 'jobs']);
 const LEAD_NOISE_RE =
   /^(?:使用|用|请|帮我|依次|按顺序|按|走|再|然后|接着|并(?!行|且)|以及|最后|先|接下来|之后|随后|finally|then|next|and)\s*/iu;
 const TAIL_NOISE_RE =
@@ -72,9 +72,9 @@ function cleanTask(raw) {
 }
 
 function cleanPreamble(raw) {
-  // Some hosts forward the whole slash invocation (e.g. `/acw-flow 使用 /acw-codex...`)
+  // Some hosts forward the whole slash invocation (e.g. `/acw-swarm 使用 /acw-codex...`)
   // instead of just `$ARGUMENTS`; strip the command marker so it never becomes task text.
-  return cleanTask(String(raw || '').replace(/(?:\/acw[-:]|\$acw:|acw[-:])flow/giu, ''));
+  return cleanTask(String(raw || '').replace(/(?:\/acw[-:]|\$acw:|acw[-:])(?:swarm|flow)/giu, ''));
 }
 
 /** Lightweight check used by the MCP layer before delegating to the CLI. */
@@ -191,7 +191,7 @@ export function parseDirective(text, validTargets = DIRECTIVE_TARGETS) {
 }
 
 /**
- * Decide whether an `acw_flow`/`acw flow` request is a directive workflow.
+ * Decide whether an `acw_swarm`/`acw flow` request is a directive workflow.
  *
  * - `flow` omitted or a reserved alias (`directive`/`auto`/`inline`/`chain`/`pipeline`)
  *   -> parse the prompt.

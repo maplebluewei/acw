@@ -637,7 +637,7 @@ body[data-ds-dark-theme] .acw-board,
 }
 
 /* Workflow path module */
-.acw-flow-wrap {
+.acw-swarm-wrap {
   flex: none;
   display: flex;
   flex-direction: column;
@@ -648,23 +648,23 @@ body[data-ds-dark-theme] .acw-board,
    tabs (after .acw-seg-divider), so it inherits .acw-seg-btn sizing and
    [data-active] highlighting. Selecting it swaps the whole task list for the
    flow-only view; it is no longer a disclosure toggle. */
-.acw-flow-toggle {
+.acw-swarm-toggle {
   gap: 4px;
 }
 
-.acw-flow-title {
+.acw-swarm-title {
   font-size: inherit;
   font-weight: inherit;
   color: inherit;
 }
 
-.acw-flow-body {
+.acw-swarm-body {
   display: flex;
   flex-direction: column;
   gap: 7px;
 }
 
-.acw-flow-card {
+.acw-swarm-card {
   flex: none;
   border-radius: 9px;
   border: 1px solid var(--acw-border);
@@ -675,14 +675,14 @@ body[data-ds-dark-theme] .acw-board,
   gap: 8px;
 }
 
-.acw-flow-card-head {
+.acw-swarm-card-head {
   display: flex;
   align-items: center;
   gap: 7px;
   min-width: 0;
 }
 
-.acw-flow-id {
+.acw-swarm-id {
   font-size: 11px;
   color: var(--acw-secondary);
   overflow: hidden;
@@ -690,30 +690,30 @@ body[data-ds-dark-theme] .acw-board,
   white-space: nowrap;
 }
 
-.acw-flow-status {
+.acw-swarm-status {
   font-size: 10.5px;
   font-weight: 500;
   color: var(--acw-secondary);
   white-space: nowrap;
 }
 
-.acw-flow-card[data-status='running'] .acw-flow-status {
+.acw-swarm-card[data-status='running'] .acw-swarm-status {
   color: var(--acw-orange);
 }
 
-.acw-flow-card[data-status='error'] .acw-flow-status,
-.acw-flow-card[data-status='attention'] .acw-flow-status {
+.acw-swarm-card[data-status='error'] .acw-swarm-status,
+.acw-swarm-card[data-status='attention'] .acw-swarm-status {
   color: var(--acw-red-ink);
 }
 
-.acw-flow-meta {
+.acw-swarm-meta {
   margin-left: auto;
   font-size: 10.5px;
   color: var(--acw-muted);
   white-space: nowrap;
 }
 
-.acw-flow-path {
+.acw-swarm-path {
   display: flex;
   align-items: center;
   gap: 4px;
@@ -721,7 +721,7 @@ body[data-ds-dark-theme] .acw-board,
   padding: 4px 0 2px;
 }
 
-.acw-flow-node {
+.acw-swarm-node {
   flex: 1 0 96px;
   min-width: 96px;
   max-width: 180px;
@@ -737,30 +737,30 @@ body[data-ds-dark-theme] .acw-board,
   cursor: pointer;
 }
 
-.acw-flow-node:disabled {
+.acw-swarm-node:disabled {
   cursor: default;
   opacity: 0.72;
 }
 
-.acw-flow-node:hover:not(:disabled) {
+.acw-swarm-node:hover:not(:disabled) {
   border-color: var(--acw-border-strong);
 }
 
-.acw-flow-node[data-status='running'] {
+.acw-swarm-node[data-status='running'] {
   background: var(--acw-orange-tint);
   border-color: var(--acw-orange-ring);
 }
 
-.acw-flow-node[data-status='error'],
-.acw-flow-node[data-status='attention'] {
+.acw-swarm-node[data-status='error'],
+.acw-swarm-node[data-status='attention'] {
   background: var(--acw-red-tint);
 }
 
-.acw-flow-node[data-status='done'] {
+.acw-swarm-node[data-status='done'] {
   background: var(--acw-green-tint);
 }
 
-.acw-flow-node-title {
+.acw-swarm-node-title {
   font-size: 11.5px;
   font-weight: 600;
   line-height: 16px;
@@ -769,8 +769,8 @@ body[data-ds-dark-theme] .acw-board,
   white-space: nowrap;
 }
 
-.acw-flow-node-sub,
-.acw-flow-node-state {
+.acw-swarm-node-sub,
+.acw-swarm-node-state {
   font-size: 10px;
   line-height: 14px;
   color: var(--acw-muted);
@@ -779,7 +779,7 @@ body[data-ds-dark-theme] .acw-board,
   white-space: nowrap;
 }
 
-.acw-flow-step-detail {
+.acw-swarm-step-detail {
   flex: none;
   border-top: 1px dashed var(--acw-border);
   padding-top: 7px;
@@ -788,19 +788,19 @@ body[data-ds-dark-theme] .acw-board,
   gap: 4px;
 }
 
-.acw-flow-step-meta {
+.acw-swarm-step-meta {
   font-size: 10px;
   color: var(--acw-muted);
 }
 
-.acw-flow-step-preview {
+.acw-swarm-step-preview {
   font-size: 11px;
   line-height: 16px;
   color: var(--acw-secondary);
   overflow-wrap: anywhere;
 }
 
-.acw-flow-step-locate {
+.acw-swarm-step-locate {
   align-self: flex-start;
   padding: 3px 8px;
   border-radius: 6px;
@@ -811,25 +811,25 @@ body[data-ds-dark-theme] .acw-board,
   cursor: pointer;
 }
 
-.acw-flow-step-locate:hover {
+.acw-swarm-step-locate:hover {
   color: var(--acw-ink);
   background: var(--acw-surface-hover);
 }
 
-.acw-flow-link {
+.acw-swarm-link {
   align-self: center;
   flex: none;
   color: var(--acw-muted);
   font-size: 13px;
 }
 
-.acw-flow-link.acw-flow-join {
+.acw-swarm-link.acw-swarm-join {
   color: var(--acw-purple-ink);
   font-size: 15px;
   font-weight: 600;
 }
 
-.acw-flow-branch {
+.acw-swarm-branch {
   flex: none;
   display: flex;
   flex-direction: column;
@@ -840,7 +840,7 @@ body[data-ds-dark-theme] .acw-board,
   background: var(--acw-surface-subtle);
 }
 
-.acw-flow-branch-label {
+.acw-swarm-branch-label {
   align-self: center;
   font-size: 9.5px;
   line-height: 12px;
@@ -850,7 +850,7 @@ body[data-ds-dark-theme] .acw-board,
 
 /* Parallel nodes stack vertically; a spine + arms show the fork, and the
    highlighted join arrow after the branch shows them converging again. */
-.acw-flow-branch-steps {
+.acw-swarm-branch-steps {
   display: flex;
   flex-direction: column;
   gap: 4px;
@@ -858,7 +858,7 @@ body[data-ds-dark-theme] .acw-board,
   padding-left: 9px;
 }
 
-.acw-flow-branch-steps::before {
+.acw-swarm-branch-steps::before {
   content: '';
   position: absolute;
   left: 2px;
@@ -868,7 +868,7 @@ body[data-ds-dark-theme] .acw-board,
   background: var(--acw-border-strong);
 }
 
-.acw-flow-branch-steps .acw-flow-node {
+.acw-swarm-branch-steps .acw-swarm-node {
   flex: none;
   width: 100%;
   min-width: 108px;
@@ -876,7 +876,7 @@ body[data-ds-dark-theme] .acw-board,
   position: relative;
 }
 
-.acw-flow-branch-steps .acw-flow-node::before {
+.acw-swarm-branch-steps .acw-swarm-node::before {
   content: '';
   position: absolute;
   left: -7px;
@@ -886,7 +886,7 @@ body[data-ds-dark-theme] .acw-board,
   background: var(--acw-border-strong);
 }
 
-.acw-flow-current {
+.acw-swarm-current {
   font-size: 11px;
   color: var(--acw-secondary);
   overflow: hidden;
@@ -1581,11 +1581,11 @@ body[data-ds-dark-theme] .acw-board,
           emptySessionSub: '同工作区其他会话仍有委派记录。',
           emptyWorkspaceTitle: '当前工作区暂无委派任务',
           emptyWorkspaceSub:
-            '通过 AxisCrossWeave 向 agy / codex / claude / dsh / grok / cursor / kiro 派发任务或运行 flow 工作流时，会实时显示在这里。',
+            '通过 AxisCrossWeave 向 agy / codex / claude / dsh / grok / cursor / kiro 派发任务或运行 /acw-swarm 蜂群时，会实时显示在这里。',
           waitingSessionTitle: '等待打开会话',
           showWorkspaceBtn: (n) => `查看工作区全部 (${n})`,
-          emptyFlowTitle: '当前工作区暂无工作流',
-          emptyFlowSub: '运行 /acw-flow 后，工作流执行路径与状态会显示在这里。',
+          emptyFlowTitle: '当前工作区暂无蜂群',
+          emptyFlowSub: '运行 /acw-swarm 后，蜂群执行路径与状态会显示在这里。',
           queryLabel: '提问',
           replyLabel: '回复',
           expandText: '展开阅读',
@@ -1615,8 +1615,8 @@ body[data-ds-dark-theme] .acw-board,
             `${e ? ` · 推理强度：${e}` : ''}`,
           modelTitleInherit: (e) =>
             `模型：未指定，继承宿主 CLI 默认（acw 未记录具体型号）${e ? ` · 推理强度：${e}` : ''}`,
-          modelTitleFlow: (n) => `工作流：${n}（此处显示的是流程名，不是模型）`,
-          flowTitle: '工作流',
+          modelTitleFlow: (n) => `蜂群：${n}（此处显示的是流程名，不是模型）`,
+          flowTitle: '蜂群',
           flowStep: (n, target) => `第 ${n} 步 · ${target}`,
           flowBranchStep: (stage, sub, target) => `${stage}.${sub} · ${target}`,
           flowParallelStage: (n, count) => `第 ${n} 步 · 并行 ${count} 项`,
@@ -1649,7 +1649,7 @@ body[data-ds-dark-theme] .acw-board,
           waitingSessionTitle: 'Waiting for active session',
           showWorkspaceBtn: (n) => `Show workspace (${n})`,
           emptyFlowTitle: 'No workflows in this workspace',
-          emptyFlowSub: 'Run /acw-flow to see execution paths and status here.',
+          emptyFlowSub: 'Run /acw-swarm to see execution paths and status here.',
           queryLabel: 'Query',
           replyLabel: 'Reply',
           expandText: 'Expand',
@@ -2582,9 +2582,9 @@ body[data-ds-dark-theme] .acw-board,
         const workspaceBtnText = el('span');
         const workspaceCountEl = el('span', 'acw-seg-count acw-mono', '0');
         workspaceBtn.append(workspaceBtnText, workspaceCountEl);
-        const flowToggle = el('button', 'acw-seg-btn acw-flow-toggle');
+        const flowToggle = el('button', 'acw-seg-btn acw-swarm-toggle');
         flowToggle.type = 'button';
-        const flowTitle = el('span', 'acw-flow-title');
+        const flowTitle = el('span', 'acw-swarm-title');
         const flowCount = el('span', 'acw-seg-count acw-mono', '0');
         flowToggle.append(flowTitle, flowCount);
         const flowDivider = el('span', 'acw-seg-divider');
@@ -2604,9 +2604,9 @@ body[data-ds-dark-theme] .acw-board,
         const errorBanner = el('div', 'acw-error-banner');
         errorBanner.hidden = true;
 
-        const flowWrap = el('div', 'acw-flow-wrap');
+        const flowWrap = el('div', 'acw-swarm-wrap');
         flowWrap.hidden = true;
-        const flowBody = el('div', 'acw-flow-body');
+        const flowBody = el('div', 'acw-swarm-body');
         flowWrap.append(flowBody);
 
         const listEl = el('div', 'acw-task-list');
@@ -3024,7 +3024,7 @@ body[data-ds-dark-theme] .acw-board,
           const contCopied = state.copiedKeys.has(contKey);
           const contDraft = isFlowTarget
             ? canInsert
-              ? `/acw-flow Inspect trace for ${job.id} `
+              ? `/acw-swarm Inspect trace for ${job.id} `
               : `acw flow trace ${job.id} --markdown`
             : canInsert
               ? `/acw-${job.target || 'agy'} Continue task ${job.id}: `
@@ -3266,7 +3266,7 @@ body[data-ds-dark-theme] .acw-board,
                 { id: 'grok', cmd: '/acw-grok' },
                 { id: 'cursor', cmd: '/acw-cursor' },
                 { id: 'kiro', cmd: '/acw-kiro' },
-                { id: 'flow', cmd: '/acw-flow' },
+                { id: 'flow', cmd: '/acw-swarm' },
               ];
               for (const cap of caps) {
                 const copyKey = `cap:${cap.id}`;
@@ -3371,21 +3371,21 @@ body[data-ds-dark-theme] .acw-board,
 
         function createFlowStepDetail(step, tr) {
           const job = state.jobs.find((j) => j.id === step.id) || step;
-          const detail = el('div', 'acw-flow-step-detail');
+          const detail = el('div', 'acw-swarm-step-detail');
           detail.append(
             el(
               'div',
-              'acw-flow-step-meta acw-mono',
+              'acw-swarm-step-meta acw-mono',
               `${job.flow_stage || step.flow_stage || 'step'} · ${job.target || step.target || 'agent'} · ${formatClockDuration(job.elapsed_ms ?? step.elapsed_ms)}`
             ),
             el(
               'div',
-              'acw-flow-step-preview',
+              'acw-swarm-step-preview',
               String(job.prompt_preview || '').trim() || tr.flowStepEmpty
             )
           );
           if (isFlowStep(job)) {
-            const locate = el('button', 'acw-flow-step-locate', tr.flowLocate);
+            const locate = el('button', 'acw-swarm-step-locate', tr.flowLocate);
             locate.type = 'button';
             locate.addEventListener('click', () => locateFlowStep(step.id));
             detail.appendChild(locate);
@@ -3394,14 +3394,14 @@ body[data-ds-dark-theme] .acw-board,
         }
 
         function createFlowNode(label, sub, status, onClick, tr) {
-          const node = el('button', 'acw-flow-node');
+          const node = el('button', 'acw-swarm-node');
           node.type = 'button';
           node.dataset.status = status;
           node.title = `${label} · ${sub} · ${tr.flowInspect}`;
           node.append(
-            el('span', 'acw-flow-node-title', label),
-            el('span', 'acw-flow-node-sub acw-mono', sub),
-            el('span', 'acw-flow-node-state', flowStatusLabel(status, tr))
+            el('span', 'acw-swarm-node-title', label),
+            el('span', 'acw-swarm-node-sub acw-mono', sub),
+            el('span', 'acw-swarm-node-state', flowStatusLabel(status, tr))
           );
           node.addEventListener('click', onClick);
           return node;
@@ -3419,7 +3419,7 @@ body[data-ds-dark-theme] .acw-board,
           if (groups.length === 0) {
             flowSig = '';
             flowBody.textContent = '';
-            const empty = el('div', 'acw-flow-empty acw-empty-state');
+            const empty = el('div', 'acw-swarm-empty acw-empty-state');
             empty.append(
               el('div', 'acw-empty-title', tr.emptyFlowTitle),
               el('div', 'acw-empty-sub', tr.emptyFlowSub)
@@ -3457,23 +3457,23 @@ body[data-ds-dark-theme] .acw-board,
           flowBody.textContent = '';
 
           for (const group of groups) {
-            const card = el('div', 'acw-flow-card');
+            const card = el('div', 'acw-swarm-card');
             card.dataset.status = group.status;
-            const head = el('div', 'acw-flow-card-head');
+            const head = el('div', 'acw-swarm-card-head');
             head.appendChild(createPixelStatusIcon(group.status));
-            const idEl = el('span', 'acw-flow-id acw-mono', group.id);
+            const idEl = el('span', 'acw-swarm-id acw-mono', group.id);
             idEl.title = group.id;
             head.append(
               idEl,
-              el('span', 'acw-flow-status', flowStatusLabel(group.status, tr)),
+              el('span', 'acw-swarm-status', flowStatusLabel(group.status, tr)),
               el(
                 'span',
-                'acw-flow-meta acw-mono',
+                'acw-swarm-meta acw-mono',
                 tr.flowMeta(group.steps.length, formatClockDuration(group.elapsedMs))
               )
             );
 
-            const path = el('div', 'acw-flow-path');
+            const path = el('div', 'acw-swarm-path');
             const rootSub = String(group.root?.model || 'flow');
             const rootNode = createFlowNode(
               'flow',
@@ -3491,7 +3491,7 @@ body[data-ds-dark-theme] .acw-board,
               path.appendChild(
                 el(
                   'span',
-                  previousParallel ? 'acw-flow-link acw-flow-join' : 'acw-flow-link',
+                  previousParallel ? 'acw-swarm-link acw-swarm-join' : 'acw-swarm-link',
                   previousParallel ? '⇢' : '›'
                 )
               );
@@ -3507,16 +3507,16 @@ body[data-ds-dark-theme] .acw-board,
                   )
                 );
               } else {
-                const branch = el('div', 'acw-flow-branch');
+                const branch = el('div', 'acw-swarm-branch');
                 branch.dataset.stage = String(stage.index);
                 branch.appendChild(
                   el(
                     'div',
-                    'acw-flow-branch-label',
+                    'acw-swarm-branch-label',
                     tr.flowParallelStage(stage.index, stage.steps.length)
                   )
                 );
-                const branchSteps = el('div', 'acw-flow-branch-steps');
+                const branchSteps = el('div', 'acw-swarm-branch-steps');
                 stage.steps.forEach((step, position) => {
                   branchSteps.appendChild(
                     createFlowNode(
@@ -3536,7 +3536,7 @@ body[data-ds-dark-theme] .acw-board,
 
             const current = el(
               'div',
-              'acw-flow-current',
+              'acw-swarm-current',
               group.phase ? tr.flowCurrent(group.phase) : tr.flowNoPhase
             );
             current.title = group.phase || '';

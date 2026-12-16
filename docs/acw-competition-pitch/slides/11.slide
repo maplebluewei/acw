@@ -1,0 +1,55 @@
+<Slide style={{
+  width: 1280, height: 720, background: '#080B16', padding: 0,
+  fontFamily: 'Arial', eaFontFamily: 'Source Han Sans SC',
+}}>
+  <Box style={{ position: 'absolute', top: 0, left: 0, width: 1280, height: 4,
+    background: 'linear-gradient(90deg, #4F8DFF 0%, #8B7CFF 50%, #2DD4BF 100%)' }} />
+  <Box style={{ position: 'absolute', bottom: 0, left: 0, width: 1280, height: 46,
+    flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',
+    paddingLeft: 64, paddingRight: 64, borderTop: '1px solid #1A2240' }}>
+    <Box style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+      <Box style={{ width: 8, height: 8, background: '#4F8DFF', borderRadius: 2 }} />
+      <Text style={{ fontSize: 13, color: '#6B7690' }}>AxisCrossWeave · 跨生态智能体编排层</Text>
+    </Box>
+    <Text style={{ fontSize: 13, color: '#6B7690' }}>11 / 14</Text>
+  </Box>
+
+  <Box style={{ position: 'relative', height: 664, padding: '52px 64px 0 64px' }}>
+    <Text style={{ fontSize: 14, color: '#4F8DFF', letterSpacing: 3, fontWeight: 'bold' }}>10 · 竞品对比</Text>
+    <Text style={{ fontSize: 37, fontWeight: 'bold', color: '#FFFFFF', marginTop: 10, lineHeight: 1.2 }}>
+      差异化定位：唯一同时做到四点的编排层
+    </Text>
+
+    <Table style={{ width: 1152, height: 348, marginTop: 24 }}
+      defaultTextStyle={{ fontSize: 16, textAlign: 'left', color: '#C9D3EC' }}
+      defaultCellStyle={{ background: { color: '#0E1430' } }}
+      cells={[
+        [
+          { text: '方案类别', textStyle: { bold: true, color: '#9FB6FF', fontSize: 16 }, cellStyle: { background: { color: '#1C2652' } } },
+          { text: '代表', textStyle: { bold: true, color: '#9FB6FF', fontSize: 16 }, cellStyle: { background: { color: '#1C2652' } } },
+          { text: '与 AxisCrossWeave 的根本区别', textStyle: { bold: true, color: '#9FB6FF', fontSize: 16 }, cellStyle: { background: { color: '#1C2652' } } },
+        ],
+        ['单向桥接插件', 'codex-plugin-cc', '仅单一宿主→单一 peer；我们是七宿主全对称，且有批处理与可编程工作流'],
+        [
+          { text: '集中式智能体工作台', cellStyle: { background: { color: '#11183A' } } },
+          { text: 'T3 Code / Orca 等', cellStyle: { background: { color: '#11183A' } } },
+          { text: '要求人在新 UI 切会话；我们是去中心化插件，留在你的主客户端', cellStyle: { background: { color: '#11183A' } } },
+        ],
+        ['API 代理与模型路由', 'claude-code-router 等', '丢失原生工具循环与专属能力；我们调用官方原生 CLI，完整保留 Model × Harness'],
+        [
+          { text: '手工 worktree + 复制粘贴', cellStyle: { background: { color: '#11183A' } } },
+          { text: '脚本 / 多终端', cellStyle: { background: { color: '#11183A' } } },
+          { text: '人肉搬运；我们自动化了后台运行、有界快照、多阶段流水线', cellStyle: { background: { color: '#11183A' } } },
+        ],
+      ]}
+    />
+
+    <Box style={{ marginTop: 26, padding: '18px 24px', background: 'rgba(79,141,255,0.10)',
+      borderLeft: '4px solid #4F8DFF', borderRadius: 6 }}>
+      <Text style={{ fontSize: 20, color: '#E8EDF7', lineHeight: 1.5 }}>
+        留在原生客户端 · 对等双向 · 异步非阻塞 · 可编程编排——
+        <span style={{ color: '#4F8DFF', fontWeight: 'bold' }}>唯一同时做到的跨生态编排层</span>。
+      </Text>
+    </Box>
+  </Box>
+</Slide>

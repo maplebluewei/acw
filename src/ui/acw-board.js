@@ -19,11 +19,11 @@ const AcwBoard = (function () {
       emptySessionSub: '同工作区其他会话仍有委派记录。',
       emptyWorkspaceTitle: '当前工作区暂无委派任务',
       emptyWorkspaceSub:
-        '通过 AxisCrossWeave 向 agy / codex / claude / dsh / grok / cursor / kiro 派发任务或运行 flow 工作流时，会实时显示在这里。',
+        '通过 AxisCrossWeave 向 agy / codex / claude / dsh / grok / cursor / kiro 派发任务或运行 /acw-swarm 蜂群时，会实时显示在这里。',
       waitingSessionTitle: '等待打开会话',
       showWorkspaceBtn: (n) => `查看工作区全部 (${n})`,
-      emptyFlowTitle: '当前工作区暂无工作流',
-      emptyFlowSub: '运行 /acw-flow 后，工作流执行路径与状态会显示在这里。',
+      emptyFlowTitle: '当前工作区暂无蜂群',
+      emptyFlowSub: '运行 /acw-swarm 后，蜂群执行路径与状态会显示在这里。',
       queryLabel: '提问',
       replyLabel: '回复',
       expandText: '展开阅读',
@@ -53,8 +53,8 @@ const AcwBoard = (function () {
         `${e ? ` · 推理强度：${e}` : ''}`,
       modelTitleInherit: (e) =>
         `模型：未指定，继承宿主 CLI 默认（acw 未记录具体型号）${e ? ` · 推理强度：${e}` : ''}`,
-      modelTitleFlow: (n) => `工作流：${n}（此处显示的是流程名，不是模型）`,
-      flowTitle: '工作流',
+      modelTitleFlow: (n) => `蜂群：${n}（此处显示的是流程名，不是模型）`,
+      flowTitle: '蜂群',
       flowStep: (n, target) => `第 ${n} 步 · ${target}`,
       flowBranchStep: (stage, sub, target) => `${stage}.${sub} · ${target}`,
       flowParallelStage: (n, count) => `第 ${n} 步 · 并行 ${count} 项`,
@@ -87,7 +87,7 @@ const AcwBoard = (function () {
       waitingSessionTitle: 'Waiting for active session',
       showWorkspaceBtn: (n) => `Show workspace (${n})`,
       emptyFlowTitle: 'No workflows in this workspace',
-      emptyFlowSub: 'Run /acw-flow to see execution paths and status here.',
+      emptyFlowSub: 'Run /acw-swarm to see execution paths and status here.',
       queryLabel: 'Query',
       replyLabel: 'Reply',
       expandText: 'Expand',
@@ -1020,9 +1020,9 @@ const AcwBoard = (function () {
     const workspaceBtnText = el('span');
     const workspaceCountEl = el('span', 'acw-seg-count acw-mono', '0');
     workspaceBtn.append(workspaceBtnText, workspaceCountEl);
-    const flowToggle = el('button', 'acw-seg-btn acw-flow-toggle');
+    const flowToggle = el('button', 'acw-seg-btn acw-swarm-toggle');
     flowToggle.type = 'button';
-    const flowTitle = el('span', 'acw-flow-title');
+    const flowTitle = el('span', 'acw-swarm-title');
     const flowCount = el('span', 'acw-seg-count acw-mono', '0');
     flowToggle.append(flowTitle, flowCount);
     const flowDivider = el('span', 'acw-seg-divider');
@@ -1042,9 +1042,9 @@ const AcwBoard = (function () {
     const errorBanner = el('div', 'acw-error-banner');
     errorBanner.hidden = true;
 
-    const flowWrap = el('div', 'acw-flow-wrap');
+    const flowWrap = el('div', 'acw-swarm-wrap');
     flowWrap.hidden = true;
-    const flowBody = el('div', 'acw-flow-body');
+    const flowBody = el('div', 'acw-swarm-body');
     flowWrap.append(flowBody);
 
     const listEl = el('div', 'acw-task-list');
@@ -1462,7 +1462,7 @@ const AcwBoard = (function () {
       const contCopied = state.copiedKeys.has(contKey);
       const contDraft = isFlowTarget
         ? canInsert
-          ? `/acw-flow Inspect trace for ${job.id} `
+          ? `/acw-swarm Inspect trace for ${job.id} `
           : `acw flow trace ${job.id} --markdown`
         : canInsert
           ? `/acw-${job.target || 'agy'} Continue task ${job.id}: `
@@ -1704,7 +1704,7 @@ const AcwBoard = (function () {
             { id: 'grok', cmd: '/acw-grok' },
             { id: 'cursor', cmd: '/acw-cursor' },
             { id: 'kiro', cmd: '/acw-kiro' },
-            { id: 'flow', cmd: '/acw-flow' },
+            { id: 'flow', cmd: '/acw-swarm' },
           ];
           for (const cap of caps) {
             const copyKey = `cap:${cap.id}`;
@@ -1809,21 +1809,21 @@ const AcwBoard = (function () {
 
     function createFlowStepDetail(step, tr) {
       const job = state.jobs.find((j) => j.id === step.id) || step;
-      const detail = el('div', 'acw-flow-step-detail');
+      const detail = el('div', 'acw-swarm-step-detail');
       detail.append(
         el(
           'div',
-          'acw-flow-step-meta acw-mono',
+          'acw-swarm-step-meta acw-mono',
           `${job.flow_stage || step.flow_stage || 'step'} · ${job.target || step.target || 'agent'} · ${formatClockDuration(job.elapsed_ms ?? step.elapsed_ms)}`
         ),
         el(
           'div',
-          'acw-flow-step-preview',
+          'acw-swarm-step-preview',
           String(job.prompt_preview || '').trim() || tr.flowStepEmpty
         )
       );
       if (isFlowStep(job)) {
-        const locate = el('button', 'acw-flow-step-locate', tr.flowLocate);
+        const locate = el('button', 'acw-swarm-step-locate', tr.flowLocate);
         locate.type = 'button';
         locate.addEventListener('click', () => locateFlowStep(step.id));
         detail.appendChild(locate);
@@ -1832,14 +1832,14 @@ const AcwBoard = (function () {
     }
 
     function createFlowNode(label, sub, status, onClick, tr) {
-      const node = el('button', 'acw-flow-node');
+      const node = el('button', 'acw-swarm-node');
       node.type = 'button';
       node.dataset.status = status;
       node.title = `${label} · ${sub} · ${tr.flowInspect}`;
       node.append(
-        el('span', 'acw-flow-node-title', label),
-        el('span', 'acw-flow-node-sub acw-mono', sub),
-        el('span', 'acw-flow-node-state', flowStatusLabel(status, tr))
+        el('span', 'acw-swarm-node-title', label),
+        el('span', 'acw-swarm-node-sub acw-mono', sub),
+        el('span', 'acw-swarm-node-state', flowStatusLabel(status, tr))
       );
       node.addEventListener('click', onClick);
       return node;
@@ -1857,7 +1857,7 @@ const AcwBoard = (function () {
       if (groups.length === 0) {
         flowSig = '';
         flowBody.textContent = '';
-        const empty = el('div', 'acw-flow-empty acw-empty-state');
+        const empty = el('div', 'acw-swarm-empty acw-empty-state');
         empty.append(
           el('div', 'acw-empty-title', tr.emptyFlowTitle),
           el('div', 'acw-empty-sub', tr.emptyFlowSub)
@@ -1895,23 +1895,23 @@ const AcwBoard = (function () {
       flowBody.textContent = '';
 
       for (const group of groups) {
-        const card = el('div', 'acw-flow-card');
+        const card = el('div', 'acw-swarm-card');
         card.dataset.status = group.status;
-        const head = el('div', 'acw-flow-card-head');
+        const head = el('div', 'acw-swarm-card-head');
         head.appendChild(createPixelStatusIcon(group.status));
-        const idEl = el('span', 'acw-flow-id acw-mono', group.id);
+        const idEl = el('span', 'acw-swarm-id acw-mono', group.id);
         idEl.title = group.id;
         head.append(
           idEl,
-          el('span', 'acw-flow-status', flowStatusLabel(group.status, tr)),
+          el('span', 'acw-swarm-status', flowStatusLabel(group.status, tr)),
           el(
             'span',
-            'acw-flow-meta acw-mono',
+            'acw-swarm-meta acw-mono',
             tr.flowMeta(group.steps.length, formatClockDuration(group.elapsedMs))
           )
         );
 
-        const path = el('div', 'acw-flow-path');
+        const path = el('div', 'acw-swarm-path');
         const rootSub = String(group.root?.model || 'flow');
         const rootNode = createFlowNode(
           'flow',
@@ -1929,7 +1929,7 @@ const AcwBoard = (function () {
           path.appendChild(
             el(
               'span',
-              previousParallel ? 'acw-flow-link acw-flow-join' : 'acw-flow-link',
+              previousParallel ? 'acw-swarm-link acw-swarm-join' : 'acw-swarm-link',
               previousParallel ? '⇢' : '›'
             )
           );
@@ -1945,16 +1945,16 @@ const AcwBoard = (function () {
               )
             );
           } else {
-            const branch = el('div', 'acw-flow-branch');
+            const branch = el('div', 'acw-swarm-branch');
             branch.dataset.stage = String(stage.index);
             branch.appendChild(
               el(
                 'div',
-                'acw-flow-branch-label',
+                'acw-swarm-branch-label',
                 tr.flowParallelStage(stage.index, stage.steps.length)
               )
             );
-            const branchSteps = el('div', 'acw-flow-branch-steps');
+            const branchSteps = el('div', 'acw-swarm-branch-steps');
             stage.steps.forEach((step, position) => {
               branchSteps.appendChild(
                 createFlowNode(
@@ -1974,7 +1974,7 @@ const AcwBoard = (function () {
 
         const current = el(
           'div',
-          'acw-flow-current',
+          'acw-swarm-current',
           group.phase ? tr.flowCurrent(group.phase) : tr.flowNoPhase
         );
         current.title = group.phase || '';

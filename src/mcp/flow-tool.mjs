@@ -3,9 +3,9 @@
 import { resolveDirectiveInput } from './directive-input.mjs';
 
 export const FLOW_MCP_TOOL = {
-  name: 'acw_flow',
+  name: 'acw_swarm',
   description:
-    'Launch a detached `acw-flow` programmable multi-agent workflow. Two modes: ' +
+    'Launch a detached `acw-swarm` programmable multi-agent workflow. Two modes: ' +
     '(A) a saved `.mjs` flow (`<workspace>/.acw/flows/<name>/flow.mjs`, ' +
     '`~/.acw/flows/<name>/flow.mjs`, single-file `<name>.mjs`, or explicit ' +
     '`.mjs`/directory path); (B) a directive chain written directly in the request, ' +
@@ -99,7 +99,7 @@ export async function runFlowMcpTool(runCliAsync, formatTextOutcome, acwBin, arg
         {
           type: 'text',
           text:
-            'acw_flow requires a `flow` name/path or a `/acw-*` directive chain in `prompt` ' +
+            'acw_swarm requires a `flow` name/path or a `/acw-*` directive chain in `prompt` ' +
             '(or `list: true` / `trace: "<id>"`).',
         },
       ],
@@ -108,7 +108,7 @@ export async function runFlowMcpTool(runCliAsync, formatTextOutcome, acwBin, arg
   if (flowSpec.startsWith('-')) {
     return {
       isError: true,
-      content: [{ type: 'text', text: `acw_flow: invalid flow specifier "${flowSpec}".` }],
+      content: [{ type: 'text', text: `acw_swarm: invalid flow specifier "${flowSpec}".` }],
     };
   }
   // A directive chain is carried over stdin as the task; the reserved `directive`
@@ -123,7 +123,7 @@ export async function runFlowMcpTool(runCliAsync, formatTextOutcome, acwBin, arg
         {
           type: 'text',
           text:
-            'acw_flow: `prompt` has no `/acw-<target>` directive chain. Provide a saved ' +
+            'acw_swarm: `prompt` has no `/acw-<target>` directive chain. Provide a saved ' +
             '`flow` name/path, or a chain such as ' +
             '`使用 /acw-codex审查代码 /acw-cursor复查代码 /acw-claude给出总结`.',
         },

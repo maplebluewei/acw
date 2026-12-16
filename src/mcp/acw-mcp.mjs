@@ -84,7 +84,7 @@ const RPC_METHODS = {
         'Use acw_send + acw_wait (always passing your workspace `cwd`) to delegate tasks ' +
         'to external headless harnesses (`agy`, `codex`, `claude`, `dsh`, `grok`, `cursor`, ' +
         '`kiro`), or ' +
-        'acw_flow + acw_wait to run programmable cross-harness workflows, and collect ' +
+        'acw_swarm + acw_wait to run programmable cross-harness workflows, and collect ' +
         'results cleanly without polling.',
     };
   },

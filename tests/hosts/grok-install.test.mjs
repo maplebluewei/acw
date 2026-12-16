@@ -56,8 +56,8 @@ test('grok host: skills and commands are /acw-* instead of bare target names', (
     });
     assert.equal(res.host, 'grok');
     assert.equal(res.pluginDir, root);
-    assert.deepEqual(res.skills, [...TARGETS.map((t) => `/acw-${t}`), '/acw-flow', 'acw-jobs']);
-    assert.deepEqual(res.commands, [...TARGETS.map((t) => `/acw-${t}`), '/acw-flow']);
+    assert.deepEqual(res.skills, [...TARGETS.map((t) => `/acw-${t}`), '/acw-swarm', 'acw-jobs']);
+    assert.deepEqual(res.commands, [...TARGETS.map((t) => `/acw-${t}`), '/acw-swarm']);
 
     for (const targetId of TARGETS) {
       const skill = path.join(root, 'skills', `acw-${targetId}`, 'SKILL.md');
@@ -83,8 +83,8 @@ test('grok host: skills and commands are /acw-* instead of bare target names', (
     );
     assert.equal(fs.existsSync(path.join(root, 'commands', 'acw-jobs.md')), false);
     assert.match(
-      frontmatter(path.join(root, 'skills', 'acw-flow', 'SKILL.md')),
-      /^name: acw-flow$/m
+      frontmatter(path.join(root, 'skills', 'acw-swarm', 'SKILL.md')),
+      /^name: acw-swarm$/m
     );
   });
 });

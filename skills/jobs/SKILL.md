@@ -13,4 +13,4 @@ Use the `acw` MCP tools with `cwd` set to your active workspace root (state & tr
 - `acw_result` — read the stored output of a finished `job_id`.
 - `acw_cancel` — cancel a running `job_id`.
 - `acw_status` — list recorded jobs for `cwd`.
-- `acw_flow` — launch, list, or inspect traces of programmable cross-harness workflows.
+- `acw_swarm` — launch, list, or inspect traces of programmable cross-harness workflows.

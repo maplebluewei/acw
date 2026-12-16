@@ -268,7 +268,7 @@ function buildOrchestrateLeadPrompt(prompt, workerMap, isolation) {
     return `| \`${w.name}\` | \`${modelTag}\` | ${mode} | ${suitedFor} |`;
   });
   return (
-    `[acw-flow orchestrate]\n` +
+    `[acw-swarm orchestrate]\n` +
     `You are the lead orchestrator. Inspect the codebase and task first, dynamically decide ` +
     `how many subtasks are warranted (do not over-split trivial work; fan out N parallel ` +
     `workers when genuinely independent), verify integrated results, and summarize.\n\n` +

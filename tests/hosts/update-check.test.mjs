@@ -79,7 +79,7 @@ test('root Agent Plugins manifest follows the strict 1.0.0 whitelist', () => {
 });
 
 test('Claude plugin ships user-invocable slash commands for every callable skill', () => {
-  const callable = ['agy', 'claude', 'codex', 'cursor', 'dsh', 'flow', 'grok', 'kiro'];
+  const callable = ['agy', 'claude', 'codex', 'cursor', 'dsh', 'swarm', 'grok', 'kiro'];
   const commandsDir = path.join(ROOT_DIR, 'commands');
   const files = fs
     .readdirSync(commandsDir)

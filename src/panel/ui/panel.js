@@ -10,6 +10,8 @@
   let hostsData = null;
   let boardApi = null;
   let noticeTimer = null;
+  let flowJobsByRoot = new Map();
+  let flowModelsLoadedFor = null;
   const listeners = new Set();
 
   const STATUS_LABELS = {
@@ -28,6 +30,28 @@
     grok: '#ff7d8f',
     cursor: '#5ad1ff',
     kiro: '#9d7bff',
+    swarm: '#57e0b4',
+  };
+
+  // Honeycomb workflow view: geometry and status palette. The board keeps its
+  // own linear path DOM; we only read it and paint a hive-style graph in the
+  // panel layer, so `src/ui/acw-board.js` stays untouched.
+  const SVG_NS = 'http://www.w3.org/2000/svg';
+  // Regular flat-top hexagon: height = width * √3 / 2. Keeping this ratio is
+  // what makes the cell look like a real honeycomb instead of a squashed one.
+  const FLOW_HEX_W = 124;
+  const FLOW_HEX_H = Math.round((FLOW_HEX_W * Math.sqrt(3)) / 2);
+  // A small spread keeps the cells honeycomb-tight while leaving room for the
+  // center-to-center links to stay visible between adjacent hexagons.
+  const FLOW_HIVE_SPREAD = 1.12;
+  const FLOW_STATUS_COLORS = {
+    done: '#4ade9c',
+    running: '#ffc46b',
+    queued: '#94a3c0',
+    error: '#ff7d8f',
+    attention: '#ff7d8f',
+    canceled: '#62708d',
+    cancelled: '#62708d',
   };
 
   // Static, trusted markup: delete glyph for the injected task-card button.
@@ -59,6 +83,9 @@
   const hostGrid = el('div', 'panel-host-grid');
   const dispatchTo = el('select');
   const dispatchPrompt = el('textarea');
+  const commandBar = el('div', 'panel-command-bar panel-field-wide');
+  const commandSuggest = el('div', 'panel-command-suggest');
+  commandSuggest.hidden = true;
   const dispatchReadonly = el('input');
   dispatchReadonly.type = 'checkbox';
   const dispatchModel = el('input');
@@ -184,7 +211,10 @@
     inline.append(dispatchReadonly, el('span', '', '只读（不修改文件）'));
     checkWrap.append(el('span', '', '权限'), inline);
     grid.append(checkWrap);
-    grid.append(field('任务指令', dispatchPrompt, true));
+    const promptField = field('任务指令', dispatchPrompt, true);
+    promptField.classList.add('panel-command-anchor');
+    promptField.appendChild(commandSuggest);
+    grid.append(promptField, commandBar);
     const actions = el('div', 'panel-dispatch-actions');
     const submit = el('button', 'panel-btn panel-btn-primary', '发起委派 →');
     submit.type = 'button';
@@ -197,7 +227,7 @@
   function buildBoardCard() {
     const card = el('div', 'panel-card panel-board-card');
     card.append(
-      sectionHead('03 / TASKS', '任务面板', '三视图 / 本会话 / 工作区 / 工作流'),
+      sectionHead('03 / TASKS', '任务面板', '三视图 / 本会话 / 工作区 / 蜂群'),
       boardMount
     );
     return card;
@@ -316,6 +346,107 @@
       ? `${hosts.length} HOSTS · ${meta.elapsed_ms}ms · ${meta.cached ? 'CACHED' : 'LIVE'}`
       : '';
     if (meta) homeLabel.textContent = `HOME ${meta.home}`;
+    renderCommandBar();
+  }
+
+  // ----- /acw command palette -----
+  // Every selectable host (including the panel-only `swarm` host) exposes its
+  // slash command here, so `/acw` in the prompt can invoke any command.
+  function availableCommands() {
+    const hosts = hostsData ? hostsData.hosts || [] : [];
+    return hosts
+      .filter((host) => host.command)
+      .map((host) => ({
+        id: host.id,
+        command: host.command,
+        label: host.label,
+        hint: host.id === 'swarm' ? '蜂群指令链' : '委派任务',
+      }));
+  }
+
+  function syncDispatchTarget(id) {
+    selectedHost = id;
+    dispatchTo.value = id;
+    for (const card of hostGrid.children) {
+      card.dataset.selected = String(card.dataset.hostId === id);
+    }
+  }
+
+  function insertCommand(cmd) {
+    const raw = String(dispatchPrompt.value || '');
+    const stripped = raw.replace(/^\s*\/acw[-:][a-z0-9_-]*\s*/iu, '').trim();
+    dispatchPrompt.value = `${cmd.command} ${stripped}`.trimEnd();
+    const end = dispatchPrompt.value.length;
+    dispatchPrompt.setSelectionRange(end, end);
+    dispatchPrompt.focus();
+    commandSuggest.hidden = true;
+    syncDispatchTarget(cmd.id);
+  }
+
+  function renderCommandBar() {
+    commandBar.textContent = '';
+    commandBar.appendChild(el('span', 'panel-command-lead', '/acw 命令'));
+    for (const cmd of availableCommands()) {
+      const chip = el('button', 'panel-command-chip panel-mono', cmd.command);
+      chip.type = 'button';
+      chip.title = `${cmd.label} · ${cmd.hint}`;
+      chip.addEventListener('click', () => insertCommand(cmd));
+      commandBar.appendChild(chip);
+    }
+  }
+
+  function renderCommandSuggest() {
+    const raw = String(dispatchPrompt.value || '');
+    const match = /^\s*(\/acw[-:]?[a-z0-9_-]*)\s*$/iu.exec(raw);
+    commandSuggest.textContent = '';
+    if (!match) {
+      commandSuggest.hidden = true;
+      return;
+    }
+    const query = match[1].toLowerCase().replace(':', '-');
+    const items = availableCommands().filter((cmd) => cmd.command.toLowerCase().startsWith(query));
+    if (!items.length) {
+      commandSuggest.hidden = true;
+      return;
+    }
+    for (const cmd of items) {
+      const row = el('button', 'panel-command-option');
+      row.type = 'button';
+      row.append(
+        el('span', 'panel-mono', cmd.command),
+        el('span', '', `${cmd.label} · ${cmd.hint}`)
+      );
+      row.addEventListener('mousedown', (ev) => {
+        ev.preventDefault();
+        insertCommand(cmd);
+      });
+      commandSuggest.appendChild(row);
+    }
+    commandSuggest.hidden = false;
+  }
+
+  const DIRECTIVE_TOKEN_RE = /(?:\/acw[-:]|\$acw:|acw[-:])([a-z][a-z0-9_-]*)/giu;
+
+  // Resolve a leading `/acw-<host>` command (or a bare directive chain) into
+  // the target + prompt the dispatch API expects.
+  function resolveSlashInvocation(prompt) {
+    const match = /^\s*\/acw[-:]([a-z][a-z0-9_-]*)([\s\S]*)$/iu.exec(prompt);
+    const known = new Set(availableCommands().map((cmd) => cmd.id));
+    const tokens = [...prompt.matchAll(DIRECTIVE_TOKEN_RE)].map((m) => m[1].toLowerCase());
+    if (match && known.has(match[1].toLowerCase())) {
+      const id = match[1].toLowerCase();
+      const rest = String(match[2] || '').trim();
+      const chainTokens = [...rest.matchAll(DIRECTIVE_TOKEN_RE)].map((m) => m[1].toLowerCase());
+      if (id === 'swarm' || chainTokens.length > 0) {
+        return { to: 'swarm', prompt: rest || prompt.trim() };
+      }
+      return { to: id, prompt: rest };
+    }
+    // A pasted `/acw-* ... /acw-*` chain without an explicit command runs as a swarm.
+    if (tokens.length > 1 && known.has('swarm')) {
+      return { to: 'swarm', prompt: prompt.trim() };
+    }
+    return null;
   }
 
   async function copyCommand(host) {
@@ -370,9 +501,23 @@
       dispatchPrompt.focus();
       return;
     }
+    const invocation = resolveSlashInvocation(prompt);
+    if (!invocation && /^\/acw(?:[-:]?[a-z0-9_-]*)?\s*$/iu.test(prompt)) {
+      showNotice('请输入完整的 /acw-<宿主> 命令，或从 /acw 命令列表中选择', 'error');
+      dispatchPrompt.focus();
+      return;
+    }
+    const to = invocation ? invocation.to : dispatchTo.value;
+    const effectivePrompt = invocation ? invocation.prompt : prompt;
+    if (invocation) syncDispatchTarget(to);
+    if (!effectivePrompt) {
+      showNotice('请在该 /acw 命令后补充任务内容或 /acw-* 指令链', 'error');
+      dispatchPrompt.focus();
+      return;
+    }
     const body = {
-      to: dispatchTo.value,
-      prompt,
+      to,
+      prompt: effectivePrompt,
       workspace: currentWorkspace,
       readonly: dispatchReadonly.checked,
     };
@@ -512,10 +657,382 @@
     }
   }
 
+  function normalizeFlowStatus(status) {
+    const value = String(status || '').toLowerCase();
+    return FLOW_STATUS_COLORS[value] ? value : 'queued';
+  }
+
+  function normalizeFlowTarget(raw) {
+    const value = String(raw || '')
+      .trim()
+      .toLowerCase();
+    if (value === 'antigravity' || value === 'agy') return 'agy';
+    if (value === 'deepseek' || value === 'deepseek-harness' || value === 'dsh') return 'dsh';
+    if (value === 'claude-code' || value === 'claude') return 'claude';
+    if (Object.prototype.hasOwnProperty.call(HOST_ACCENTS, value)) return value;
+    return 'swarm';
+  }
+
+  function svgEl(name, attrs) {
+    const node = document.createElementNS(SVG_NS, name);
+    for (const [key, value] of Object.entries(attrs || {})) {
+      node.setAttribute(key, String(value));
+    }
+    return node;
+  }
+
+  function parseStepTitle(title) {
+    const match = /(\d+)(?:\.(\d+))?(?:\s*步)?\s*·\s*(.+)$/u.exec(String(title || ''));
+    if (!match) return { stage: '', sub: '', target: '' };
+    return { stage: match[1], sub: match[2] || '', target: match[3].trim() };
+  }
+
+  function taskBriefFromPrompt(raw) {
+    const lines = String(raw || '')
+      .split(/\r?\n/u)
+      .map((line) => line.trim())
+      .filter(Boolean);
+    for (const line of lines) {
+      if (
+        /^\[(?:standing instructions|acw delegation context|acw follow-up[^\]]*|task)\]$/iu.test(
+          line
+        )
+      ) {
+        continue;
+      }
+      if (/^##\s*(?:task|context|background)\s*$/iu.test(line)) continue;
+      const plain = line.replace(/^#+\s*/u, '').trim();
+      if (plain.length > 1) return plain;
+    }
+    return '';
+  }
+
+  // The board text only carries target + duration. Pull the model version from
+  // the same board payload and line it up by step/target so the honeycomb cell
+  // can show a real model id instead of guessing from the harness name.
+  async function loadFlowModels() {
+    const workspace = currentWorkspace;
+    if (flowModelsLoadedFor === workspace) return;
+    flowModelsLoadedFor = workspace;
+    const query = new URLSearchParams({ scope: 'flow' });
+    if (workspace) query.set('workspace', workspace);
+    try {
+      const data = await api(`api/board?${query.toString()}`);
+      const byRoot = new Map();
+      for (const job of Array.isArray(data && data.jobs) ? data.jobs : []) {
+        const rootId = String(job.flow_id || '').trim();
+        // Steps only: the flow root is rendered from the card header, and
+        // `flow_stage` / `flow_group` are free-form so the board's own sort
+        // order is the reliable way to line a step up with its job.
+        if (!rootId || rootId === job.id || String(job.target || '') === 'flow') continue;
+        const bucket = byRoot.get(rootId) || [];
+        bucket.push(job);
+        byRoot.set(rootId, bucket);
+      }
+      for (const bucket of byRoot.values()) {
+        bucket.sort(
+          (a, b) =>
+            Date.parse(String(a.started_at || '')) - Date.parse(String(b.started_at || '')) ||
+            String(a.id).localeCompare(String(b.id))
+        );
+      }
+      flowJobsByRoot = byRoot;
+      // prompt_preview collapses to "[Standing Instructions]" for flow steps,
+      // so read the full prompt of each step to recover its real task brief.
+      const detailJobs = [...byRoot.values()].flat().slice(0, 40);
+      await Promise.all(
+        detailJobs.map(async (job) => {
+          try {
+            const detailQuery = new URLSearchParams({ id: String(job.id) });
+            if (workspace) detailQuery.set('workspace', workspace);
+            const detail = await api(`api/job?${detailQuery.toString()}`);
+            job.taskBrief = taskBriefFromPrompt(detail && detail.prompt);
+          } catch {
+            job.taskBrief = '';
+          }
+        })
+      );
+    } catch {
+      // Keep the sentinel so a failed probe cannot retrigger on every render;
+      // a workspace change or explicit refresh will try again.
+      return;
+    }
+    decorateFlowGraphs();
+  }
+
+  // Walk the rendered nodes in board order and attach the matching job's task
+  // brief and full model id. Root uses its own model field (the flow name).
+  function attachFlowJobDetails(root, stages, rootId) {
+    const jobs = flowJobsByRoot.get(rootId) || [];
+    let cursor = 0;
+    if (root) {
+      root.model = root.sub.split('·')[0].trim();
+      root.prompt = '';
+    }
+    for (const stage of stages) {
+      for (const info of stage.nodes) {
+        const job = jobs[cursor] || null;
+        cursor += 1;
+        info.model = String((job && (job.effective_model || job.model)) || '').trim();
+        info.prompt = String((job && (job.taskBrief || job.prompt_preview)) || '').trim();
+      }
+    }
+  }
+
+  function readFlowNode(button, stageLabel, isRoot) {
+    const title = (button.querySelector('.acw-swarm-node-title')?.textContent || '').trim();
+    const sub = (button.querySelector('.acw-swarm-node-sub')?.textContent || '').trim();
+    const state = (button.querySelector('.acw-swarm-node-state')?.textContent || '').trim();
+    const parsed = isRoot ? { stage: '', sub: '', target: '' } : parseStepTitle(title);
+    const info = {
+      title,
+      sub,
+      state,
+      isRoot,
+      status: normalizeFlowStatus(button.dataset.status),
+      target: isRoot ? 'flow' : sub.split('·')[0].trim() || parsed.target,
+      stage: parsed.stage,
+      subStep: parsed.sub,
+      stageLabel,
+      model: '',
+      prompt: '',
+      button,
+    };
+    return info;
+  }
+
+  function parseFlowPath(path) {
+    const stages = [];
+    let root = null;
+    for (const child of Array.from(path.children || [])) {
+      if (child.classList.contains('acw-swarm-node')) {
+        const info = readFlowNode(child, '', !root);
+        if (!root) root = info;
+        else stages.push({ label: '', nodes: [info] });
+        continue;
+      }
+      if (child.classList.contains('acw-swarm-branch')) {
+        const label = (child.querySelector('.acw-swarm-branch-label')?.textContent || '').trim();
+        const nodes = Array.from(
+          child.querySelectorAll('.acw-swarm-branch-steps .acw-swarm-node')
+        ).map((node) => readFlowNode(node, label, false));
+        if (nodes.length) stages.push({ label, nodes });
+      }
+    }
+    return { root, stages };
+  }
+
+  function flowGraphSignature(root, stages) {
+    const nodeSig = (info) => [
+      info.title,
+      info.sub,
+      info.state,
+      info.status,
+      info.model,
+      info.prompt,
+    ];
+    return JSON.stringify([
+      root ? nodeSig(root) : null,
+      stages.map((stage) => [stage.label, stage.nodes.map(nodeSig)]),
+    ]);
+  }
+
+  function flowDisplayTitle(info) {
+    // Show the board's full step title (e.g. "第 2 步 · cursor"); the cell
+    // wraps it instead of abbreviating the task name.
+    return String(info.title || '').trim() || info.title;
+  }
+
+  function createFlowHex(info, x, y, width, height) {
+    const node = el('button', 'panel-flow-hex');
+    node.type = 'button';
+    node.dataset.status = info.status;
+    node.style.left = `${Math.round(x)}px`;
+    node.style.top = `${Math.round(y)}px`;
+    node.style.width = `${Math.round(width)}px`;
+    node.style.height = `${Math.round(height)}px`;
+    node.style.setProperty('--hex-accent', FLOW_STATUS_COLORS[info.status]);
+    const labelParts = [
+      info.stageLabel,
+      info.title,
+      info.prompt,
+      info.model || info.sub,
+      info.state,
+    ].filter(Boolean);
+    node.title = labelParts.join(' · ');
+
+    const rim = el('span', 'panel-hex-rim');
+    const face = el('span', 'panel-hex-face');
+    const icon = el('span', 'panel-hex-icon');
+    const img = el('img');
+    img.src = `/icons/${normalizeFlowTarget(info.target)}.svg`;
+    img.alt = '';
+    img.addEventListener(
+      'error',
+      () => {
+        icon.textContent = '◆';
+      },
+      { once: true }
+    );
+    icon.appendChild(img);
+    node.append(
+      rim,
+      face,
+      icon,
+      el('span', 'panel-hex-title', flowDisplayTitle(info)),
+      el('span', 'panel-hex-desc', info.prompt || info.title),
+      el('span', 'panel-hex-model panel-mono', info.model || 'inherit'),
+      el('span', 'panel-hex-state', info.state)
+    );
+
+    // The visible hex is only a proxy: clicking it activates the original
+    // board node so step details and focus state stay in one place.
+    if (info.button && !info.button.disabled) {
+      node.addEventListener('click', () => info.button.click());
+    } else {
+      node.disabled = true;
+    }
+    return node;
+  }
+
+  function buildFlowGraph(root, stages, cardWidth) {
+    const rows = [];
+    if (root) rows.push([root]);
+    for (const stage of stages) rows.push(stage.nodes);
+    if (!rows.length) return null;
+
+    const width = FLOW_HEX_W;
+    const height = FLOW_HEX_H;
+    // Regular honeycomb steps: a vertical neighbour is one cell-height away;
+    // a diagonal neighbour sits at ±0.75 width and half a cell-height.
+    const placements = [];
+    let minX = Infinity;
+    let minY = Infinity;
+    let maxX = -Infinity;
+    let maxY = -Infinity;
+    const track = (point) => {
+      minX = Math.min(minX, point.x);
+      minY = Math.min(minY, point.y);
+      maxX = Math.max(maxX, point.x + width);
+      maxY = Math.max(maxY, point.y + height);
+    };
+
+    rows.forEach((row, rowIndex) => {
+      let anchorX = 0;
+      let anchorY = 0;
+      if (rowIndex > 0) {
+        const centers = placements[rowIndex - 1].map((point) => ({
+          x: point.x + width / 2,
+          y: point.y + height / 2,
+        }));
+        anchorX = centers.reduce((sum, point) => sum + point.x, 0) / centers.length;
+        anchorY = centers.reduce((sum, point) => sum + point.y, 0) / centers.length;
+        // Coming out of a fork, move back up half a cell so the join node
+        // settles into the pocket between its two parents.
+        if (row.length === 1 && centers.length > 1) {
+          anchorY -= (height / 2) * FLOW_HIVE_SPREAD;
+        }
+      }
+      const placed = row.map((info, colIndex) => {
+        let dx = 0;
+        let dy = 0;
+        if (rowIndex === 0) {
+          dx = (colIndex - (row.length - 1) / 2) * width * 1.5 * FLOW_HIVE_SPREAD;
+        } else if (row.length === 1) {
+          dy = height * FLOW_HIVE_SPREAD;
+        } else {
+          dx = (colIndex - (row.length - 1) / 2) * width * 1.5 * FLOW_HIVE_SPREAD;
+          dy = (height / 2) * FLOW_HIVE_SPREAD;
+        }
+        const point = {
+          info,
+          x: anchorX + dx - width / 2,
+          y: anchorY + dy - height / 2,
+        };
+        track(point);
+        return point;
+      });
+      placements.push(placed);
+    });
+
+    const contentWidth = maxX - minX;
+    const contentHeight = maxY - minY;
+    const fitWidth = Math.max(260, (cardWidth || 560) - 28);
+    const gridWidth = Math.max(fitWidth, contentWidth + 24);
+    const gridHeight = contentHeight + 24;
+    const offsetX = (gridWidth - contentWidth) / 2 - minX;
+    const offsetY = 12 - minY;
+    for (const row of placements) {
+      for (const point of row) {
+        point.x += offsetX;
+        point.y += offsetY;
+      }
+    }
+
+    const graph = el('div', 'panel-flow-graph');
+    graph.style.width = `${gridWidth}px`;
+    graph.style.height = `${gridHeight}px`;
+
+    const svg = svgEl('svg', {
+      class: 'panel-flow-lines',
+      width: gridWidth,
+      height: gridHeight,
+      viewBox: `0 0 ${gridWidth} ${gridHeight}`,
+      'aria-hidden': 'true',
+    });
+    // Straight center-to-center links, drawn beneath the cells so only the
+    // segment between hexagons is visible. No edge-to-edge curved connectors.
+    for (let i = 0; i < placements.length - 1; i += 1) {
+      for (const from of placements[i]) {
+        for (const to of placements[i + 1]) {
+          const line = svgEl('line', {
+            x1: from.x + width / 2,
+            y1: from.y + height / 2,
+            x2: to.x + width / 2,
+            y2: to.y + height / 2,
+          });
+          line.dataset.done = String(from.info.status === 'done' && to.info.status === 'done');
+          svg.appendChild(line);
+        }
+      }
+    }
+    graph.appendChild(svg);
+    for (const row of placements) {
+      for (const point of row) {
+        graph.appendChild(createFlowHex(point.info, point.x, point.y, width, height));
+      }
+    }
+    return graph;
+  }
+
+  function decorateFlowGraphs() {
+    void loadFlowModels();
+    for (const card of boardMount.querySelectorAll('.acw-swarm-card')) {
+      const path = card.querySelector('.acw-swarm-path');
+      if (!path) continue;
+      const { root, stages } = parseFlowPath(path);
+      if (!root && !stages.length) continue;
+      const rootId = (card.querySelector('.acw-swarm-id')?.textContent || '').trim();
+      attachFlowJobDetails(root, stages, rootId);
+      const signature = flowGraphSignature(root, stages);
+      const previous = card.querySelector('.panel-flow-graph');
+      if (previous && previous.dataset.signature === signature) continue;
+      const graph = buildFlowGraph(root, stages, card.clientWidth || boardMount.clientWidth);
+      if (!graph) continue;
+      graph.dataset.signature = signature;
+      if (previous) previous.replaceWith(graph);
+      else card.insertBefore(graph, card.querySelector('.acw-swarm-current'));
+    }
+  }
+
   function watchTaskCards() {
     decorateTaskCards();
+    decorateFlowGraphs();
     if (typeof MutationObserver !== 'function') return;
-    const observer = new MutationObserver(() => decorateTaskCards());
+    const observer = new MutationObserver(() => {
+      decorateTaskCards();
+      decorateFlowGraphs();
+    });
     observer.observe(boardMount, { childList: true, subtree: true });
   }
 
@@ -533,6 +1050,8 @@
     app.append(buildTopbar(), noticeEl, buildMainGrid(), buildGlobalCard(), buildFooter());
     workspaceSelect.addEventListener('change', () => {
       currentWorkspace = workspaceSelect.value;
+      flowJobsByRoot = new Map();
+      flowModelsLoadedFor = null;
       for (const fn of listeners) {
         try {
           fn({ workspaceLabel: currentWorkspace, sessionId: currentSessionId || null });
@@ -541,6 +1060,12 @@
         }
       }
       showNotice(`已切换工作区：${currentWorkspace}`, 'info');
+    });
+    dispatchPrompt.addEventListener('input', renderCommandSuggest);
+    dispatchPrompt.addEventListener('blur', () => {
+      setTimeout(() => {
+        commandSuggest.hidden = true;
+      }, 120);
     });
     await loadWorkspaces();
     await loadHosts(false);

@@ -279,7 +279,7 @@ test('acw cancel <flow-id> cascades cancellation to running child harness jobs',
   }
 });
 
-test('acw_flow MCP tool lists flows and passes prompt cleanly to flow runner', async () => {
+test('acw_swarm MCP tool lists flows and passes prompt cleanly to flow runner', async () => {
   const repo = makeTempGitRepo();
   const cfgDir = `${repo}-acw-cfg`;
   const env = {
@@ -304,11 +304,11 @@ test('acw_flow MCP tool lists flows and passes prompt cleanly to flow runner', a
       ].join('\n')
     );
 
-    const listRes = await callTool(BIN, 'acw_flow', { cwd: repo, list: true }, { env });
+    const listRes = await callTool(BIN, 'acw_swarm', { cwd: repo, list: true }, { env });
     assert.equal(JSON.parse(listRes.content[0].text).flows[0].name, 'quick');
 
     const startArgs = { cwd: repo, flow: 'quick', prompt: 'Hello from MCP flow' };
-    const startRes = await callTool(BIN, 'acw_flow', startArgs, { env });
+    const startRes = await callTool(BIN, 'acw_swarm', startArgs, { env });
     const { flow_id: flowId } = JSON.parse(startRes.content[0].text);
 
     const waitArgs = { cwd: repo, id: flowId, timeout: '45s' };
@@ -339,6 +339,6 @@ test('skill-template renders 4 primitives, Core Flow Principles, and Session exa
     assert.match(text, /coderSession = await refine\(coderSession, \{\s*evaluator: diffSimplifier/);
     assert.match(text, /coderSession\.continue\(openPrPrompt/);
   }
-  assert.match(agySkill, /name: acw-flow/);
-  assert.match(codexSkill, /name: flow/);
+  assert.match(agySkill, /name: acw-swarm/);
+  assert.match(codexSkill, /name: swarm/);
 });

@@ -32,7 +32,10 @@ const TARGET_ENV_VARS = {
   kiro: 'KIRO_BIN',
 };
 
-const TARGET_IDS = Object.keys(HOST_LABELS);
+// Only these seven IDs map to real peer CLIs. `swarm` is a panel-only host that
+// dispatches directive chains through this repo's own `acw_swarm` tool.
+const CLI_TARGET_IDS = ['agy', 'codex', 'claude', 'dsh', 'grok', 'cursor', 'kiro'];
+const PANEL_HOST_IDS = [...CLI_TARGET_IDS, 'swarm'];
 let cache = null;
 
 export function clearHostScanCache() {
@@ -109,9 +112,9 @@ function probeVersionAsync(binary) {
 }
 
 async function probeCliLayer() {
-  const binaries = Object.fromEntries(TARGET_IDS.map((id) => [id, resolveTargetBinary(id)]));
+  const binaries = Object.fromEntries(CLI_TARGET_IDS.map((id) => [id, resolveTargetBinary(id)]));
   const entries = await Promise.all(
-    TARGET_IDS.map(async (id) => [id, await probeVersionAsync(binaries[id])])
+    CLI_TARGET_IDS.map(async (id) => [id, await probeVersionAsync(binaries[id])])
   );
   return { binaries, versions: Object.fromEntries(entries) };
 }
@@ -183,8 +186,39 @@ function buildDescriptor(id, context) {
   };
 }
 
+// The swarm host has no peer CLI, app bundle or plugin mount: its runtime ships
+// with this repo, so it is always selectable and reports the repo version.
+function buildSwarmDescriptor(context) {
+  return {
+    id: 'swarm',
+    label: HOST_LABELS.swarm,
+    command: HOST_COMMAND.swarm,
+    cli: {
+      installed: false,
+      binary: null,
+      version: null,
+      source: null,
+      contract_ok: null,
+    },
+    app: { installed: false, paths: [] },
+    config: { detected: false, paths: [] },
+    plugin: {
+      mounted: false,
+      roots: [],
+      manifests: [],
+      version: context.repoVersion,
+      drift: null,
+    },
+    pinned: null,
+    status: 'ready',
+    actions: deriveActions('ready'),
+  };
+}
+
 export async function scanHosts({
   home,
+  homeCandidates,
+  userHome,
   env = process.env,
   force = false,
   includeContracts = false,
@@ -195,16 +229,24 @@ export async function scanHosts({
     return { ...cache.value, scan_meta: { ...cache.value.scan_meta, cached: true } };
   }
   const started = Date.now();
-  const { specs } = buildHostPathSpecs({ home: resolvedHome, env });
+  const { specs, homeCandidates: candidates } = buildHostPathSpecs({
+    home: resolvedHome,
+    homeCandidates,
+    userHome,
+    env,
+  });
   const { binaries, versions } = await probeCliLayer();
   const pinned = loadPinnedTargets();
   const repoVersion = readRepoVersion();
   const context = { binaries, versions, pinned, specs, env, repoVersion, includeContracts };
-  const hosts = TARGET_IDS.map((id) => buildDescriptor(id, context));
+  const hosts = PANEL_HOST_IDS.map((id) =>
+    id === 'swarm' ? buildSwarmDescriptor(context) : buildDescriptor(id, context)
+  );
   const value = {
     hosts,
     scan_meta: {
       home: resolvedHome,
+      home_candidates: candidates,
       acw_home: acwHomeDir(),
       repo_version: repoVersion,
       elapsed_ms: Date.now() - started,

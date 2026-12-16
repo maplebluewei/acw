@@ -1,0 +1,66 @@
+<Slide style={{
+  width: 1280, height: 720, background: '#080B16', padding: 0,
+  fontFamily: 'Arial', eaFontFamily: 'Source Han Sans SC',
+}}>
+  <Box style={{ position: 'absolute', top: 0, left: 0, width: 1280, height: 4,
+    background: 'linear-gradient(90deg, #4F8DFF 0%, #8B7CFF 50%, #2DD4BF 100%)' }} />
+  <Box style={{ position: 'absolute', bottom: 0, left: 0, width: 1280, height: 46,
+    flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',
+    paddingLeft: 64, paddingRight: 64, borderTop: '1px solid #1A2240' }}>
+    <Box style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+      <Box style={{ width: 8, height: 8, background: '#4F8DFF', borderRadius: 2 }} />
+      <Text style={{ fontSize: 13, color: '#6B7690' }}>AxisCrossWeave · 跨生态智能体编排层</Text>
+    </Box>
+    <Text style={{ fontSize: 13, color: '#6B7690' }}>06 / 14</Text>
+  </Box>
+
+  <Box style={{ position: 'relative', height: 664, padding: '52px 64px 0 64px' }}>
+    <Text style={{ fontSize: 14, color: '#4F8DFF', letterSpacing: 3, fontWeight: 'bold' }}>05 · 核心能力二</Text>
+    <Text style={{ fontSize: 37, fontWeight: 'bold', color: '#FFFFFF', marginTop: 10, lineHeight: 1.2 }}>
+      七纵七横：任意智能体，皆可互为外延
+    </Text>
+    <Text style={{ fontSize: 18, color: '#9AA6C0', marginTop: 10 }}>
+      七个宿主全对称互联——任意宿主均可调用其余全部宿主，而非单向桥接。
+    </Text>
+
+    <Box style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 10, marginTop: 28,
+      padding: '22px 20px', background: '#111730', border: '1px solid #232C4A', borderRadius: 8 }}>
+      {[
+        { n: 'antigravity-pixel', t: 'Antigravity' },
+        { n: 'codex-pixel', t: 'Codex' },
+        { n: 'claude-code-pixel', t: 'Claude Code' },
+        { n: 'deepseek-harness-pixel', t: 'DeepSeek' },
+        { n: 'grok-pixel', t: 'Grok Build' },
+        { n: 'cursor-pixel', t: 'Cursor' },
+        { n: 'kiro-pixel', t: 'Kiro CLI' },
+      ].map(h => (
+        <Box key={h.n} style={{ alignItems: 'center', gap: 10, width: 148 }}>
+          <Image src={'assets/' + h.n + '.svg'} style={{ width: 52, height: 52, objectFit: 'contain',
+            filter: 'brightness(0) invert(1)' }} />
+          <Text style={{ fontSize: 14, color: '#C9D3EC', fontWeight: 'bold' }}>{h.t}</Text>
+        </Box>
+      ))}
+    </Box>
+
+    <Box style={{ flexDirection: 'row', justifyContent: 'center', marginTop: 14 }}>
+      <Text style={{ fontSize: 22, color: '#4F8DFF', letterSpacing: 16 }}>⇄</Text>
+    </Box>
+
+    <Text style={{ fontSize: 20, fontWeight: 'bold', color: '#E8EDF7', marginTop: 24 }}>
+      难点的工程攻克：把「方言」差异全部吸收在驱动层内部
+    </Text>
+    <Box style={{ flexDirection: 'row', gap: 18, marginTop: 16 }}>
+      {[
+        { t: '模型解析器', d: '七宿主各自维护模型别名与推理档位，统一映射，effective_model 快照落盘。', c: '#4F8DFF' },
+        { t: 'CLI 契约自适应', d: '运行时探测 --help，对老版本自动降级裁剪参数，不因版本差异崩溃。', c: '#8B7CFF' },
+        { t: '只读安全委派', d: '为每个宿主找到正确的只读开关，杜绝越权写入。', c: '#2DD4BF' },
+      ].map(item => (
+        <Box key={item.t} style={{ flex: 1, padding: '18px 20px', background: '#111730',
+          border: '1px solid #232C4A', borderTop: '3px solid ' + item.c, borderRadius: 8 }}>
+          <Text style={{ fontSize: 19, fontWeight: 'bold', color: item.c }}>{item.t}</Text>
+          <Text style={{ fontSize: 16, color: '#A7B2CC', marginTop: 8, lineHeight: 1.55 }}>{item.d}</Text>
+        </Box>
+      ))}
+    </Box>
+  </Box>
+</Slide>

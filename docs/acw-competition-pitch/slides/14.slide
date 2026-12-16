@@ -1,0 +1,53 @@
+<Slide style={{
+  width: 1280, height: 720,
+  background: 'linear-gradient(135deg, #0A0F26 0%, #080B16 50%, #0D1030 100%)', padding: 0,
+  fontFamily: 'Arial', eaFontFamily: 'Source Han Sans SC',
+}}>
+  <Box style={{ position: 'absolute', top: 0, left: 0, width: 1280, height: 4,
+    background: 'linear-gradient(90deg, #4F8DFF 0%, #8B7CFF 50%, #2DD4BF 100%)' }} />
+  <Box style={{ position: 'absolute', top: 80, left: 340, width: 600, height: 600,
+    borderRadius: 300, background: 'radial-gradient(circle, rgba(79,141,255,0.14) 0%, rgba(139,124,255,0.05) 50%, transparent 72%)' }} />
+
+  <Box style={{ position: 'relative', height: 720, padding: '64px 64px 56px 64px', justifyContent: 'space-between' }}>
+    <Box style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
+      <Box style={{ width: 26, height: 4, background: '#4F8DFF', borderRadius: 2 }} />
+      <Text style={{ fontSize: 16, letterSpacing: 4, color: '#8A94AC', fontWeight: 'bold' }}>THE END · 让智能体彼此成就</Text>
+    </Box>
+
+    <Box style={{ gap: 18, marginTop: 20 }}>
+      <Text style={{ fontSize: 38, fontWeight: 'bold', color: '#FFFFFF', lineHeight: 1.45 }}>
+        单一智能体再强，也有它的边界。
+      </Text>
+      <Text style={{ fontSize: 38, fontWeight: 'bold',
+        backgroundClip: 'text', backgroundImage: 'linear-gradient(90deg, #4F8DFF 0%, #8B7CFF 55%, #2DD4BF 100%)',
+        color: 'transparent', lineHeight: 1.45 }}>
+        真正的智能，涌现于协作之中。
+      </Text>
+      <Text style={{ fontSize: 20, color: '#9AA6C0', marginTop: 8, lineHeight: 1.6 }}>
+        AxisCrossWeave 要做的，就是拆掉生态之间的墙，让每一个 AI，都能站在另一个 AI 的肩上。
+      </Text>
+    </Box>
+
+    <Box style={{ flexDirection: 'row', gap: 18, marginTop: 24 }}>
+      {[
+        { t: '开放', d: '跨七生态 · 无锁定 · 零依赖', c: '#4F8DFF' },
+        { t: '异步', d: '发出即走 · 渐进披露 · 上下文不膨胀', c: '#8B7CFF' },
+        { t: '可编程', d: '四大原语 · 一句话编排智能体军团', c: '#2DD4BF' },
+      ].map(item => (
+        <Box key={item.t} style={{ flex: 1, padding: '20px 22px', background: '#111730',
+          border: '1px solid #232C4A', borderTop: '3px solid ' + item.c, borderRadius: 8 }}>
+          <Text style={{ fontSize: 26, fontWeight: 'bold', color: item.c }}>{item.t}</Text>
+          <Text style={{ fontSize: 16, color: '#A7B2CC', marginTop: 8, lineHeight: 1.5 }}>{item.d}</Text>
+        </Box>
+      ))}
+    </Box>
+
+    <Box style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center',
+      marginTop: 30, paddingTop: 22, borderTop: '1px solid #232C4A' }}>
+      <Text style={{ fontSize: 22, fontWeight: 'bold', color: '#E8EDF7', letterSpacing: 2 }}>
+        AxisCrossWeave · 合纵连横
+      </Text>
+      <Text style={{ fontSize: 16, color: '#7C87A3' }}>开源项目 · 欢迎 Star / 试用 / 共建</Text>
+    </Box>
+  </Box>
+</Slide>

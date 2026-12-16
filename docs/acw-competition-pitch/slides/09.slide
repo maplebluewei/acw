@@ -1,0 +1,55 @@
+<Slide style={{
+  width: 1280, height: 720, background: '#080B16', padding: 0,
+  fontFamily: 'Arial', eaFontFamily: 'Source Han Sans SC',
+}}>
+  <Box style={{ position: 'absolute', top: 0, left: 0, width: 1280, height: 4,
+    background: 'linear-gradient(90deg, #4F8DFF 0%, #8B7CFF 50%, #2DD4BF 100%)' }} />
+  <Box style={{ position: 'absolute', bottom: 0, left: 0, width: 1280, height: 46,
+    flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',
+    paddingLeft: 64, paddingRight: 64, borderTop: '1px solid #1A2240' }}>
+    <Box style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+      <Box style={{ width: 8, height: 8, background: '#4F8DFF', borderRadius: 2 }} />
+      <Text style={{ fontSize: 13, color: '#6B7690' }}>AxisCrossWeave · 跨生态智能体编排层</Text>
+    </Box>
+    <Text style={{ fontSize: 13, color: '#6B7690' }}>09 / 14</Text>
+  </Box>
+
+  <Box style={{ position: 'relative', height: 664, padding: '52px 64px 0 64px' }}>
+    <Text style={{ fontSize: 14, color: '#4F8DFF', letterSpacing: 3, fontWeight: 'bold' }}>08 · 技术架构</Text>
+    <Text style={{ fontSize: 37, fontWeight: 'bold', color: '#FFFFFF', marginTop: 10, lineHeight: 1.2 }}>
+      零依赖的硬核工程：把复杂留给自己
+    </Text>
+
+    {/* 分层架构图 */}
+    <Box style={{ marginTop: 22, gap: 10 }}>
+      {[
+        { layer: '入口层', desc: 'CLI 斜杠命令  ·  MCP 工具  ·  acw panel', c: '#4F8DFF' },
+        { layer: '协议层', desc: 'send / wait / observe / continue  ·  Envelope 有界快照  ·  batch-wait 屏障', c: '#6C8DFF' },
+        { layer: '编排层', desc: 'acw-swarm 蜂群四大原语  ·  指令链解析  ·  fork/join 工作流运行时', c: '#8B7CFF' },
+        { layer: '驱动层', desc: '七套 Host Driver 统一契约  ·  模型解析  ·  CLI 自适应  ·  只读委派', c: '#A06FE0' },
+        { layer: '宿主层', desc: 'Antigravity · Codex · Claude Code · DeepSeek · Grok · Cursor · Kiro 官方原生 CLI', c: '#2DD4BF' },
+      ].map((item, i) => (
+        <Box key={item.layer} style={{ flexDirection: 'row', alignItems: 'center', gap: 20,
+          padding: '14px 22px', background: i % 2 === 0 ? '#111730' : '#0E1430',
+          border: '1px solid #232C4A', borderLeft: '4px solid ' + item.c, borderRadius: 8 }}>
+          <Text style={{ fontSize: 20, fontWeight: 'bold', color: item.c, width: 96 }}>{item.layer}</Text>
+          <Text style={{ fontSize: 17, color: '#C9D3EC' }}>{item.desc}</Text>
+        </Box>
+      ))}
+    </Box>
+
+    <Box style={{ flexDirection: 'row', gap: 16, marginTop: 22 }}>
+      {[
+        { t: '纯 ESM · 零运行时依赖', d: 'Node 内置模块 + .mjs，安装即用，无供应链风险' },
+        { t: '反膨胀纪律', d: '单模块 ≤600 行 · 函数 ≤120 行 · 圈复杂度 ≤20 · 零循环依赖' },
+        { t: '契约稳定性', d: 'CLI 参数、退出码、有界快照、MCP 行为均作公共契约守护' },
+      ].map(item => (
+        <Box key={item.t} style={{ flex: 1, padding: '14px 18px', background: 'rgba(79,141,255,0.08)',
+          border: '1px solid #2A3670', borderRadius: 8 }}>
+          <Text style={{ fontSize: 17, fontWeight: 'bold', color: '#9FB6FF' }}>{item.t}</Text>
+          <Text style={{ fontSize: 14, color: '#A7B2CC', marginTop: 6, lineHeight: 1.5 }}>{item.desc}</Text>
+        </Box>
+      ))}
+    </Box>
+  </Box>
+</Slide>

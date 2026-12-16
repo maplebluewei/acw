@@ -17,7 +17,7 @@ Quick path via the bundled `acw` MCP tools (preferred over raw shell commands):
   to cancel, `acw_ask` for a synchronous one-shot question.
 
 Other acw commands: `/acw:agy`, `/acw:claude`, `/acw:codex`, `/acw:cursor`,
-`/acw:grok`, `/acw:kiro`, `/acw:flow`.
+`/acw:grok`, `/acw:kiro`, `/acw:swarm`.
 
 Request: $ARGUMENTS
 

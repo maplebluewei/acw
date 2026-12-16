@@ -30,6 +30,13 @@ const HOST_ICON_FILES = {
   kiro: 'kiro-pixel.svg',
 };
 
+// The workflow graph uses the acw-swarm glyph for its coordinator node. Keep
+// it in the same explicit allowlist so no arbitrary asset path is exposed.
+const PANEL_ICON_FILES = {
+  ...HOST_ICON_FILES,
+  swarm: 'acw-swarm-pixel.svg',
+};
+
 const STATIC_FILES = {
   '/': { file: path.join(UI_DIR, 'index.html'), type: 'text/html; charset=utf-8' },
   '/panel.css': { file: path.join(UI_DIR, 'panel.css'), type: 'text/css; charset=utf-8' },
@@ -46,7 +53,7 @@ const STATIC_FILES = {
     type: 'application/javascript; charset=utf-8',
   },
   ...Object.fromEntries(
-    Object.entries(HOST_ICON_FILES).map(([id, name]) => [
+    Object.entries(PANEL_ICON_FILES).map(([id, name]) => [
       `/icons/${id}.svg`,
       {
         file: path.join(REPO_ROOT, 'assets', 'icons', name),
@@ -241,14 +248,21 @@ async function handleDispatchRoute(res, body, ctx) {
     sendJson(res, 400, { ok: false, error: validated.error });
     return;
   }
-  const result = await callTool(ACW_BIN, 'acw_send', validated.args, {
+  // `swarm` is a panel-only host: dispatch directive chains through the
+  // bundled acw_swarm tool instead of acw_send (which needs a peer CLI).
+  const isSwarm = validated.args.to === 'swarm';
+  const tool = isSwarm ? 'acw_swarm' : 'acw_send';
+  const args = isSwarm
+    ? { cwd: validated.args.cwd, prompt: validated.args.prompt }
+    : validated.args;
+  const result = await callTool(ACW_BIN, tool, args, {
     env: { ACW_CALLER_HOST: 'panel', ACW_CALLER_SESSION_ID: ctx.sessionId },
   });
   const text = result.content?.map((c) => c.text).join('\n') || '';
   const parsed = parseToolText(text);
   sendJson(res, result.isError ? 400 : 200, {
     ok: !result.isError,
-    job_id: parsed?.job_id || parsed?.id || null,
+    job_id: parsed?.job_id || parsed?.flow_id || parsed?.id || null,
     output: text,
   });
 }

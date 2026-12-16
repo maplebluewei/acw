@@ -14,7 +14,7 @@ import { PACKAGE_VERSION } from './update-check.mjs';
 
 const AGENT_PLUGIN_MANIFEST_SCHEMA = 'https://agent-plugins.org/schemas/1.0.0/plugin.schema.json';
 const PLUGIN_KEYWORDS = (
-  'acw acw-flow workflows orchestration multi-agent coding-agent subagents code-review ' +
+  'acw acw-swarm workflows orchestration multi-agent coding-agent subagents code-review ' +
   'mcp agent-skills agent-plugins agy antigravity codex claude-code deepseek-harness ' +
   'dsh grok cursor kiro multi-harness delegation'
 ).split(' ');
@@ -89,8 +89,8 @@ export function installForGrokHost({
     writeCleanDirFile(path.join(pluginRoot, 'commands', `acw-${targetId}.md`), skillText);
   }
   const flowText = renderCursorFlowSkill({ acwBin });
-  writeCleanDirFile(path.join(pluginRoot, 'skills', 'acw-flow', 'SKILL.md'), flowText);
-  writeCleanDirFile(path.join(pluginRoot, 'commands', 'acw-flow.md'), flowText);
+  writeCleanDirFile(path.join(pluginRoot, 'skills', 'acw-swarm', 'SKILL.md'), flowText);
+  writeCleanDirFile(path.join(pluginRoot, 'commands', 'acw-swarm.md'), flowText);
   writeCleanDirFile(
     path.join(pluginRoot, 'skills', 'acw-jobs', 'SKILL.md'),
     renderCursorHostJobsSkill({ hostLabel: 'Grok Build' })
@@ -103,7 +103,7 @@ export function installForGrokHost({
     description:
       'Persona-free cross-harness delegation & programmable workflows for Grok Build ' +
       '(/acw-agy, /acw-codex, /acw-claude, /acw-dsh, /acw-grok, /acw-cursor, ' +
-      '/acw-kiro, /acw-flow + acw MCP).',
+      '/acw-kiro, /acw-swarm + acw MCP).',
     author: { name: 'maplebluewei', url: 'https://github.com/maplebluewei' },
     homepage: 'https://github.com/maplebluewei/acw',
     repository: 'https://github.com/maplebluewei/acw',
@@ -144,9 +144,9 @@ export function installForGrokHost({
       `grok plugin uninstall acw\n` +
       `grok plugin install ${pluginRoot} --trust\n` +
       `\`\`\`\n\n` +
-      `- Skills: ${[...mountedTargets.map((t) => `/acw-${t}`), '/acw-flow'].join(', ')}\n` +
+      `- Skills: ${[...mountedTargets.map((t) => `/acw-${t}`), '/acw-swarm'].join(', ')}\n` +
       `- Commands: the same /acw-* names from commands/*.md\n` +
-      `- MCP server: \`acw\` (acw_send, acw_wait, acw_flow, ...)\n` +
+      `- MCP server: \`acw\` (acw_send, acw_wait, acw_swarm, ...)\n` +
       `- Bundled bin/ + src/ make the CLI self-contained.\n`
   );
 
@@ -154,7 +154,7 @@ export function installForGrokHost({
     host: 'grok',
     pluginDir: pluginRoot,
     mcpConfigPath: path.join(pluginRoot, '.mcp.json'),
-    skills: [...mountedTargets.map((t) => `/acw-${t}`), '/acw-flow', 'acw-jobs'],
-    commands: [...mountedTargets.map((t) => `/acw-${t}`), '/acw-flow'],
+    skills: [...mountedTargets.map((t) => `/acw-${t}`), '/acw-swarm', 'acw-jobs'],
+    commands: [...mountedTargets.map((t) => `/acw-${t}`), '/acw-swarm'],
   };
 }

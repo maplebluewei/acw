@@ -620,7 +620,7 @@ body[data-ds-dark-theme] .acw-board,
 }
 
 /* Workflow path module */
-.acw-flow-wrap {
+.acw-swarm-wrap {
   flex: none;
   display: flex;
   flex-direction: column;
@@ -631,23 +631,23 @@ body[data-ds-dark-theme] .acw-board,
    tabs (after .acw-seg-divider), so it inherits .acw-seg-btn sizing and
    [data-active] highlighting. Selecting it swaps the whole task list for the
    flow-only view; it is no longer a disclosure toggle. */
-.acw-flow-toggle {
+.acw-swarm-toggle {
   gap: 4px;
 }
 
-.acw-flow-title {
+.acw-swarm-title {
   font-size: inherit;
   font-weight: inherit;
   color: inherit;
 }
 
-.acw-flow-body {
+.acw-swarm-body {
   display: flex;
   flex-direction: column;
   gap: 7px;
 }
 
-.acw-flow-card {
+.acw-swarm-card {
   flex: none;
   border-radius: 9px;
   border: 1px solid var(--acw-border);
@@ -658,14 +658,14 @@ body[data-ds-dark-theme] .acw-board,
   gap: 8px;
 }
 
-.acw-flow-card-head {
+.acw-swarm-card-head {
   display: flex;
   align-items: center;
   gap: 7px;
   min-width: 0;
 }
 
-.acw-flow-id {
+.acw-swarm-id {
   font-size: 11px;
   color: var(--acw-secondary);
   overflow: hidden;
@@ -673,30 +673,30 @@ body[data-ds-dark-theme] .acw-board,
   white-space: nowrap;
 }
 
-.acw-flow-status {
+.acw-swarm-status {
   font-size: 10.5px;
   font-weight: 500;
   color: var(--acw-secondary);
   white-space: nowrap;
 }
 
-.acw-flow-card[data-status='running'] .acw-flow-status {
+.acw-swarm-card[data-status='running'] .acw-swarm-status {
   color: var(--acw-orange);
 }
 
-.acw-flow-card[data-status='error'] .acw-flow-status,
-.acw-flow-card[data-status='attention'] .acw-flow-status {
+.acw-swarm-card[data-status='error'] .acw-swarm-status,
+.acw-swarm-card[data-status='attention'] .acw-swarm-status {
   color: var(--acw-red-ink);
 }
 
-.acw-flow-meta {
+.acw-swarm-meta {
   margin-left: auto;
   font-size: 10.5px;
   color: var(--acw-muted);
   white-space: nowrap;
 }
 
-.acw-flow-path {
+.acw-swarm-path {
   display: flex;
   align-items: center;
   gap: 4px;
@@ -704,7 +704,7 @@ body[data-ds-dark-theme] .acw-board,
   padding: 4px 0 2px;
 }
 
-.acw-flow-node {
+.acw-swarm-node {
   flex: 1 0 96px;
   min-width: 96px;
   max-width: 180px;
@@ -720,30 +720,30 @@ body[data-ds-dark-theme] .acw-board,
   cursor: pointer;
 }
 
-.acw-flow-node:disabled {
+.acw-swarm-node:disabled {
   cursor: default;
   opacity: 0.72;
 }
 
-.acw-flow-node:hover:not(:disabled) {
+.acw-swarm-node:hover:not(:disabled) {
   border-color: var(--acw-border-strong);
 }
 
-.acw-flow-node[data-status='running'] {
+.acw-swarm-node[data-status='running'] {
   background: var(--acw-orange-tint);
   border-color: var(--acw-orange-ring);
 }
 
-.acw-flow-node[data-status='error'],
-.acw-flow-node[data-status='attention'] {
+.acw-swarm-node[data-status='error'],
+.acw-swarm-node[data-status='attention'] {
   background: var(--acw-red-tint);
 }
 
-.acw-flow-node[data-status='done'] {
+.acw-swarm-node[data-status='done'] {
   background: var(--acw-green-tint);
 }
 
-.acw-flow-node-title {
+.acw-swarm-node-title {
   font-size: 11.5px;
   font-weight: 600;
   line-height: 16px;
@@ -752,8 +752,8 @@ body[data-ds-dark-theme] .acw-board,
   white-space: nowrap;
 }
 
-.acw-flow-node-sub,
-.acw-flow-node-state {
+.acw-swarm-node-sub,
+.acw-swarm-node-state {
   font-size: 10px;
   line-height: 14px;
   color: var(--acw-muted);
@@ -762,7 +762,7 @@ body[data-ds-dark-theme] .acw-board,
   white-space: nowrap;
 }
 
-.acw-flow-step-detail {
+.acw-swarm-step-detail {
   flex: none;
   border-top: 1px dashed var(--acw-border);
   padding-top: 7px;
@@ -771,19 +771,19 @@ body[data-ds-dark-theme] .acw-board,
   gap: 4px;
 }
 
-.acw-flow-step-meta {
+.acw-swarm-step-meta {
   font-size: 10px;
   color: var(--acw-muted);
 }
 
-.acw-flow-step-preview {
+.acw-swarm-step-preview {
   font-size: 11px;
   line-height: 16px;
   color: var(--acw-secondary);
   overflow-wrap: anywhere;
 }
 
-.acw-flow-step-locate {
+.acw-swarm-step-locate {
   align-self: flex-start;
   padding: 3px 8px;
   border-radius: 6px;
@@ -794,25 +794,25 @@ body[data-ds-dark-theme] .acw-board,
   cursor: pointer;
 }
 
-.acw-flow-step-locate:hover {
+.acw-swarm-step-locate:hover {
   color: var(--acw-ink);
   background: var(--acw-surface-hover);
 }
 
-.acw-flow-link {
+.acw-swarm-link {
   align-self: center;
   flex: none;
   color: var(--acw-muted);
   font-size: 13px;
 }
 
-.acw-flow-link.acw-flow-join {
+.acw-swarm-link.acw-swarm-join {
   color: var(--acw-purple-ink);
   font-size: 15px;
   font-weight: 600;
 }
 
-.acw-flow-branch {
+.acw-swarm-branch {
   flex: none;
   display: flex;
   flex-direction: column;
@@ -823,7 +823,7 @@ body[data-ds-dark-theme] .acw-board,
   background: var(--acw-surface-subtle);
 }
 
-.acw-flow-branch-label {
+.acw-swarm-branch-label {
   align-self: center;
   font-size: 9.5px;
   line-height: 12px;
@@ -833,7 +833,7 @@ body[data-ds-dark-theme] .acw-board,
 
 /* Parallel nodes stack vertically; a spine + arms show the fork, and the
    highlighted join arrow after the branch shows them converging again. */
-.acw-flow-branch-steps {
+.acw-swarm-branch-steps {
   display: flex;
   flex-direction: column;
   gap: 4px;
@@ -841,7 +841,7 @@ body[data-ds-dark-theme] .acw-board,
   padding-left: 9px;
 }
 
-.acw-flow-branch-steps::before {
+.acw-swarm-branch-steps::before {
   content: '';
   position: absolute;
   left: 2px;
@@ -851,7 +851,7 @@ body[data-ds-dark-theme] .acw-board,
   background: var(--acw-border-strong);
 }
 
-.acw-flow-branch-steps .acw-flow-node {
+.acw-swarm-branch-steps .acw-swarm-node {
   flex: none;
   width: 100%;
   min-width: 108px;
@@ -859,7 +859,7 @@ body[data-ds-dark-theme] .acw-board,
   position: relative;
 }
 
-.acw-flow-branch-steps .acw-flow-node::before {
+.acw-swarm-branch-steps .acw-swarm-node::before {
   content: '';
   position: absolute;
   left: -7px;
@@ -869,7 +869,7 @@ body[data-ds-dark-theme] .acw-board,
   background: var(--acw-border-strong);
 }
 
-.acw-flow-current {
+.acw-swarm-current {
   font-size: 11px;
   color: var(--acw-secondary);
   overflow: hidden;

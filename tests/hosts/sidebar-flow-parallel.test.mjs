@@ -153,12 +153,12 @@ test('parallel nodes are labelled 1.1/1.2 and later stages renumber to step 2', 
   const css = fs.readFileSync(cssPath, 'utf8');
   assert.match(
     css,
-    /\.acw-flow-branch-steps\s*\{[^}]*flex-direction:\s*column/u,
+    /\.acw-swarm-branch-steps\s*\{[^}]*flex-direction:\s*column/u,
     'parallel nodes must stack vertically'
   );
   assert.match(
     fs.readFileSync(boardPath, 'utf8'),
-    /acw-flow-join/u,
+    /acw-swarm-join/u,
     'parallel branches must converge with a join arrow'
   );
 });

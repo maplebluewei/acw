@@ -41,7 +41,7 @@ Follow the section matching the host harness you are currently running inside (o
   node "$HOME\.acw\repo\bin\acw.mjs" install --host agy
   ```
 
-`install --host agy` detects installed peer CLIs (`agy`, `codex`, `claude`, `dsh`, `grok`, `cursor`, `kiro`), writes `~/.gemini/config/plugins/acw/` (skills `acw-<target>` + `acw-flow` + `acw-jobs` + sidecar `acw_board`), and initializes `~/.acw/config.json` and `~/.acw/targets.json`. Pass `--force` if the user wants skills mounted even for targets not yet installed.
+`install --host agy` detects installed peer CLIs (`agy`, `codex`, `claude`, `dsh`, `grok`, `cursor`, `kiro`), writes `~/.gemini/config/plugins/acw/` (skills `acw-<target>` + `acw-swarm` + `acw-jobs` + sidecar `acw_board`), and initializes `~/.acw/config.json` and `~/.acw/targets.json`. Pass `--force` if the user wants skills mounted even for targets not yet installed.
 
 **Upgrade** an existing `~/.acw/repo` install:
 
@@ -100,7 +100,7 @@ codex plugin add acw@acw
 **Restart Codex** afterwards — Codex caches plugins per version directory.
 
 > [!NOTE]
-> Once loaded, always prefer the bundled **`acw_*` MCP tools** (`acw_send`, `acw_wait`, `acw_continue`, `acw_observe`, `acw_ask`, `acw_cancel`, `acw_flow`) over raw shell fallback calls, because the MCP server runs outside Codex's command sandbox where peer CLIs need network/keychain/local socket access.
+> Once loaded, always prefer the bundled **`acw_*` MCP tools** (`acw_send`, `acw_wait`, `acw_continue`, `acw_observe`, `acw_ask`, `acw_cancel`, `acw_swarm`) over raw shell fallback calls, because the MCP server runs outside Codex's command sandbox where peer CLIs need network/keychain/local socket access.
 
 ## 2d. DeepSeek Harness (`dsh`) — Install / Upgrade
 
@@ -130,7 +130,7 @@ Requires `pnpm` on `PATH` when installing via CLI.
 dsh plugin --profile desktop add 'github:maplebluewei/acw#<tag-or-commit>'
 ```
 
-Once enabled, the Cordis bundle (`dsh/index.mjs` + `dsh/client.js`) registers `/acw-*` skills (including `/acw-flow`), native `acw_*` tools (including `acw_flow`), `/acw-ctl`, and the right-sidebar task panel.
+Once enabled, the Cordis bundle (`dsh/index.mjs` + `dsh/client.js`) registers `/acw-*` skills (including `/acw-swarm`), native `acw_*` tools (including `acw_swarm`), `/acw-ctl`, and the right-sidebar task panel.
 
 ## 2e. Grok Build (`grok`) — Install / Upgrade
 
@@ -167,9 +167,9 @@ git clone https://github.com/maplebluewei/acw.git ~/.acw/repo
 node ~/.acw/repo/bin/acw.mjs install --host cursor
 ```
 
-`install --host cursor` detects installed peer CLIs (`agy`, `codex`, `claude`, `dsh`, `grok`, `cursor`, `kiro`) and writes one `/acw-<target>` skill per installed target plus `/acw-flow` (and the internal, non-invocable `acw-jobs`). Pass `--force` to mount skills for targets not installed yet. It also copies the zero-dependency `bin/` + `src/` into the bundle, so the `acw` MCP server (`acw_send`, `acw_wait`, `acw_flow`, ...) is self-contained.
+`install --host cursor` detects installed peer CLIs (`agy`, `codex`, `claude`, `dsh`, `grok`, `cursor`, `kiro`) and writes one `/acw-<target>` skill per installed target plus `/acw-swarm` (and the internal, non-invocable `acw-jobs`). Pass `--force` to mount skills for targets not installed yet. It also copies the zero-dependency `bin/` + `src/` into the bundle, so the `acw` MCP server (`acw_send`, `acw_wait`, `acw_swarm`, ...) is self-contained.
 
-Open **Customize → Plugins** in Cursor (or run **Developer: Reload Window**) and confirm the `acw` plugin, its `/acw-*` skills, and the `acw` MCP server appear. Skills are invoked as `/acw-codex`, `/acw-flow`, etc.
+Open **Customize → Plugins** in Cursor (or run **Developer: Reload Window**) and confirm the `acw` plugin, its `/acw-*` skills, and the `acw` MCP server appear. Skills are invoked as `/acw-codex`, `/acw-swarm`, etc.
 
 > [!NOTE]
 > `/acw-cursor` from a Cursor host is **self-delegation**: acw starts a separate headless `agent` CLI process with its own session, never your current chat. Use it only when you explicitly want a detached second Cursor session.
@@ -198,7 +198,7 @@ node ~/.acw/repo/bin/acw.mjs install --host kiro
 
 `install --host kiro` does three things and never destroys your existing setup:
 
-1. **Skills** → `~/.kiro/skills/acw-<target>/SKILL.md` for every installed peer CLI, plus `acw-flow` and the internal `acw-jobs`. Kiro exposes them as `/acw-codex`, `/acw-flow`, … slash commands, and its default agent loads them automatically.
+1. **Skills** → `~/.kiro/skills/acw-<target>/SKILL.md` for every installed peer CLI, plus `acw-swarm` and the internal `acw-jobs`. Kiro exposes them as `/acw-codex`, `/acw-swarm`, … slash commands, and its default agent loads them automatically.
 2. **Custom agent** → `~/.kiro/agents/acw.json`: a `prompt` with the standing delegation workflow, `tools: ["read","grep","glob","todo","@acw"]`, `includeMcpJson: true`, and `permissions.rules` that pre-approve `mcp acw/*` and `skill acw-*` so headless runs do not stall on approval prompts. `resources` mounts the skills via `skill://~/.kiro/skills/acw-*/SKILL.md`.
 3. **MCP** → merges `mcpServers.acw` into `~/.kiro/settings/mcp.json`, preserving any servers and the `powers` block Kiro maintains.
 
@@ -250,7 +250,7 @@ Then start a new `kiro-cli` session. Two Kiro-specific notes: the agent's `permi
 - **Permissions**: Tool-using `send` runs `unrestricted` by default so builds, tests, and local sockets do not stall. Pass `--readonly` (or `readonly: true`) for inspection/review, and `--restricted` (or `"permissions": "restricted"` in `config.json`) when OS sandboxing is wanted.
 - **Layered config**: Effective settings merge built-ins → `~/.acw/config.json` → `~/.acw/trajectories/<repo-hash>/config.json` → `<workspace>/.acw/config.json`. Run `acw config` to inspect active defaults and override provenance, or `acw config --init --global` to create a starter override file.
 - **Out-of-tree state**: Job logs, diffs, and trajectories live under `~/.acw/trajectories/` so the target repository's `git status` stays clean.
-- **Programmable workflows (`acw-flow`)**: Store multi-step `.mjs` workflows in `<workspace>/.acw/flows/<name>/flow.mjs` (or `<name>.mjs`) or `~/.acw/flows/`; invoke via `/acw-flow` / `/acw:flow` / `$acw:flow` (`acw_flow` MCP or `acw flow` CLI) and inspect stage profiles with `acw flow trace`. Inline `/acw-<target>` chains need no file: `acw flow directive --stdin --json` (or `acw_flow({ cwd, flow: "directive", prompt: "<chain>" })`); `auto`, `inline`, `chain`, and `pipeline` are aliases.
+- **Programmable workflows (`acw-swarm`)**: Store multi-step `.mjs` workflows in `<workspace>/.acw/flows/<name>/flow.mjs` (or `<name>.mjs`) or `~/.acw/flows/`; invoke via `/acw-swarm` / `/acw:swarm` / `$acw:swarm` (`acw_swarm` MCP or `acw flow` CLI) and inspect stage profiles with `acw flow trace`. Inline `/acw-<target>` chains need no file: `acw flow directive --stdin --json` (or `acw_swarm({ cwd, flow: "directive", prompt: "<chain>" })`); `auto`, `inline`, `chain`, and `pipeline` are aliases.
 
 ## 5. Report Back
 

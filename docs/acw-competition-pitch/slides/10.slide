@@ -1,0 +1,49 @@
+<Slide style={{
+  width: 1280, height: 720, background: '#080B16', padding: 0,
+  fontFamily: 'Arial', eaFontFamily: 'Source Han Sans SC',
+}}>
+  <Box style={{ position: 'absolute', top: 0, left: 0, width: 1280, height: 4,
+    background: 'linear-gradient(90deg, #4F8DFF 0%, #8B7CFF 50%, #2DD4BF 100%)' }} />
+  <Box style={{ position: 'absolute', bottom: 0, left: 0, width: 1280, height: 46,
+    flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',
+    paddingLeft: 64, paddingRight: 64, borderTop: '1px solid #1A2240' }}>
+    <Box style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+      <Box style={{ width: 8, height: 8, background: '#4F8DFF', borderRadius: 2 }} />
+      <Text style={{ fontSize: 13, color: '#6B7690' }}>AxisCrossWeave · 跨生态智能体编排层</Text>
+    </Box>
+    <Text style={{ fontSize: 13, color: '#6B7690' }}>10 / 14</Text>
+  </Box>
+
+  <Box style={{ position: 'relative', height: 664, padding: '52px 64px 0 64px' }}>
+    <Text style={{ fontSize: 14, color: '#4F8DFF', letterSpacing: 3, fontWeight: 'bold' }}>09 · 应用场景</Text>
+    <Text style={{ fontSize: 37, fontWeight: 'bold', color: '#FFFFFF', marginTop: 10, lineHeight: 1.2 }}>
+      真实工作流，真实杠杆
+    </Text>
+    <Text style={{ fontSize: 17, color: '#9AA6C0', marginTop: 8 }}>
+      AI 之间有了分工：有人管战略、有人管实测。人从「复制粘贴的路由器」变成「发号施令的指挥官」。
+    </Text>
+
+    <Box style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 18, marginTop: 22 }}>
+      {[
+        { t: '并行深度评审', d: 'Antigravity → 2× Codex：审查拆给两个 Sol 并行，本地测试照常跑，结果异步回收。', c: '#4F8DFF' },
+        { t: '第二大脑多轮质询', d: 'Codex ⇄ Antigravity：Carbon 跨多轮压力测试 migration 方案，同一会话继续追问。', c: '#8B7CFF' },
+        { t: '浏览器实测', d: 'Claude Code → Codex/Terra：Terra 驱动真实浏览器走完优惠券流程，抓出移动端遮挡 Bug。', c: '#2DD4BF' },
+        { t: '额度保护与 Sidecar', d: 'Claude → Antigravity + DSH：仓库扫描、并发核查分给快省模型，为旗舰模型省额度。', c: '#F0A35E' },
+      ].map(item => (
+        <Box key={item.t} style={{ width: 557, padding: 18, background: '#111730',
+          border: '1px solid #232C4A', borderTop: '3px solid ' + item.c, borderRadius: 8 }}>
+          <Text style={{ fontSize: 21, fontWeight: 'bold', color: item.c }}>{item.t}</Text>
+          <Text style={{ fontSize: 16, color: '#A7B2CC', marginTop: 8, lineHeight: 1.55 }}>{item.d}</Text>
+        </Box>
+      ))}
+    </Box>
+
+    <Box style={{ flexDirection: 'row', gap: 16, marginTop: 22, alignItems: 'center',
+      padding: '14px 20px', background: 'rgba(45,212,191,0.08)', border: '1px solid #1E5A52', borderRadius: 8 }}>
+      <Text style={{ fontSize: 17, color: '#C9D3EC', lineHeight: 1.5 }}>
+        <span style={{ color: '#2DD4BF', fontWeight: 'bold' }}>共同特征 </span>
+        任务按模型特长分配、后台异步执行、结果有界回收——人只做决策，不做搬运。
+      </Text>
+    </Box>
+  </Box>
+</Slide>

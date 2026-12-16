@@ -31,7 +31,7 @@ Keep `tests/` root limited to `run.mjs` and this README. Append new regression c
 Reuse existing helpers and fakes before writing new harnesses:
 
 - [`tests/helpers/paths.mjs`](helpers/paths.mjs): canonical `ROOT_DIR`, `SRC_DIR`, `TESTS_DIR`, `ACW_BIN`, `MCP_SERVER`, and `FAKE_FILES` (`agy`, `codex`, `claude`, `dsh`, `grok`, `cursor`, `kiro`).
-- [`tests/helpers/flow.mjs`](helpers/flow.mjs): `BIN`, `FAKE_FLOW_CLI`, `makeTempGitRepo`, and isolated `runFlowAcw` runner for `acw-flow` tests.
+- [`tests/helpers/flow.mjs`](helpers/flow.mjs): `BIN`, `FAKE_FLOW_CLI`, `makeTempGitRepo`, and isolated `runFlowAcw` runner for `acw-swarm` tests.
 - [`tests/helpers/sidebar.mjs`](helpers/sidebar.mjs): `withTempWorkspaces`, `withTempWorkspace`, `runAcwInHome`, and `loadDshClientModule` (`window.__ModuleLoader__` + minimal React stub).
 - [`tests/helpers/windows.mjs`](helpers/windows.mjs): `WIN_ONLY`, `rmTree`, `buildChildEnv`, `makeTempGitRepo`, `createCmdShimFixture`, `runAcw`, and `spawnTracked`.
 - [`tests/fakes/`](fakes/): deterministic fake target CLIs (`fake-{agy,codex,claude,dsh,grok,cursor,kiro}.mjs` and `fake-flow-cli.mjs`) mirroring real upstream flag/NDJSON contracts.

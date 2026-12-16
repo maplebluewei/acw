@@ -1,0 +1,46 @@
+<Slide style={{
+  width: 1280, height: 720, background: '#080B16', padding: 0,
+  fontFamily: 'Arial', eaFontFamily: 'Source Han Sans SC',
+}}>
+  <Box style={{ position: 'absolute', top: 0, left: 0, width: 1280, height: 4,
+    background: 'linear-gradient(90deg, #4F8DFF 0%, #8B7CFF 50%, #2DD4BF 100%)' }} />
+  <Box style={{ position: 'absolute', bottom: 0, left: 0, width: 1280, height: 46,
+    flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',
+    paddingLeft: 64, paddingRight: 64, borderTop: '1px solid #1A2240' }}>
+    <Box style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+      <Box style={{ width: 8, height: 8, background: '#4F8DFF', borderRadius: 2 }} />
+      <Text style={{ fontSize: 13, color: '#6B7690' }}>AxisCrossWeave · 跨生态智能体编排层</Text>
+    </Box>
+    <Text style={{ fontSize: 13, color: '#6B7690' }}>13 / 14</Text>
+  </Box>
+
+  <Box style={{ position: 'relative', height: 664, padding: '52px 64px 0 64px' }}>
+    <Text style={{ fontSize: 14, color: '#4F8DFF', letterSpacing: 3, fontWeight: 'bold' }}>12 · 潜在重大价值（二）</Text>
+    <Text style={{ fontSize: 37, fontWeight: 'bold', color: '#FFFFFF', marginTop: 10, lineHeight: 1.2 }}>
+      打破围墙花园，做 AI 时代的「通用语」
+    </Text>
+
+    <Box style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 16, marginTop: 24 }}>
+      {[
+        { t: '反厂商锁定', d: '开放协议、MIT 许可，让开发者不再被单一生态绑架，把选择权还给用户。', c: '#4F8DFF' },
+        { t: '复用存量订阅', d: '不消耗额外 API 费用，复用用户已有的官方 CLI 订阅，降低编排门槛。', c: '#6C8DFF' },
+        { t: '绿色高效计算', d: '合适任务分给合适模型，用小模型省下旗舰额度——算力资源的智能调度。', c: '#8B7CFF' },
+        { t: '可扩展生态', d: '驱动层天然支持接入新宿主；路线图已规划跨机器 SSH 对等委派，从跨应用到跨设备。', c: '#2DD4BF' },
+        { t: '网络效应', d: '每多接入一个宿主、多一个用户，整张协作网络的价值随之增长。', c: '#F0A35E' },
+      ].map(item => (
+        <Box key={item.t} style={{ width: 557, padding: 16, background: '#111730',
+          border: '1px solid #232C4A', borderLeft: '3px solid ' + item.c, borderRadius: 8 }}>
+          <Text style={{ fontSize: 19, fontWeight: 'bold', color: item.c }}>{item.t}</Text>
+          <Text style={{ fontSize: 15, color: '#A7B2CC', marginTop: 6, lineHeight: 1.5 }}>{item.d}</Text>
+        </Box>
+      ))}
+    </Box>
+
+    <Box style={{ marginTop: 22, padding: '16px 22px', background: 'rgba(79,141,255,0.10)',
+      borderLeft: '3px solid #4F8DFF', borderRadius: 6 }}>
+      <Text style={{ fontSize: 18, color: '#E8EDF7', lineHeight: 1.5 }}>
+        我们开源，不绑定任何厂商。智能体协作最终该像互联网协议一样开放——今天是七个宿主，明天可能是七十个。
+      </Text>
+    </Box>
+  </Box>
+</Slide>

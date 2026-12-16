@@ -37,11 +37,11 @@ test('sidebar covers every harness with a pixel icon and a capability chip', () 
     );
   }
   assert.ok(board.includes('    flow:'), 'TARGET_PIXEL_SVGS is missing flow');
-  assert.ok(board.includes("'acw-flow-wrap'"), 'board is missing the workflow module');
+  assert.ok(board.includes("'acw-swarm-wrap'"), 'board is missing the workflow module');
   assert.ok(board.includes('function buildFlowGroups'), 'board is missing flow group helper');
   const css = fs.readFileSync(path.join(ROOT_DIR, 'src/ui/acw-board.css'), 'utf8');
-  assert.match(css, /\.acw-flow-node/u, 'board css is missing workflow nodes');
-  assert.ok(bundle.includes('acw-flow-wrap'), 'generated dsh/client.js is missing the module');
+  assert.match(css, /\.acw-swarm-node/u, 'board css is missing workflow nodes');
+  assert.ok(bundle.includes('acw-swarm-wrap'), 'generated dsh/client.js is missing the module');
   assert.match(
     board,
     /segmented\.append\(sessionBtn, workspaceBtn, flowDivider, flowToggle\)/u,
@@ -70,8 +70,8 @@ test('workflow view is diagram-only while session/workspace keep flow steps', ()
   );
   assert.match(boardSource, /if \(!isFlowJob\(job\)\) continue/u, 'diagram membership drifted');
   assert.match(boardSource, /flowWrap\.hidden = !showFlows/u, 'diagram is not scope-gated');
-  assert.match(boardSource, /acw-flow-step-detail/u, 'path nodes lost their in-view detail');
-  assert.match(boardSource, /acw-flow-step-locate/u, 'step detail lost its locate action');
+  assert.match(boardSource, /acw-swarm-step-detail/u, 'path nodes lost their in-view detail');
+  assert.match(boardSource, /acw-swarm-step-locate/u, 'step detail lost its locate action');
   assert.match(
     boardSource,
     /section\.append\(sectionBar, workspaceStrip, errorBanner, flowWrap, listEl\)/u,
@@ -186,9 +186,9 @@ test('parallel flow stages are grouped side by side from shared flow_group ids',
       { parallel: false, steps: ['kiro-summary'] },
     ]
   );
-  assert.match(boardSource, /acw-flow-branch/u);
+  assert.match(boardSource, /acw-swarm-branch/u);
   const css = fs.readFileSync(path.join(ROOT_DIR, 'src/ui/acw-board.css'), 'utf8');
-  assert.match(css, /\.acw-flow-branch-steps/u);
+  assert.match(css, /\.acw-swarm-branch-steps/u);
 });
 
 test('model labels keep full ids and prefer the effective model snapshot', () => {
@@ -387,7 +387,7 @@ test('dsh client bundle has zero drift, exposes ./client, and runs /acw-ctl', as
     assert.equal(diskClient, buildDshClientBundle());
     assert.equal(syncCheck.changed, false);
     assert.doesNotMatch(diskClient, /^\s*(?:import|export)\s/m);
-    assert.match(diskClient, /\/acw-flow/);
+    assert.match(diskClient, /\/acw-swarm/);
     assert.match(diskClient, /acw flow trace/);
     assert.match(diskClient, /targetId === 'flow'/);
 

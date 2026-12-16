@@ -71,7 +71,7 @@ export const TOOLS = [
         cwd: CWD_PROP,
         id: {
           type: 'string',
-          description: 'Single job ID returned by `acw_send`, `acw_continue`, or `acw_flow`.',
+          description: 'Single job ID returned by `acw_send`, `acw_continue`, or `acw_swarm`.',
         },
         ids: {
           type: 'array',
@@ -313,7 +313,7 @@ const TOOL_HANDLERS = {
     return formatTextOutcome(res, res.exitCode !== 0);
   },
 
-  async acw_flow(acwBin, args, cwd, env) {
+  async acw_swarm(acwBin, args, cwd, env) {
     return runFlowMcpTool(runCliAsync, formatTextOutcome, acwBin, args, cwd, env);
   },
 };

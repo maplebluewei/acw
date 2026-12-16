@@ -3,13 +3,13 @@
   "name": "acw",
   "displayName": "AxisCrossWeave",
   "version": "0.2.0",
-  "description": "Unified orchestration across coding agents — connect Antigravity (agy), OpenAI Codex, Claude Code, DeepSeek Harness (dsh), Grok Build (grok), Cursor Agent CLI (cursor), and Kiro CLI (kiro) via async delegation and programmable cross-harness workflows (acw-flow).",
+  "description": "Unified orchestration across coding agents — connect Antigravity (agy), OpenAI Codex, Claude Code, DeepSeek Harness (dsh), Grok Build (grok), Cursor Agent CLI (cursor), and Kiro CLI (kiro) via async delegation and programmable cross-harness workflows (acw-swarm).",
   "logo": "assets/icon.svg",
   "author": "maplebluewei",
   "repository": "https://github.com/maplebluewei/acw",
   "suggestedPrompts": [
     "Use acw-codex in --readonly mode to review our current git diff",
     "Use acw-agy with --model hydrogen --effort xhigh to review this design",
-    "Use acw-flow to list or run saved cross-harness workflows in this workspace"
+    "Use acw-swarm to list or run saved cross-harness workflows in this workspace"
   ]
 }

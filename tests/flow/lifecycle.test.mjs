@@ -312,10 +312,10 @@ test('schema boolean & object additionalProperties, upfront checks, MCP guards',
   assert.equal(check.ok, false);
   assert.match(check.errors[0], /unsupported schema keyword "oneOf"/);
 
-  // MCP acw_flow rejects flag-like flow names and non-launch stdout
+  // MCP acw_swarm rejects flag-like flow names and non-launch stdout
   const repo = makeTempGitRepo('acw-mcp-guard-');
   try {
-    const flagRes = await callTool(BIN, 'acw_flow', {
+    const flagRes = await callTool(BIN, 'acw_swarm', {
       cwd: repo,
       flow: '--help',
       prompt: 'hi',
@@ -340,7 +340,7 @@ test('schema boolean & object additionalProperties, upfront checks, MCP guards',
 });
 
 test('acw flow --wait, dirty-file turnDiff/touches, and flag rejection', () => {
-  const repo = makeTempGitRepo('acw-flow-wait-');
+  const repo = makeTempGitRepo('acw-swarm-wait-');
   const cfgDir = `${repo}-acw-cfg`;
   try {
     // Commit src/feature.js, then leave it dirty (` M`) before launching the flow

@@ -77,12 +77,15 @@ test('panel serves its own UI plus the unmodified board assets', async () => {
 
 test('panel serves the official per-host pixel icons', async () => {
   await withPanelServer(async ({ get }) => {
-    for (const id of ['agy', 'codex', 'claude', 'dsh', 'grok', 'cursor', 'kiro']) {
+    for (const id of ['agy', 'codex', 'claude', 'dsh', 'grok', 'cursor', 'kiro', 'swarm']) {
       const icon = await get(`/icons/${id}.svg`);
       assert.equal(icon.status, 200, `${id} icon failed`);
       assert.match(icon.headers.get('content-type'), /image\/svg\+xml/u);
       assert.match(await icon.text(), /<svg/u);
     }
+    const swarmIcon = await get('/icons/swarm.svg');
+    assert.equal(swarmIcon.status, 200, 'swarm icon failed');
+    assert.match(await swarmIcon.text(), /<svg/u);
     assert.equal((await get('/icons/unknown.svg')).status, 404);
   });
 });
@@ -121,7 +124,7 @@ test('read APIs return host, workspace, board and aggregate payloads', async () 
   await withPanelServer(async ({ get, home, workspace, sessionId }) => {
     const hosts = await (await get('/api/hosts')).json();
     assert.equal(hosts.ok, true);
-    assert.equal(hosts.hosts.length, 7);
+    assert.equal(hosts.hosts.length, 8);
     assert.equal(hosts.scan_meta.home, home);
     const spaces = await (await get('/api/workspaces')).json();
     assert.equal(spaces.current, workspace);
@@ -175,6 +178,17 @@ test('dispatch stamps the panel session and the board adapter exposes it', () =>
   assert.match(server, /ACW_CALLER_SESSION_ID: ctx\.sessionId/u, 'dispatch lacks session stamp');
   assert.match(server, /get\('conversationId'\) \|\| ctx\.sessionId/u, 'board lacks fallback');
   assert.match(ui, /sessionId: currentSessionId \|\| null/u, 'adapter lacks session id');
+});
+
+test('swarm is a selectable panel host backed by the acw_swarm tool', () => {
+  const scan = fs.readFileSync(new URL('../../src/panel/host-scan.mjs', import.meta.url), 'utf8');
+  const server = fs.readFileSync(new URL('../../src/panel/server.mjs', import.meta.url), 'utf8');
+  const ui = fs.readFileSync(new URL('../../src/panel/ui/panel.js', import.meta.url), 'utf8');
+  assert.match(scan, /buildSwarmDescriptor/u);
+  assert.match(scan, /PANEL_HOST_IDS/u);
+  assert.match(server, /isSwarm \? 'acw_swarm' : 'acw_send'/u);
+  assert.match(ui, /renderCommandBar/u);
+  assert.match(ui, /resolveSlashInvocation/u);
 });
 
 test('delete API validates its payload before removing a job', async () => {

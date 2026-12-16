@@ -1,0 +1,54 @@
+<Slide style={{
+  width: 1280, height: 720, background: '#080B16', padding: 0,
+  fontFamily: 'Arial', eaFontFamily: 'Source Han Sans SC',
+}}>
+  <Box style={{ position: 'absolute', top: 0, left: 0, width: 1280, height: 4,
+    background: 'linear-gradient(90deg, #4F8DFF 0%, #8B7CFF 50%, #2DD4BF 100%)' }} />
+  <Box style={{ position: 'absolute', bottom: 0, left: 0, width: 1280, height: 46,
+    flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',
+    paddingLeft: 64, paddingRight: 64, borderTop: '1px solid #1A2240' }}>
+    <Box style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+      <Box style={{ width: 8, height: 8, background: '#4F8DFF', borderRadius: 2 }} />
+      <Text style={{ fontSize: 13, color: '#6B7690' }}>AxisCrossWeave · 跨生态智能体编排层</Text>
+    </Box>
+    <Text style={{ fontSize: 13, color: '#6B7690' }}>04 / 14</Text>
+  </Box>
+
+  <Box style={{ position: 'relative', height: 664, padding: '52px 64px 0 64px' }}>
+    <Text style={{ fontSize: 14, color: '#4F8DFF', letterSpacing: 3, fontWeight: 'bold' }}>03 · 解决方案</Text>
+    <Text style={{ fontSize: 37, fontWeight: 'bold', color: '#FFFFFF', marginTop: 10, lineHeight: 1.2 }}>
+      一个统一适配层，万物互联
+    </Text>
+
+    <Box style={{ flexDirection: 'row', gap: 24, marginTop: 18 }}>
+      <Box style={{ width: 700 }}>
+        <Box style={{ padding: 10, background: '#0E1430', border: '1px solid #232C4A', borderRadius: 8 }}>
+          <Image src="assets/design.png" style={{ width: 680, height: 275, objectFit: 'contain' }} />
+        </Box>
+        <Text style={{ fontSize: 15, color: '#6B7690', marginTop: 6 }}>七宿主围绕 ACW 编排适配器的架构总览</Text>
+      </Box>
+      <Box style={{ width: 452, gap: 14 }}>
+        <Text style={{ fontSize: 20, fontWeight: 'bold', color: '#E8EDF7' }}>三大入口 · 同一套内核</Text>
+        {[
+          { t: '/acw-<harness>', d: '斜杠命令：任意宿主内一键委派', c: '#4F8DFF' },
+          { t: 'acw_* MCP 工具', d: '给智能体的标准化调用接口', c: '#8B7CFF' },
+          { t: 'acw panel', d: '本地可视化控制台，自动发现与管理宿主', c: '#2DD4BF' },
+        ].map(item => (
+          <Box key={item.t} style={{ padding: '14px 16px', background: '#111730',
+            border: '1px solid #232C4A', borderLeft: '3px solid ' + item.c, borderRadius: 8 }}>
+            <Text style={{ fontSize: 18, fontWeight: 'bold', color: item.c }}>{item.t}</Text>
+            <Text style={{ fontSize: 16, color: '#A7B2CC', marginTop: 6 }}>{item.d}</Text>
+          </Box>
+        ))}
+      </Box>
+    </Box>
+
+    <Box style={{ marginTop: 22, padding: '16px 22px', background: '#11173A',
+      border: '1px solid #2A3670', borderRadius: 8 }}>
+      <Text style={{ fontSize: 18, color: '#C9D3EC', lineHeight: 1.5 }}>
+        <span style={{ color: '#9FB6FF', fontWeight: 'bold' }}>设计哲学 </span>
+        不造新 IDE、不用新 API Key、不做反向代理——复用你已登录订阅的官方 CLI，本地运行，凭证不出本机。
+      </Text>
+    </Box>
+  </Box>
+</Slide>

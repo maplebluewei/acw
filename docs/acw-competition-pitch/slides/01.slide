@@ -1,0 +1,61 @@
+<Slide style={{
+  width: 1280, height: 720,
+  background: 'linear-gradient(135deg, #0A0F22 0%, #080B16 55%, #0D1030 100%)',
+  padding: 0,
+  fontFamily: 'Arial', eaFontFamily: 'Source Han Sans SC',
+}}>
+  {/* 顶部渐变细条 */}
+  <Box style={{ position: 'absolute', top: 0, left: 0, width: 1280, height: 4,
+    background: 'linear-gradient(90deg, #4F8DFF 0%, #8B7CFF 50%, #2DD4BF 100%)' }} />
+  {/* 右侧光晕装饰 */}
+  <Box style={{ position: 'absolute', top: -160, right: -120, width: 620, height: 620,
+    borderRadius: 310, background: 'radial-gradient(circle, rgba(79,141,255,0.22) 0%, rgba(139,124,255,0.06) 45%, transparent 72%)' }} />
+  <Box style={{ position: 'absolute', bottom: -220, left: 120, width: 560, height: 560,
+    borderRadius: 280, background: 'radial-gradient(circle, rgba(45,212,191,0.12) 0%, transparent 70%)' }} />
+
+  <Box style={{ position: 'relative', height: 720, padding: 64, justifyContent: 'space-between' }}>
+    {/* 眉标 */}
+    <Box style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
+      <Box style={{ width: 26, height: 4, background: '#4F8DFF', borderRadius: 2 }} />
+      <Text style={{ fontSize: 16, letterSpacing: 4, color: '#8A94AC', fontWeight: 'bold' }}>
+        OPEN · ASYNC · PROGRAMMABLE
+      </Text>
+    </Box>
+
+    {/* 主标题组 */}
+    <Box style={{ gap: 20, marginTop: 40 }}>
+      <Text style={{ fontSize: 92, fontWeight: 'bold', color: '#FFFFFF', letterSpacing: -1, lineHeight: 1.08 }}>
+        Axis<span style={{ color: '#4F8DFF' }}>Cross</span>Weave
+      </Text>
+      <Text style={{ fontSize: 34, fontWeight: 'bold', color: '#E8EDF7', letterSpacing: 10 }}>
+        合纵连横 · 跨生态智能体编排层
+      </Text>
+      <Text style={{ fontSize: 21, color: '#9AA6C0', marginTop: 8, lineHeight: 1.5 }}>
+        不换 IDE、不加 Key、不做代理。让七个原生编程智能体，在你的客户端里彼此协作。
+      </Text>
+    </Box>
+
+    {/* 七宿主图标横排 */}
+    <Box style={{ flexDirection: 'row', alignItems: 'center', gap: 26, marginTop: 24 }}>
+      {[
+        'antigravity-pixel',
+        'codex-pixel',
+        'claude-code-pixel',
+        'deepseek-harness-pixel',
+        'grok-pixel',
+        'cursor-pixel',
+        'kiro-pixel',
+      ].map(name => (
+        <Image key={name} src={'assets/' + name + '.svg'}
+          style={{ width: 46, height: 46, objectFit: 'contain', filter: 'brightness(0) invert(1)', opacity: 0.85 }} />
+      ))}
+    </Box>
+
+    {/* 落款 */}
+    <Box style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center',
+      marginTop: 40, paddingTop: 22, borderTop: '1px solid #232C4A' }}>
+      <Text style={{ fontSize: 16, color: '#7C87A3' }}>开源 · MIT · 零运行时依赖 · Node.js ≥ 20.6</Text>
+      <Text style={{ fontSize: 16, color: '#4F8DFF', fontWeight: 'bold', letterSpacing: 1 }}>ACW / 2026</Text>
+    </Box>
+  </Box>
+</Slide>

@@ -9,8 +9,8 @@ const DEFAULT_CELL_MAX_CHARS = 120;
 const OUTCOME_MAX_CHARS = 140;
 const STAGE_CELL_MAX_CHARS = 48;
 const MODEL_CELL_MAX_CHARS = 36;
-export const TRACE_START_MARKER = '<!-- acw-flow-trace:start -->';
-export const TRACE_END_MARKER = '<!-- acw-flow-trace:end -->';
+export const TRACE_START_MARKER = '<!-- acw-swarm-trace:start -->';
+export const TRACE_END_MARKER = '<!-- acw-swarm-trace:end -->';
 const escapeRegex = (s) => s.replace(/[.*+?^${}()|[\]\\]/gu, '\\$&');
 const TRACE_BLOCK_RE = new RegExp(
   `${escapeRegex(TRACE_START_MARKER)}[\\s\\S]*?${escapeRegex(TRACE_END_MARKER)}`,
@@ -297,7 +297,7 @@ export function renderTraceMarkdown(traceData) {
   const summary = summarizeTrace(traceData);
   const name = traceData?.flowName || 'flow';
   const total = formatDuration(summary.totalMs);
-  const heading = `### Agent Workflow Trace (\`acw-flow: ${name}\` · \`${total}\`)`;
+  const heading = `### Agent Workflow Trace (\`acw-swarm: ${name}\` · \`${total}\`)`;
   if (!summary.steps.length) {
     return [
       TRACE_START_MARKER,

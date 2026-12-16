@@ -1,0 +1,69 @@
+<Slide style={{
+  width: 1280, height: 720, background: '#080B16', padding: 0,
+  fontFamily: 'Arial', eaFontFamily: 'Source Han Sans SC',
+}}>
+  <Box style={{ position: 'absolute', top: 0, left: 0, width: 1280, height: 4,
+    background: 'linear-gradient(90deg, #4F8DFF 0%, #8B7CFF 50%, #2DD4BF 100%)' }} />
+  <Box style={{ position: 'absolute', bottom: 0, left: 0, width: 1280, height: 46,
+    flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',
+    paddingLeft: 64, paddingRight: 64, borderTop: '1px solid #1A2240' }}>
+    <Box style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+      <Box style={{ width: 8, height: 8, background: '#4F8DFF', borderRadius: 2 }} />
+      <Text style={{ fontSize: 13, color: '#6B7690' }}>AxisCrossWeave · 跨生态智能体编排层</Text>
+    </Box>
+    <Text style={{ fontSize: 13, color: '#6B7690' }}>02 / 14</Text>
+  </Box>
+
+  <Box style={{ position: 'relative', height: 664, padding: '52px 64px 0 64px' }}>
+    <Text style={{ fontSize: 14, color: '#4F8DFF', letterSpacing: 3, fontWeight: 'bold' }}>01 · 时代背景</Text>
+    <Text style={{ fontSize: 37, fontWeight: 'bold', color: '#FFFFFF', marginTop: 10, lineHeight: 1.2 }}>
+      AI 编程，正从「单兵」走向「军团」
+    </Text>
+
+    <Box style={{ flexDirection: 'row', alignItems: 'center', gap: 14, marginTop: 18,
+      padding: '14px 20px', background: '#11173A', border: '1px solid #2A3670', borderRadius: 8 }}>
+      <Text style={{ fontSize: 20, color: '#9FB6FF', fontWeight: 'bold' }}>真正的编排单元</Text>
+      <Text style={{ fontSize: 24, color: '#8B7CFF', fontWeight: 'bold' }}>= Model × Harness（模型 × 宿主）</Text>
+    </Box>
+
+    <Box style={{ flexDirection: 'row', gap: 28, marginTop: 20 }}>
+      <Box style={{ width: 556 }}>
+        <Image src="assets/why.png" style={{ width: 556, height: 239, objectFit: 'contain' }} />
+        <Text style={{ fontSize: 15, color: '#6B7690', marginTop: 6 }}>从「人是路由器」到「智能体彼此编排」</Text>
+      </Box>
+      <Box style={{ width: 544 }}>
+        <Table style={{ width: 544, height: 222 }}
+          defaultTextStyle={{ fontSize: 15, textAlign: 'left', color: '#C9D3EC' }}
+          defaultCellStyle={{ background: { color: '#0E1430' } }}
+          cells={[
+            [
+              { text: '智能体单元', textStyle: { bold: true, color: '#9FB6FF', fontSize: 15 }, cellStyle: { background: { color: '#1C2652' } } },
+              { text: '专属优势', textStyle: { bold: true, color: '#9FB6FF', fontSize: 15 }, cellStyle: { background: { color: '#1C2652' } } },
+              { text: '原生宿主', textStyle: { bold: true, color: '#9FB6FF', fontSize: 15 }, cellStyle: { background: { color: '#1C2652' } } },
+            ],
+            ['Gemini 4 Carbon', '架构设计与规划', 'Antigravity'],
+            [
+              { text: 'GPT-6.2 Sol', cellStyle: { background: { color: '#11183A' } } },
+              { text: '深度缺陷猎捕与评审', cellStyle: { background: { color: '#11183A' } } },
+              { text: 'Codex', cellStyle: { background: { color: '#11183A' } } },
+            ],
+            ['GPT-6.1 Terra', '实时浏览器与 GUI 操作', 'Codex'],
+            [
+              { text: 'Claude 系列', cellStyle: { background: { color: '#11183A' } } },
+              { text: '前端工程与审美', cellStyle: { background: { color: '#11183A' } } },
+              { text: 'Claude Code', cellStyle: { background: { color: '#11183A' } } },
+            ],
+          ]}
+        />
+
+      </Box>
+    </Box>
+
+    <Box style={{ marginTop: 20, padding: '14px 20px', background: 'rgba(79,141,255,0.10)',
+      borderLeft: '3px solid #4F8DFF', borderRadius: 6 }}>
+      <Text style={{ fontSize: 18, color: '#E8EDF7', lineHeight: 1.5 }}>
+        没有任何单一模型全面领先。真正的杠杆，是把它们<span style={{ color: '#4F8DFF', fontWeight: 'bold' }}>组合</span>起来——谁来当教练？我们把它交给 AI。
+      </Text>
+    </Box>
+  </Box>
+</Slide>

@@ -9,15 +9,15 @@
 <p align="center">
   <a href="https://antigravity.google/product/antigravity-cli"><img src="assets/badges/antigravity-plugin.svg" height="20" alt="Antigravity: plugin"></a> <a href="https://developers.openai.com/codex/"><img src="assets/badges/codex-plugin.svg" height="20" alt="Codex: plugin"></a> <a href="#install"><img src="assets/badges/dsh-plugin.svg" height="20" alt="DeepSeek Harness: plugin"></a><br>
   <a href="https://claude.com/claude-code"><img src="assets/badges/claude-code-plugin.svg" height="20" alt="Claude Code: plugin"></a> <a href="#install"><img src="assets/badges/grok-plugin.svg" height="20" alt="Grok Build: plugin"></a><br>
-  <a href="#acw-flow"><img src="assets/badges/acw-flow.svg" height="20" alt="acw-flow: workflow"></a> <a href="LICENSE"><img src="assets/badges/license-mit.svg" height="20" alt="license: MIT"></a>
+  <a href="#acw-swarm"><img src="assets/badges/acw-swarm.svg" height="20" alt="acw-swarm: workflow"></a> <a href="LICENSE"><img src="assets/badges/license-mit.svg" height="20" alt="license: MIT"></a>
 </p>
 
 **Unified orchestration across coding agents — call Codex, Claude Code, Antigravity, DeepSeek Harness, Grok Build, Cursor Agent CLI, and Kiro CLI from one another.**
-A zero-dependency CLI, native host plugin, and stdio MCP server for background async delegation and programmable cross-harness workflows ([`acw-flow`](#acw-flow)).
+A zero-dependency CLI, native host plugin, and stdio MCP server for background async delegation and programmable cross-harness workflows ([`acw-swarm`](#acw-swarm)).
 
 [![AxisCrossWeave orchestration adapter connecting Antigravity, Codex, Claude Code, DeepSeek Harness, Grok Build, Cursor Agent CLI, and Kiro CLI](assets/design.png)](assets/design.svg)
 
-<p align="center"><a href="#install"><b>Install</b></a> · <a href="#core-cujs"><b>Core CUJs</b></a> · <a href="#acw-panel"><b>acw panel</b></a> · <a href="#acw-flow"><b>acw-flow</b></a> · <a href="#how-it-works"><b>How It Works</b></a> · <a href="#how-axiscrossweave-compares"><b>Compare</b></a> · <a href="#faq"><b>FAQ</b></a></p>
+<p align="center"><a href="#install"><b>Install</b></a> · <a href="#core-cujs"><b>Core CUJs</b></a> · <a href="#acw-panel"><b>acw panel</b></a> · <a href="#acw-swarm"><b>acw-swarm</b></a> · <a href="#how-it-works"><b>How It Works</b></a> · <a href="#how-axiscrossweave-compares"><b>Compare</b></a> · <a href="#faq"><b>FAQ</b></a></p>
 
 ## 40s Demo
 
@@ -27,7 +27,7 @@ https://github.com/user-attachments/assets/f51a33fc-486c-479c-95d5-3cf35a1aeab1
 
 Frontier coding models perform best inside the native harnesses they were co-trained with—so the real unit of orchestration is **`Model × Harness`**, and different ecosystems bring distinct strengths: **Gemini 4 Carbon** (`agy`) for architecture and planning, **GPT-6.2-Sol** (`codex`) for deep bug-hunting review, **GPT-6.1-Terra** (`codex`) for live GUI and browser computer use, and **Claude** (`claude`) for frontend craft. Combining them unlocks massive leverage; humans can bridge harnesses manually with handoff prompts today, but orchestration belongs to the agents themselves.
 
-AxisCrossWeave turns cross-harness delegation into an **async, progressively disclosed protocol** behind one unified adapter: your host dispatches peer `Model × Harness` units in the background, stays unblocked with a clean context window, and pulls live status or full execution traces only when needed. Reach for `/acw-<harness>` for ad-hoc dispatches, or codify recurring multi-step loops into reusable, host-agnostic workflows with [`acw-flow`](#acw-flow).
+AxisCrossWeave turns cross-harness delegation into an **async, progressively disclosed protocol** behind one unified adapter: your host dispatches peer `Model × Harness` units in the background, stays unblocked with a clean context window, and pulls live status or full execution traces only when needed. Reach for `/acw-<harness>` for ad-hoc dispatches, or codify recurring multi-step loops into reusable, host-agnostic workflows with [`acw-swarm`](#acw-swarm).
 
 ![Why AxisCrossWeave minimalist line-art diagram: moving from manual handoff ("You are the router") to AxisCrossWeave ("Agents orchestrate peers") across Model × Harness units with async progressive disclosure](assets/why.png)
 
@@ -70,7 +70,8 @@ npm run panel                   # equivalent to `acw panel`
 
 - **Three-layer scan**: CLI binaries (resolved with `resolveTargetBinary` + concurrent, timeout-bounded `--version` probes, 30 s cache), host app / config traces, and acw plugin mounts (manifests + version drift). Statuses: `ready`, `plugin_only`, `app_only`, `needs_install`, `unavailable`. Cards show each host's official pixel icon, name and major version — driven by live scan data, not a hardcoded list.
 - **Host selection**: click anywhere on a card to select it (the dispatch form defaults to the first usable host), copy the `/acw-<target>` command, dispatch a task, or install / update that host's plugin (explicit confirmation required). Unusable targets are disabled in the selector.
-- **Task board**: the existing `AcwBoard.mount()` widget is embedded unchanged — session / workspace / workflow views, flow diagrams, details and cancellation all behave identically, and panel-dispatched jobs appear under **this session** via a stable panel session id. Each task card has a delete action that permanently removes the job and its artifacts (running jobs must be cancelled first). A "global tasks" view aggregates `~/.acw/trajectories` across workspaces.
+- **`/acw` command palette**: type `/acw` in the task prompt to pick from every command exposed by the live host list, or prefix a task with `/acw-<host>` (e.g. `/acw-codex review this diff`) to invoke that command directly. `/acw-swarm` ("蜂群") is a selectable panel-only host backed by the bundled `acw_swarm` tool — paste a `/acw-*` directive chain to fan out a swarm with no peer CLI required.
+- **Task board**: the existing `AcwBoard.mount()` widget is embedded unchanged — session / workspace / swarm views, flow diagrams, details and cancellation all behave identically, and panel-dispatched jobs appear under **this session** via a stable panel session id. Each task card has a delete action that permanently removes the job and its artifacts (running jobs must be cancelled first). A "global tasks" view aggregates `~/.acw/trajectories` across workspaces.
 - **Local and safe**: bound to `127.0.0.1`, `no-store`, random token on write APIs, workspace allowlist, read-only by default. Zero runtime dependencies, no new persistent state, no changes to CLI / MCP contracts.
 - Use `--home` (or `ACW_PANEL_HOME`) when the shell's `$HOME` differs from the real user directory, otherwise plugin mounts may be missed. `ACW_PANEL_TOKEN` can pin the token. `acw panel --json` prints `url`, `token`, `session_id`, `home` and `workspace` for scripting.
 
@@ -111,11 +112,11 @@ npm run panel                   # equivalent to `acw panel`
 
 </details>
 
-<a id="acw-flow"></a>
+<a id="acw-swarm"></a>
 
-## <img src="assets/icons/acw-flow.svg" width="22" height="22" alt=""> acw-flow
+## <img src="assets/icons/acw-swarm.svg" width="22" height="22" alt=""> acw-swarm
 
-Unlike vendor-locked workflows tied to a single coding app or proprietary DSL, `acw-flow` is an open, cross-harness workflow layer: write a routine once in `.acw/flows/<name>/flow.mjs` (or `~/.acw/flows/`, plain `.mjs` with native `.md` prompt imports and zero runtime dependencies), trigger it from any host, and compose across any `Model × Harness` using four primitives mapped to foundational [effective agent workflow patterns](https://www.anthropic.com/research/building-effective-agents):
+Unlike vendor-locked workflows tied to a single coding app or proprietary DSL, `acw-swarm` is an open, cross-harness workflow layer: write a routine once in `.acw/flows/<name>/flow.mjs` (or `~/.acw/flows/`, plain `.mjs` with native `.md` prompt imports and zero runtime dependencies), trigger it from any host, and compose across any `Model × Harness` using four primitives mapped to foundational [effective agent workflow patterns](https://www.anthropic.com/research/building-effective-agents):
 
 | Primitive                       | What it does                                                                                                                                                                                                                                                                   |
 | :------------------------------ | :----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -124,17 +125,17 @@ Unlike vendor-locked workflows tied to a single coding app or proprietary DSL, `
 | **`orchestrate(prompt, opts)`** | **Orchestrator-workers** — a central `lead` dynamically breaks down open-ended tasks at runtime, delegates `0..N` parallel subtasks across `workers`, and returns `lead`'s resumable `Session`.                                                                                |
 | **`refine(session, opts)`**     | **Evaluator-optimizer** — iterative loop where `evaluator` (agent or JS fn) audits L0 git manifests and feeds rework back into the generator's `session` via `.continue()` until `pass` or P0 `blocked`.                                                                       |
 
-> `/acw-flow` _"Run `dev` to fix retry lock bounds (#20)."_
+> `/acw-swarm` _"Run `dev` to fix retry lock bounds (#20)."_
 
 **Directive chains — no `.mjs` needed.** Write the workflow straight into the
-request and `acw_flow` builds an ordered pipeline at runtime. Each
+request and `acw_swarm` builds an ordered pipeline at runtime. Each
 `/acw-<target>` token is one step, the text up to the next token is its task,
 every step receives all previous steps' outputs as context, and `acw_wait`
 returns a Markdown report of the whole chain:
 
-> `/acw-flow 使用 /acw-codex审查代码  /acw-cursor复查代码  /acw-claude给出总结`
+> `/acw-swarm 使用 /acw-codex审查代码  /acw-cursor复查代码  /acw-claude给出总结`
 
-Use `acw_flow({ cwd, flow: "directive", prompt: "<the chain>" })` (or
+Use `acw_swarm({ cwd, flow: "directive", prompt: "<the chain>" })` (or
 `acw flow directive --stdin --json` with the chain on stdin). `flow` may be
 omitted when the chain is in `prompt`; `auto` / `inline` / `chain` / `pipeline`
 are aliases, and the chain can also be passed in the `flow` slot directly.
@@ -150,15 +151,15 @@ same-target marked steps collapse into one parallel stage (a `Promise.all` fork)
 sharing only the previous stage's outputs — never each other's. A `汇总` /
 `总结` / `串行` keyword or a different target closes the batch with a join:
 
-> `/acw-flow 使用 /acw-codex审查代码  /acw-cursor并行复查A  /acw-cursor并行复查B  /acw-claude汇总给出总结`
+> `/acw-swarm 使用 /acw-codex审查代码  /acw-cursor并行复查A  /acw-cursor并行复查B  /acw-claude汇总给出总结`
 
-![Animated acw-flow directive chain: one /acw-flow request is parsed into a serial codex step, a parallel two-branch cursor fork/join stage, and a serial claude summary; the workflow view lights each node running then done, and acw_wait returns a Markdown report](assets/cuj-acw-flow-directive.svg)
+![Animated acw-swarm directive chain: one /acw-swarm request is parsed into a serial codex step, a parallel two-branch cursor fork/join stage, and a serial claude summary; the workflow view lights each node running then done, and acw_wait returns a Markdown report](assets/cuj-acw-swarm-directive.svg)
 
 For named `.mjs` flows, the detached runner also profiles stage bottlenecks —
 launch `dev/flow.mjs` out-of-process across Cursor Agent CLI (account default)
 and GPT-6.2-Sol (high) and inspect the proportional swimlane trace:
 
-![Animated acw-flow demo: launch dev/flow.mjs detached from your coding app across Cursor Agent CLI (account default) and GPT-6.2-Sol (high), rendering a proportional swimlane trace and stage bottleneck profile](assets/cuj-acw-flow.svg)
+![Animated acw-swarm demo: launch dev/flow.mjs detached from your coding app across Cursor Agent CLI (account default) and GPT-6.2-Sol (high), rendering a proportional swimlane trace and stage bottleneck profile](assets/cuj-acw-swarm.svg)
 
 Your host agent runs the workflow detached out-of-process (or can author a new flow for you), keeps your context window clean, and profiles stage bottlenecks automatically (with optional PR-ready Mermaid traces via `trace.upsertIn(prBody)`). See [`.acw/flows/review/flow.mjs`](.acw/flows/review/flow.mjs) for this repo's live parallel review + simplify flow.
 
@@ -266,7 +267,7 @@ grok plugin uninstall acw
 grok plugin install ~/.acw/grok-plugin --trust
 ```
 
-This generates a self-contained plugin at `~/.acw/grok-plugin/` with `skills/acw-*` and `commands/acw-*.md`, so Grok Build registers `/acw-codex`, `/acw-flow`, … as slash commands. Grok names plugin skills after their frontmatter `name` and only qualifies them with the plugin name on collisions, so installing the repository root directly from a marketplace instead exposes bare `/kiro`, `/cursor` names. Restart Grok Build to load the generated plugin.
+This generates a self-contained plugin at `~/.acw/grok-plugin/` with `skills/acw-*` and `commands/acw-*.md`, so Grok Build registers `/acw-codex`, `/acw-swarm`, … as slash commands. Grok names plugin skills after their frontmatter `name` and only qualifies them with the plugin name on collisions, so installing the repository root directly from a marketplace instead exposes bare `/kiro`, `/cursor` names. Restart Grok Build to load the generated plugin.
 
 **Cursor (Agent Plugins 1.0.0)**
 
@@ -284,7 +285,7 @@ git clone https://github.com/maplebluewei/acw.git ~/.acw/repo
 node ~/.acw/repo/bin/acw.mjs install --host kiro
 ```
 
-This writes global Agent Skills to `~/.kiro/skills/acw-*/SKILL.md` (so `/acw-codex`, `/acw-flow`, … work as slash commands), a global custom agent at `~/.kiro/agents/acw.json` (standing instructions + `@acw` toolset + pre-approved `mcp acw/*` and `skill acw-*` rules), and merges the `acw` stdio server into `~/.kiro/settings/mcp.json`. Start it with `kiro-cli --agent acw chat`; the default agent also picks up the skills on its own.
+This writes global Agent Skills to `~/.kiro/skills/acw-*/SKILL.md` (so `/acw-codex`, `/acw-swarm`, … work as slash commands), a global custom agent at `~/.kiro/agents/acw.json` (standing instructions + `@acw` toolset + pre-approved `mcp acw/*` and `skill acw-*` rules), and merges the `acw` stdio server into `~/.kiro/settings/mcp.json`. Start it with `kiro-cli --agent acw chat`; the default agent also picks up the skills on its own.
 
 </details>
 
@@ -337,10 +338,10 @@ Full peer stream logs live out-of-tree under `~/.acw/trajectories/` so your repo
 
 | Approach                                       | Representative Tools                         | Core Difference from AxisCrossWeave                                                                                                                                                                                  |
 | :--------------------------------------------- | :------------------------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **One-way bridge plugins**                     | `openai/codex-plugin-cc`                     | Scoped to calling a single peer from one host (e.g., Claude Code → Codex). AxisCrossWeave is **symmetric across all 7 harnesses**, adding batch `WaitAll`, unified worktree sidebars, and programmable `acw-flow`.   |
+| **One-way bridge plugins**                     | `openai/codex-plugin-cc`                     | Scoped to calling a single peer from one host (e.g., Claude Code → Codex). AxisCrossWeave is **symmetric across all 7 harnesses**, adding batch `WaitAll`, unified worktree sidebars, and programmable `acw-swarm`.  |
 | **Centralized agent workbenches**              | T3 Code, Orca, Multica, AgentsRoom           | Standalone desktop ADEs or web boards where humans switch sessions in a new UI. AxisCrossWeave is a **decentralized plugin & CLI**: stay in your primary client and let your host agent dispatch peers on demand.    |
 | **API proxies & model routers**                | `claude-code-router`, `9router`, CLIProxyAPI | Swap raw model APIs behind one client shell, losing native tool loops and client-only capabilities. AxisCrossWeave invokes official native headless CLIs locally, preserving full **`Model × Harness`** co-training. |
-| **Manual Git worktrees & copy-paste handoffs** | Shell scripts, manual terminal tabs          | Humans manually copy prompts, watch runs, and relay diffs. AxisCrossWeave automates non-blocking background runs (`send`/`wait`), bounded `<= 8 KiB` snapshots (`observe`), and multi-stage `acw-flow` pipelines.    |
+| **Manual Git worktrees & copy-paste handoffs** | Shell scripts, manual terminal tabs          | Humans manually copy prompts, watch runs, and relay diffs. AxisCrossWeave automates non-blocking background runs (`send`/`wait`), bounded `<= 8 KiB` snapshots (`observe`), and multi-stage `acw-swarm` pipelines.   |
 
 ## FAQ
 
@@ -350,7 +351,7 @@ Yes. AxisCrossWeave supports bidirectional, peer-to-peer delegation across **Ant
 
 ### How do I orchestrate Claude Code, Codex, and Antigravity together in one workflow?
 
-Use `/acw-<harness>` for ad-hoc background dispatches, or save recurring multi-step pipelines in `.acw/flows/<name>/flow.mjs` with `acw/flow` (`agent`, `synthesize`, `orchestrate`, `refine`) and trigger them from any host via `/acw-flow`.
+Use `/acw-<harness>` for ad-hoc background dispatches, or save recurring multi-step pipelines in `.acw/flows/<name>/flow.mjs` with `acw/flow` (`agent`, `synthesize`, `orchestrate`, `refine`) and trigger them from any host via `/acw-swarm`.
 
 ### Does AxisCrossWeave require a new IDE, API keys, or reverse proxies?
 

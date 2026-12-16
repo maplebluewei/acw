@@ -121,8 +121,8 @@ test('diagnostics & restart handle blocked flow jobs accurately without restart 
   }
 });
 
-test('MCP acw_flow uses explicit flow run so a flow named "list" executes cleanly', async () => {
-  const repo = makeTempGitRepo('acw-flow-list-name-');
+test('MCP acw_swarm uses explicit flow run so a flow named "list" executes cleanly', async () => {
+  const repo = makeTempGitRepo('acw-swarm-list-name-');
   const cfgDir = `${repo}-acw-cfg`;
   const env = {
     ACW_BIN: BIN,
@@ -140,7 +140,7 @@ test('MCP acw_flow uses explicit flow run so a flow named "list" executes cleanl
     );
     const startRes = await callTool(
       BIN,
-      'acw_flow',
+      'acw_swarm',
       { cwd: repo, flow: 'list', prompt: 'hello-list' },
       { env }
     );

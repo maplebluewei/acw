@@ -166,7 +166,7 @@ function assertAgyReferences(agyPluginDir, platform = process.platform) {
     liveSearchRe,
     liveSearchForbid
   );
-  const agyFlow = fs.readFileSync(path.join(skillsRoot, 'acw-flow', 'SKILL.md'), 'utf8');
+  const agyFlow = fs.readFileSync(path.join(skillsRoot, 'acw-swarm', 'SKILL.md'), 'utf8');
   assert.match(
     agyFlow,
     /Orchestrate `agy`, `codex`, `claude`, `dsh`, `grok`, `cursor`, and `kiro`/
@@ -274,8 +274,8 @@ test('host installer mounts all detected targets and adheres to host schemas', a
     const agyPluginsRoot = path.join(tmp, 'agy-plugins');
     const agyRes = installForAgyHost({ discovered, pluginsRoot: agyPluginsRoot });
     const targets = ['agy', 'codex', 'claude', 'dsh', 'grok', 'cursor', 'kiro'];
-    assert.deepEqual(agyRes.skills, [...targets.map((t) => `acw-${t}`), 'acw-flow', 'acw-jobs']);
-    assert.ok(fs.existsSync(path.join(agyRes.pluginDir, 'skills', 'acw-flow', 'SKILL.md')));
+    assert.deepEqual(agyRes.skills, [...targets.map((t) => `acw-${t}`), 'acw-swarm', 'acw-jobs']);
+    assert.ok(fs.existsSync(path.join(agyRes.pluginDir, 'skills', 'acw-swarm', 'SKILL.md')));
     for (const id of targets) {
       const p = path.join(agyRes.pluginDir, 'skills', `acw-${id}`, 'SKILL.md');
       assertVerbatimSkillContract(fs.readFileSync(p, 'utf8'), id);
@@ -315,14 +315,14 @@ test('host installer mounts all detected targets and adheres to host schemas', a
     });
     assert.deepEqual(codexRes.skills, [
       ...targets.map((t) => `$acw:${t}`),
-      '$acw:flow',
+      '$acw:swarm',
       'acw:jobs',
     ]);
-    assert.ok(fs.existsSync(path.join(codexPkgRoot, 'skills', 'flow', 'SKILL.md')));
+    assert.ok(fs.existsSync(path.join(codexPkgRoot, 'skills', 'swarm', 'SKILL.md')));
     const codexPlugin = JSON.parse(
       fs.readFileSync(path.join(codexPkgRoot, '.codex-plugin', 'plugin.json'), 'utf8')
     );
-    assert.match(codexPlugin.description, /\$acw:flow/);
+    assert.match(codexPlugin.description, /\$acw:swarm/);
     assert.match(codexPlugin.description, /\$acw:grok/);
     assertRenderedCodexSkills(codexPkgRoot);
 
@@ -357,7 +357,7 @@ test('host installer mounts all detected targets and adheres to host schemas', a
     try {
       const mList = await marketMcp.rpc('tools/list', {});
       assert.ok(mList.result.tools.some((t) => t.name === 'acw_send'));
-      assert.ok(mList.result.tools.some((t) => t.name === 'acw_flow'));
+      assert.ok(mList.result.tools.some((t) => t.name === 'acw_swarm'));
     } finally {
       await marketMcp.close();
     }
@@ -394,7 +394,7 @@ test('installForCursorHost writes a spec-conformant Agent Plugins bundle', async
       packageRoot: PACKAGE_ROOT,
       pluginsRoot: path.join(tmp, 'cursor-plugins'),
     });
-    assert.deepEqual(res.skills, [...targets.map((t) => `/acw-${t}`), '/acw-flow', 'acw-jobs']);
+    assert.deepEqual(res.skills, [...targets.map((t) => `/acw-${t}`), '/acw-swarm', 'acw-jobs']);
     const bundle = res.pluginDir;
     const allowed = new Set(
       (
@@ -418,7 +418,7 @@ test('installForCursorHost writes a spec-conformant Agent Plugins bundle', async
     assert.ok(fs.existsSync(path.join(bundle, 'bin', 'acw.mjs')));
     assert.ok(fs.existsSync(path.join(bundle, 'src', 'cli.mjs')));
     assert.ok(fs.existsSync(path.join(bundle, 'mcp', 'tools.mjs')));
-    assert.ok(fs.existsSync(path.join(bundle, 'skills', 'acw-flow', 'SKILL.md')));
+    assert.ok(fs.existsSync(path.join(bundle, 'skills', 'acw-swarm', 'SKILL.md')));
     if (process.platform === 'win32') {
       assert.equal(mcp.mcpServers.acw.command, 'node');
       assert.deepEqual(mcp.mcpServers.acw.args, ['mcp/acw-mcp.mjs']);
@@ -440,15 +440,15 @@ test('installForCursorHost writes a spec-conformant Agent Plugins bundle', async
       fs.readFileSync(path.join(bundle, 'skills', 'acw-cursor', 'SKILL.md'), 'utf8'),
       /self-delegation/i
     );
-    const flow = fs.readFileSync(path.join(bundle, 'skills', 'acw-flow', 'SKILL.md'), 'utf8');
-    assert.match(flow, /name: acw-flow/);
-    assert.match(flow, /# \/acw-flow/);
-    assert.doesNotMatch(flow, /\$acw:flow/);
+    const flow = fs.readFileSync(path.join(bundle, 'skills', 'acw-swarm', 'SKILL.md'), 'utf8');
+    assert.match(flow, /name: acw-swarm/);
+    assert.match(flow, /# \/acw-swarm/);
+    assert.doesNotMatch(flow, /\$acw:swarm/);
     const session = openMcpSession(path.join(bundle, 'mcp', 'acw-mcp.mjs'));
     try {
       const list = await session.rpc('tools/list', {});
       assert.ok(list.result.tools.some((t) => t.name === 'acw_send'));
-      assert.ok(list.result.tools.some((t) => t.name === 'acw_flow'));
+      assert.ok(list.result.tools.some((t) => t.name === 'acw_swarm'));
     } finally {
       await session.close();
     }
@@ -487,11 +487,11 @@ test('dsh Cordis bundle registers acw-* skills and native acw_* tools', async ()
   );
   const grokHydrated = await registeredSkillProvider.get(grokCandidate);
   assert.ok(grokHydrated.content.includes('/references/live-search.md'));
-  assert.ok(dshSkills.some((s) => s.name === 'acw-flow' && s.invocation.userInvocable === true));
+  assert.ok(dshSkills.some((s) => s.name === 'acw-swarm' && s.invocation.userInvocable === true));
   assert.ok(dshSkills.some((s) => s.name === 'acw-jobs' && s.invocation.userInvocable === false));
   assert.ok(registeredDshTools.some((t) => t.name === 'acw_send'));
   assert.ok(registeredDshTools.some((t) => t.name === 'acw_wait'));
-  assert.ok(registeredDshTools.some((t) => t.name === 'acw_flow'));
+  assert.ok(registeredDshTools.some((t) => t.name === 'acw_swarm'));
 });
 
 function assertMcpModelDescriptionContract(description) {
@@ -539,7 +539,7 @@ test('stdio MCP server handles initialize, tools/list, acw_send, and acw_wait', 
     assert.ok(waitTool);
     assert.equal(waitTool.inputSchema.properties.ids.type, 'array');
     assert.deepEqual(waitTool.inputSchema.required, ['cwd']);
-    const flowTool = list.result.tools.find((t) => t.name === 'acw_flow');
+    const flowTool = list.result.tools.find((t) => t.name === 'acw_swarm');
     assert.ok(flowTool);
     assert.match(flowTool.description, /\.acw\/flows\/<name>\/flow\.mjs/);
 

@@ -1,4 +1,4 @@
-// Directive workflows turn a plain `/acw-flow 使用 /acw-codex审查代码 /acw-cursor复查代码
+// Directive workflows turn a plain `/acw-swarm 使用 /acw-codex审查代码 /acw-cursor复查代码
 // /acw-claude给出总结` request into an ordered, context-carrying pipeline without
 // requiring a `.mjs` file. Each `/acw-<target>` token starts one step; the text up to
 // the next token (or the end) is that step's task.
@@ -34,7 +34,7 @@ function renderPriorBlock(prior) {
 
 function buildStepPrompt({ plan, step, index, total, prior, basePrompt, parallel = false }) {
   const parts = [
-    `[acw-flow 指令式工作流 · 第 ${index + 1}/${total} 步 · ${step.token}]`,
+    `[acw-swarm 指令式工作流 · 第 ${index + 1}/${total} 步 · ${step.token}]`,
     `原始工作流指令：${plan.raw}`,
   ];
   if (parallel) {

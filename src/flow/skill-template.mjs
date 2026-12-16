@@ -168,10 +168,10 @@ function renderDirectiveChainSection(cmd) {
   return (
     `## Directive Workflows (no \`.mjs\` needed)\n\n` +
     `Write an ordered chain of \`/acw-<target>\` tokens straight into the request; ` +
-    `\`acw_flow\` builds a pipeline at runtime. Each token starts one step, the text up ` +
+    `\`acw_swarm\` builds a pipeline at runtime. Each token starts one step, the text up ` +
     `to the next token is that step's task, every step receives all previous steps' ` +
     `outputs as context, and \`acw_wait\` returns a Markdown report of the whole chain.\n\n` +
-    `- **MCP**: \`acw_flow({ cwd, flow: "directive", prompt: "${chain}" })\` -> ` +
+    `- **MCP**: \`acw_swarm({ cwd, flow: "directive", prompt: "${chain}" })\` -> ` +
     `\`acw_wait({ cwd, id: "<flow-id>" })\`\n` +
     `- **CLI**: \`${cmd} flow directive --stdin --json\` (full chain on stdin)\n` +
     `- **One-shot CLI**: \`${cmd} flow "使用 /acw-codex审查代码 /acw-cursor复查代码" --json\`\n\n` +
@@ -195,7 +195,7 @@ export function renderAgyFlowSkill({ acwBin = ACW_BIN_PATH, platform = process.p
   const cmd = cliCommandPrefix(acwBin);
   const useInlineWait = platform === 'win32';
   const desc =
-    'Programmable cross-harness workflows (`acw-flow`). ' +
+    'Programmable cross-harness workflows (`acw-swarm`). ' +
     'Orchestrate `agy`, `codex`, `claude`, `dsh`, `grok`, `cursor`, and `kiro` with `agent`, ' +
     '`synthesize`, ' +
     '`orchestrate`, and `refine` primitives out-of-process without bloating host context.';
@@ -220,8 +220,8 @@ export function renderAgyFlowSkill({ acwBin = ACW_BIN_PATH, platform = process.p
       `- Stage profile & PR diagram: \`${cmd} flow trace [<flow-id>] [--markdown|--json]\` ` +
       `(every completed flow also appends a bottleneck profile footer automatically)\n\n`;
   return (
-    `---\nname: acw-flow\ndescription: ${desc}\n---\n\n` +
-    `# acw-flow — Cross-Harness Programmable Workflows\n\n` +
+    `---\nname: acw-swarm\ndescription: ${desc}\n---\n\n` +
+    `# acw-swarm — Cross-Harness Programmable Workflows\n\n` +
     `${FLOW_STORAGE_NOTE} for multi-step orchestration.\n\n` +
     launchSection +
     renderDirectiveChainSection(cmd) +
@@ -231,18 +231,18 @@ export function renderAgyFlowSkill({ acwBin = ACW_BIN_PATH, platform = process.p
 
 export function renderCodexFlowSkill({
   acwBin = ACW_BIN_PATH,
-  name = 'flow',
-  invocation = '$acw:flow',
+  name = 'swarm',
+  invocation = '$acw:swarm',
 } = {}) {
   const cmd = cliCommandPrefix(acwBin);
   const desc =
-    'Programmable cross-harness workflows via AxisCrossWeave (`acw_flow` MCP ' +
+    'Programmable cross-harness workflows via AxisCrossWeave (`acw_swarm` MCP ' +
     'or `acw flow` CLI) using `agent`, `synthesize`, `orchestrate`, and `refine` primitives.';
   return (
     `---\nname: ${name}\ndescription: ${desc}\n---\n\n` +
     `# ${invocation} — Cross-Harness Programmable Workflows\n\n` +
-    `${FLOW_STORAGE_NOTE} via \`acw_flow\` (preferred) or CLI:\n\n` +
-    `- **MCP**: \`acw_flow({ cwd, flow: "<name-or-path>", prompt: "<prompt>" })\` -> ` +
+    `${FLOW_STORAGE_NOTE} via \`acw_swarm\` (preferred) or CLI:\n\n` +
+    `- **MCP**: \`acw_swarm({ cwd, flow: "<name-or-path>", prompt: "<prompt>" })\` -> ` +
     `\`acw_wait({ cwd, id: "<flow-id>", timeout: "30m" })\`\n` +
     `- **CLI fallback**: \`${cmd} flow <name-or-path> --prompt "<prompt>"\` -> ` +
     `\`${cmd} wait <flow-id> --timeout 30m\` (profile: \`${cmd} flow trace [<flow-id>] ` +
@@ -252,7 +252,7 @@ export function renderCodexFlowSkill({
   );
 }
 
-/** Cursor Agent Plugin variant: `/acw-flow` instead of Codex's `$acw:flow`. */
+/** Cursor Agent Plugin variant: `/acw-swarm` instead of Codex's `$acw:swarm`. */
 export function renderCursorFlowSkill(options = {}) {
-  return renderCodexFlowSkill({ ...options, name: 'acw-flow', invocation: '/acw-flow' });
+  return renderCodexFlowSkill({ ...options, name: 'acw-swarm', invocation: '/acw-swarm' });
 }

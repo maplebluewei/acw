@@ -1,0 +1,51 @@
+<Slide style={{
+  width: 1280, height: 720, background: '#080B16', padding: 0,
+  fontFamily: 'Arial', eaFontFamily: 'Source Han Sans SC',
+}}>
+  <Box style={{ position: 'absolute', top: 0, left: 0, width: 1280, height: 4,
+    background: 'linear-gradient(90deg, #4F8DFF 0%, #8B7CFF 50%, #2DD4BF 100%)' }} />
+  <Box style={{ position: 'absolute', bottom: 0, left: 0, width: 1280, height: 46,
+    flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',
+    paddingLeft: 64, paddingRight: 64, borderTop: '1px solid #1A2240' }}>
+    <Box style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+      <Box style={{ width: 8, height: 8, background: '#4F8DFF', borderRadius: 2 }} />
+      <Text style={{ fontSize: 13, color: '#6B7690' }}>AxisCrossWeave · 跨生态智能体编排层</Text>
+    </Box>
+    <Text style={{ fontSize: 13, color: '#6B7690' }}>03 / 14</Text>
+  </Box>
+
+  <Box style={{ position: 'relative', height: 664, padding: '52px 64px 0 64px' }}>
+    <Text style={{ fontSize: 14, color: '#4F8DFF', letterSpacing: 3, fontWeight: 'bold' }}>02 · 核心痛点</Text>
+    <Text style={{ fontSize: 37, fontWeight: 'bold', color: '#FFFFFF', marginTop: 10, lineHeight: 1.2 }}>
+      人，正在成为 AI 协作链路里最慢的那一段
+    </Text>
+    <Text style={{ fontSize: 18, color: '#9AA6C0', marginTop: 10 }}>
+      跨生态协作，卡在四道墙；现有方案无一真正做到异构智能体之间的对等异步协作。
+    </Text>
+
+    <Box style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 20, marginTop: 26 }}>
+      {[
+        { n: '01', t: '生态墙', d: '每家客户端只调自家模型，工作流失控在专有 DSL 里，跨宿主调用无门。', c: '#4F8DFF' },
+        { n: '02', t: '上下文墙', d: '人工复制粘贴交接提示词，主对话被中间过程塞满，上下文迅速通货膨胀。', c: '#8B7CFF' },
+        { n: '03', t: '同步墙', d: '等一个任务跑完才能派下一个，人肉盯屏、串行阻塞，算力空转。', c: '#2DD4BF' },
+        { n: '04', t: '锁死墙', d: 'API 代理与模型路由方案，牺牲原生工具循环与客户端专属能力。', c: '#F0A35E' },
+      ].map(item => (
+        <Box key={item.n} style={{ width: 548, padding: 22, background: '#111730',
+          border: '1px solid #232C4A', borderRadius: 8 }}>
+          <Box style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
+            <Text style={{ fontSize: 32, fontWeight: 'bold', color: item.c }}>{item.n}</Text>
+            <Text style={{ fontSize: 24, fontWeight: 'bold', color: '#E8EDF7' }}>{item.t}</Text>
+          </Box>
+          <Text style={{ fontSize: 17, color: '#A7B2CC', marginTop: 12, lineHeight: 1.55 }}>{item.d}</Text>
+        </Box>
+      ))}
+    </Box>
+
+    <Box style={{ marginTop: 24, padding: '16px 22px', background: 'rgba(139,124,255,0.12)',
+      borderLeft: '3px solid #8B7CFF', borderRadius: 6 }}>
+      <Text style={{ fontSize: 18, color: '#E8EDF7', lineHeight: 1.5 }}>
+        结论：需要一层留在原生客户端里、让 AI 自己跨生态协作的<span style={{ color: '#8B7CFF', fontWeight: 'bold' }}>对等异步编排层</span>。
+      </Text>
+    </Box>
+  </Box>
+</Slide>

@@ -1,0 +1,73 @@
+<Slide style={{
+  width: 1280, height: 720, background: 'linear-gradient(160deg, #0A1030 0%, #080B16 60%)', padding: 0,
+  fontFamily: 'Arial', eaFontFamily: 'Source Han Sans SC',
+}}>
+  <Box style={{ position: 'absolute', top: 0, left: 0, width: 1280, height: 4,
+    background: 'linear-gradient(90deg, #4F8DFF 0%, #8B7CFF 50%, #2DD4BF 100%)' }} />
+  <Box style={{ position: 'absolute', top: -140, right: -100, width: 520, height: 520,
+    borderRadius: 260, background: 'radial-gradient(circle, rgba(79,141,255,0.18) 0%, transparent 70%)' }} />
+  <Box style={{ position: 'absolute', bottom: 0, left: 0, width: 1280, height: 46,
+    flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',
+    paddingLeft: 64, paddingRight: 64, borderTop: '1px solid #1A2240' }}>
+    <Box style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+      <Box style={{ width: 8, height: 8, background: '#4F8DFF', borderRadius: 2 }} />
+      <Text style={{ fontSize: 13, color: '#6B7690' }}>AxisCrossWeave · 跨生态智能体编排层</Text>
+    </Box>
+    <Text style={{ fontSize: 13, color: '#6B7690' }}>05 / 14</Text>
+  </Box>
+
+  <Box style={{ position: 'relative', height: 664, padding: '52px 64px 0 64px' }}>
+    <Text style={{ fontSize: 14, color: '#4F8DFF', letterSpacing: 3, fontWeight: 'bold' }}>04 · 核心能力一</Text>
+    <Text style={{ fontSize: 37, fontWeight: 'bold', color: '#FFFFFF', marginTop: 10, lineHeight: 1.2 }}>
+      异步委派协议：发出即走，把等待交给系统
+    </Text>
+
+    <Table style={{ width: 1152, height: 276, marginTop: 24 }}
+      defaultTextStyle={{ fontSize: 17, textAlign: 'left', color: '#C9D3EC' }}
+      defaultCellStyle={{ background: { color: '#0E1430' } }}
+      cells={[
+        [
+          { text: '原语', textStyle: { bold: true, color: '#9FB6FF', fontSize: 17 }, cellStyle: { background: { color: '#1C2652' } } },
+          { text: '作用', textStyle: { bold: true, color: '#9FB6FF', fontSize: 17 }, cellStyle: { background: { color: '#1C2652' } } },
+          { text: '技术细节', textStyle: { bold: true, color: '#9FB6FF', fontSize: 17 }, cellStyle: { background: { color: '#1C2652' } } },
+        ],
+        [
+          { text: 'acw_send', textStyle: { bold: true, color: '#4F8DFF' } },
+          '后台派发，立即返回 job_id', '独立进程分离，宿主上下文零占用',
+        ],
+        [
+          { text: 'acw_wait', cellStyle: { background: { color: '#11183A' } }, textStyle: { bold: true, color: '#8B7CFF' } },
+          { text: '静默等待，支持批量 WaitAll', cellStyle: { background: { color: '#11183A' } } },
+          { text: '全 Settled 屏障，一次收敛多路并行结果', cellStyle: { background: { color: '#11183A' } } },
+        ],
+        [
+          { text: 'acw_observe', textStyle: { bold: true, color: '#2DD4BF' } },
+          '按需查看进度快照', '≤ 8 KiB 有界 JSON，绝不倾倒完整轨迹',
+        ],
+        [
+          { text: 'acw_continue', cellStyle: { background: { color: '#11183A' } }, textStyle: { bold: true, color: '#F0A35E' } },
+          { text: '在原会话续接追问', cellStyle: { background: { color: '#11183A' } } },
+          { text: '映射各宿主原生 resume 命令，保持上下文连续', cellStyle: { background: { color: '#11183A' } } },
+        ],
+      ]}
+    />
+
+    <Box style={{ flexDirection: 'row', gap: 18, marginTop: 26 }}>
+      {[
+        { t: '渐进式披露', d: '完整思考留在后台，只给 ≤ 8 KB 快照', c: '#4F8DFF' },
+        { t: '非阻塞', d: '发出即走，主对话始终清爽', c: '#8B7CFF' },
+        { t: '可恢复', d: '原会话续接，上下文连续', c: '#2DD4BF' },
+      ].map(item => (
+        <Box key={item.t} style={{ flex: 1, padding: '18px 20px', background: '#111730',
+          border: '1px solid #232C4A', borderRadius: 8 }}>
+          <Text style={{ fontSize: 20, fontWeight: 'bold', color: item.c }}>{item.t}</Text>
+          <Text style={{ fontSize: 16, color: '#A7B2CC', marginTop: 8, lineHeight: 1.5 }}>{item.d}</Text>
+        </Box>
+      ))}
+    </Box>
+
+    <Text style={{ fontSize: 18, color: '#9FB6FF', marginTop: 24, fontWeight: 'bold' }}>
+      = 真正的并行智能体调度：非阻塞 + 批处理 + 可恢复
+    </Text>
+  </Box>
+</Slide>

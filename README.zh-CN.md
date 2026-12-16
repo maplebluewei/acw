@@ -9,15 +9,15 @@
 <p align="center">
   <a href="https://antigravity.google/product/antigravity-cli"><img src="assets/badges/antigravity-plugin.svg" height="20" alt="Antigravity: plugin"></a> <a href="https://developers.openai.com/codex/"><img src="assets/badges/codex-plugin.svg" height="20" alt="Codex: plugin"></a> <a href="#安装"><img src="assets/badges/dsh-plugin.svg" height="20" alt="DeepSeek Harness: plugin"></a><br>
   <a href="https://claude.com/claude-code"><img src="assets/badges/claude-code-plugin.svg" height="20" alt="Claude Code: plugin"></a> <a href="#安装"><img src="assets/badges/grok-plugin.svg" height="20" alt="Grok Build: plugin"></a><br>
-  <a href="#acw-flow"><img src="assets/badges/acw-flow.svg" height="20" alt="acw-flow: workflow"></a> <a href="LICENSE"><img src="assets/badges/license-mit.svg" height="20" alt="license: MIT"></a>
+  <a href="#acw-swarm"><img src="assets/badges/acw-swarm.svg" height="20" alt="acw-swarm: workflow"></a> <a href="LICENSE"><img src="assets/badges/license-mit.svg" height="20" alt="license: MIT"></a>
 </p>
 
 **跨 Coding Agent 的统一后台协作——让 Claude Code、Codex、Antigravity、DeepSeek Harness、Grok Build、Cursor Agent CLI 与 Kiro CLI 互相调用。**
-零运行时依赖的本地 CLI、原生宿主插件与 stdio MCP Server，既能一句话在后台随手派活，也能把高频配合写成可复用的跨客户端工作流（[`acw-flow`](#acw-flow)）。
+零运行时依赖的本地 CLI、原生宿主插件与 stdio MCP Server，既能一句话在后台随手派活，也能把高频配合写成可复用的跨客户端工作流（[`acw-swarm`](#acw-swarm)）。
 
 [![AxisCrossWeave 连接 Antigravity、Codex、Claude Code、DeepSeek Harness、Grok Build、Cursor Agent CLI 与 Kiro CLI](assets/design.png)](assets/design.svg)
 
-<p align="center"><a href="#安装"><b>安装</b></a> · <a href="#常见用法"><b>常见用法</b></a> · <a href="#acw-panel"><b>acw panel</b></a> · <a href="#acw-flow"><b>acw-flow</b></a> · <a href="#底层机制"><b>底层机制</b></a> · <a href="#与同类方案对比"><b>方案对比</b></a> · <a href="#faq"><b>FAQ</b></a></p>
+<p align="center"><a href="#安装"><b>安装</b></a> · <a href="#常见用法"><b>常见用法</b></a> · <a href="#acw-panel"><b>acw panel</b></a> · <a href="#acw-swarm"><b>acw-swarm</b></a> · <a href="#底层机制"><b>底层机制</b></a> · <a href="#与同类方案对比"><b>方案对比</b></a> · <a href="#faq"><b>FAQ</b></a></p>
 
 ## 40 秒演示
 
@@ -27,7 +27,7 @@ https://github.com/user-attachments/assets/43384bfd-ca36-4d6b-9074-84ca5257cc20
 
 各家强力编程模型，往往都是在自家配套的客户端和工具链里调教得最好——所以真正该被调用的最小单位其实是**“模型 + 它自家的原生客户端”**。不同模型各有擅长：**Gemini 4 Carbon**（`agy`）适合做架构设计和方案规划，**GPT-6.2-Sol**（`codex`）适合深挖代码漏洞做 Review，**GPT-6.1-Terra**（`codex`）适合配合 Codex 直接操作浏览器测页面，而 **Claude**（`claude`）写前端界面和交互细节很稳。以前想把它们配合起来，只能人肉在不同窗口之间来回复制粘贴“传话”；现在可以让当前对话里的 AI 直接把活派给另一家。
 
-AxisCrossWeave 把跨客户端派活做成了**默认丢到后台跑、结果按需看**的模式：主对话把任务发出去之后不会卡住，也不会被对方翻文件、跑命令的过程刷屏，平时只收回总结好的结论，真要盯进度或查完整执行记录时再拉取即可。临时找帮手用 `/acw-<工具>` 一句话派活；经常重复的多步闭环，直接用 [`acw-flow`](#acw-flow) 沉淀成不挑宿主的跨客户端工作流反复调用。
+AxisCrossWeave 把跨客户端派活做成了**默认丢到后台跑、结果按需看**的模式：主对话把任务发出去之后不会卡住，也不会被对方翻文件、跑命令的过程刷屏，平时只收回总结好的结论，真要盯进度或查完整执行记录时再拉取即可。临时找帮手用 `/acw-<工具>` 一句话派活；经常重复的多步闭环，直接用 [`acw-swarm`](#acw-swarm) 沉淀成不挑宿主的跨客户端工作流反复调用。
 
 ![Why AxisCrossWeave 极简线条插画：从人肉传话（You are the router）变成让 AI 之间直接互相派活（Agents orchestrate peers）](assets/why.png)
 
@@ -70,7 +70,8 @@ npm run panel                   # 等价于 `acw panel`
 
 - **三层扫描**：CLI 二进制（`resolveTargetBinary` + 并发、带超时的 `--version` 探测，30 秒缓存）、宿主 App / 配置痕迹、acw 插件挂载（清单与版本漂移）。状态分 `ready`、`plugin_only`、`app_only`、`needs_install`、`unavailable`。卡片展示各宿主官方像素图标、名称与主版本号，由实时扫描结果驱动，不是写死的列表。
 - **选择宿主**：点击卡片任意位置即可选中（委派表单默认选第一个可用宿主），可复制 `/acw-<宿主>` 指令、发起委派、安装 / 更新该宿主插件（均需明确确认）；不可用的宿主在下拉框中禁用。
-- **任务面板**：内嵌现有 `AcwBoard.mount()`，代码零改动 —— 本会话 / 工作区 / 工作流三视图、流程图、详情与取消行为完全一致；面板委派的任务借助稳定的面板 session id 归入「本会话」。每张任务卡片带删除按钮，可永久删除任务及其产物（运行中的任务需先取消）；「全局任务」视图汇总 `~/.acw/trajectories` 下跨工作区任务。
+- **`/acw` 指令面板**：在任务输入框敲 `/acw` 即可从实时宿主列表给出的全部命令中筛选，也可直接用 `/acw-<宿主>` 前缀调用任意命令（如 `/acw-codex 审查这个 diff`）。`/acw-swarm`（「蜂群」）是面板独有的可选宿主，由内置的 `acw_swarm` 工具承载：粘贴 `/acw-*` 指令链即可发起蜂群编排，不依赖任何对等 CLI。
+- **任务面板**：内嵌现有 `AcwBoard.mount()`，代码零改动 —— 本会话 / 工作区 / 蜂群三视图、流程图、详情与取消行为完全一致；面板委派的任务借助稳定的面板 session id 归入「本会话」。每张任务卡片带删除按钮，可永久删除任务及其产物（运行中的任务需先取消）；「全局任务」视图汇总 `~/.acw/trajectories` 下跨工作区任务。
 - **本机且安全**：只监听 `127.0.0.1`、`no-store`、写接口随机 token、工作区白名单、默认只读。零运行时依赖、不新增持久化状态、不改 CLI / MCP 契约。
 - 当 shell 的 `$HOME` 与真实用户目录不一致时，用 `--home`（或 `ACW_PANEL_HOME`）指定，否则会漏掉插件挂载；`ACW_PANEL_TOKEN` 可固定 token。`acw panel --json` 会输出 `url`、`token`、`session_id`、`home` 与 `workspace`，便于脚本调用。
 
@@ -111,11 +112,11 @@ npm run panel                   # 等价于 `acw panel`
 
 </details>
 
-<a id="acw-flow"></a>
+<a id="acw-swarm"></a>
 
-## <img src="assets/icons/acw-flow.svg" width="22" height="22" alt=""> acw-flow 工作流
+## <img src="assets/icons/acw-swarm.svg" width="22" height="22" alt=""> acw-swarm 工作流
 
-各家客户端内置的工作流一般只能调自家模型；`acw-flow` 不绑定特定宿主或私有 DSL，在 `.acw/flows/<name>/flow.mjs`（或全局 `~/.acw/flows/`，纯 `.mjs` 零运行时依赖，同目录 `.md` 可直接 `import`）写好后，就能从任意客户端发起。`acw/flow` 提供的四个原语直接对应 [_Building Effective Agents_](https://www.anthropic.com/research/building-effective-agents) 里的几类基础工作流模式：
+各家客户端内置的工作流一般只能调自家模型；`acw-swarm` 不绑定特定宿主或私有 DSL，在 `.acw/flows/<name>/flow.mjs`（或全局 `~/.acw/flows/`，纯 `.mjs` 零运行时依赖，同目录 `.md` 可直接 `import`）写好后，就能从任意客户端发起。`acw/flow` 提供的四个原语直接对应 [_Building Effective Agents_](https://www.anthropic.com/research/building-effective-agents) 里的几类基础工作流模式：
 
 | 原语                            | 说明                                                                                                                                                                                                                                                                                                   |
 | :------------------------------ | :----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -124,23 +125,23 @@ npm run panel                   # 等价于 `acw panel`
 | **`orchestrate(prompt, opts)`** | **Orchestrator-Workers**：由 `lead` 在运行时按需拆解复杂任务，从 `workers` 名册动态并发派发 `0..N` 个子任务，执行完返回 `lead` 自身可继续追问的 `Session`。                                                                                                                                            |
 | **`refine(session, opts)`**     | **Evaluator-Optimizer**：由 `evaluator`（独立评审模型或 JS 校验函数）基于轻量 L0 Git 变更清单做审查，未通过时通过 `.continue()` 把修改意见带回原 `session` 迭代修复，直到 `pass` 或遇到真正的 P0 `blocked` 停下。                                                                                      |
 
-> `/acw-flow` _“运行 `dev` 修复重试锁边界问题（#20）。”_
+> `/acw-swarm` _“运行 `dev` 修复重试锁边界问题（#20）。”_
 
-**指令式工作流——不需要写 `.mjs`。** 直接把工作流写进指令里，`acw_flow` 会在运行时拼出一条有序流水线：每个 `/acw-<target>` 标记就是一个步骤，标记后到下一个标记之间的文字是该步骤的任务，每一步都能拿到前面所有步骤的输出作为上下文，最后用 `acw_wait` 收一份整条链路的 Markdown 汇总报告：
+**指令式工作流——不需要写 `.mjs`。** 直接把工作流写进指令里，`acw_swarm` 会在运行时拼出一条有序流水线：每个 `/acw-<target>` 标记就是一个步骤，标记后到下一个标记之间的文字是该步骤的任务，每一步都能拿到前面所有步骤的输出作为上下文，最后用 `acw_wait` 收一份整条链路的 Markdown 汇总报告：
 
-> `/acw-flow 使用 /acw-codex审查代码  /acw-cursor复查代码  /acw-claude给出总结`
+> `/acw-swarm 使用 /acw-codex审查代码  /acw-cursor复查代码  /acw-claude给出总结`
 
-调用 `acw_flow({ cwd, flow: "directive", prompt: "<整条指令>" })`（命令行等价写法：`acw flow directive --stdin --json`，指令串走 stdin）。当指令串放在 `prompt` 里时 `flow` 可以省略；`auto` / `inline` / `chain` / `pipeline` 都是别名，也可以把整条串直接填进 `flow`。`$acw:codex`、`/acw:codex`、`acw-codex` 同样能识别，中文任务可以紧贴标记（`/acw-codex审查代码`）。开头的「只读 / read-only」会让所有步骤只读，写在某一步自己的文字里则只作用于该步骤。已保存的 `.mjs` 流永远不会被劫持，哪怕 prompt 里顺口提到了 `/acw-codex`。`acw flow list --json` 会在 `builtins: [{ name: "directive" }]` 里列出它。
+调用 `acw_swarm({ cwd, flow: "directive", prompt: "<整条指令>" })`（命令行等价写法：`acw flow directive --stdin --json`，指令串走 stdin）。当指令串放在 `prompt` 里时 `flow` 可以省略；`auto` / `inline` / `chain` / `pipeline` 都是别名，也可以把整条串直接填进 `flow`。`$acw:codex`、`/acw:codex`、`acw-codex` 同样能识别，中文任务可以紧贴标记（`/acw-codex审查代码`）。开头的「只读 / read-only」会让所有步骤只读，写在某一步自己的文字里则只作用于该步骤。已保存的 `.mjs` 流永远不会被劫持，哪怕 prompt 里顺口提到了 `/acw-codex`。`acw flow list --json` 会在 `builtins: [{ name: "directive" }]` 里列出它。
 
 **并行阶段。** 给同一批次里的每一步都加上「并行 / 同时 / parallel」标记：同目标的标记步骤会合并成一个并行阶段（`Promise.all` 分叉），彼此只共享上一阶段的输出、互相看不到对方结果。出现「汇总 / 总结 / 串行」关键字或换了目标，就以 join 收尾这一批：
 
-> `/acw-flow 使用 /acw-codex审查代码  /acw-cursor并行复查A  /acw-cursor并行复查B  /acw-claude汇总给出总结`
+> `/acw-swarm 使用 /acw-codex审查代码  /acw-cursor并行复查A  /acw-cursor并行复查B  /acw-claude汇总给出总结`
 
-![acw-flow 指令链动态演示：一条 /acw-flow 指令被解析成串行的 codex 审查、可并行的双分支 cursor 复查 fork/join 阶段、以及串行的 claude 汇总；工作流视图里每个节点依次从 running 点亮到 done，最后 acw_wait 返回 Markdown 汇总报告](assets/cuj-acw-flow-directive.svg)
+![acw-swarm 指令链动态演示：一条 /acw-swarm 指令被解析成串行的 codex 审查、可并行的双分支 cursor 复查 fork/join 阶段、以及串行的 claude 汇总；工作流视图里每个节点依次从 running 点亮到 done，最后 acw_wait 返回 Markdown 汇总报告](assets/cuj-acw-swarm-directive.svg)
 
 对于具名 `.mjs` 流，后台运行器还会自动做阶段耗时画像——把 `dev/flow.mjs` 独立派发出去，跨 Cursor Agent CLI（账号默认模型）与 GPT-6.2-Sol (high) 执行，再查看按真实时长比例的泳道追踪：
 
-![acw-flow 动态演示：在桌面编程应用内敲入 /acw-flow 后台独立派发 dev/flow.mjs，逐行驱动 Cursor Agent CLI（账号默认模型）与 GPT-6.2-Sol (high) 的双轮评审闭环，并按真实时长比例生成泳道追踪与瓶颈画像](assets/cuj-acw-flow.svg)
+![acw-swarm 动态演示：在桌面编程应用内敲入 /acw-swarm 后台独立派发 dev/flow.mjs，逐行驱动 Cursor Agent CLI（账号默认模型）与 GPT-6.2-Sol (high) 的双轮评审闭环，并按真实时长比例生成泳道追踪与瓶颈画像](assets/cuj-acw-swarm.svg)
 
 宿主会在后台独立进程跑完整个流程（也可以直接让 AI 帮你写好工作流脚本），不占主对话上下文，跑完自动附带阶段耗时与瓶颈画像（支持通过 `trace.upsertIn(prBody)` 将 Mermaid 执行图直接写入 PR 描述）。本仓库自用的并行审查与精简示例见 [`.acw/flows/review/flow.mjs`](.acw/flows/review/flow.mjs)。
 
@@ -247,7 +248,7 @@ grok plugin uninstall acw
 grok plugin install ~/.acw/grok-plugin --trust
 ```
 
-该命令会在 `~/.acw/grok-plugin/` 生成自包含插件（`skills/acw-*` + `commands/acw-*.md`），于是 Grok Build 注册的是 `/acw-codex`、`/acw-flow` 等斜杠命令。Grok 按插件 skill 的 frontmatter `name` 原样注册，只有名字冲突时才加插件名限定；直接从 marketplace 安装仓库根会变成裸名 `/kiro`、`/cursor`。重启 Grok Build 后生效。
+该命令会在 `~/.acw/grok-plugin/` 生成自包含插件（`skills/acw-*` + `commands/acw-*.md`），于是 Grok Build 注册的是 `/acw-codex`、`/acw-swarm` 等斜杠命令。Grok 按插件 skill 的 frontmatter `name` 原样注册，只有名字冲突时才加插件名限定；直接从 marketplace 安装仓库根会变成裸名 `/kiro`、`/cursor`。重启 Grok Build 后生效。
 
 **Cursor（Agent Plugins 1.0.0）**
 
@@ -265,7 +266,7 @@ git clone https://github.com/maplebluewei/acw.git ~/.acw/repo
 node ~/.acw/repo/bin/acw.mjs install --host kiro
 ```
 
-该命令会写三样东西：全局 Agent Skills 到 `~/.kiro/skills/acw-*/SKILL.md`（于是 `/acw-codex`、`/acw-flow` 等可以直接当斜杠命令用）；全局自定义 agent 到 `~/.kiro/agents/acw.json`（内含常驻指令、`@acw` 工具集，以及预先放行的 `mcp acw/*` 与 `skill acw-*` 权限规则）；把 `acw` stdio server 合并进 `~/.kiro/settings/mcp.json`（不会覆盖你已有的 server 和 `powers` 段）。用 `kiro-cli --agent acw chat` 启动；默认 agent 也会自动加载这些技能。
+该命令会写三样东西：全局 Agent Skills 到 `~/.kiro/skills/acw-*/SKILL.md`（于是 `/acw-codex`、`/acw-swarm` 等可以直接当斜杠命令用）；全局自定义 agent 到 `~/.kiro/agents/acw.json`（内含常驻指令、`@acw` 工具集，以及预先放行的 `mcp acw/*` 与 `skill acw-*` 权限规则）；把 `acw` stdio server 合并进 `~/.kiro/settings/mcp.json`（不会覆盖你已有的 server 和 `powers` 段）。用 `kiro-cli --agent acw chat` 启动；默认 agent 也会自动加载这些技能。
 
 </details>
 
@@ -314,7 +315,7 @@ _后续还会陆续接入更多工具——AxisCrossWeave 的驱动层设计得�
 
 | 方案类别                   | 代表项目                                     | 与 AxisCrossWeave 的核心区别                                                                                                                                                          |
 | :------------------------- | :------------------------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| **单向 / 点对点桥接插件**  | `openai/codex-plugin-cc`                     | 聚焦于单一宿主调用单一目标（如仅 Claude Code → Codex）。AxisCrossWeave 支持**多端对称互调**，补齐了多任务批量 `WaitAll`、跨 worktree 侧边栏与可编程工作流 `acw-flow`。                |
+| **单向 / 点对点桥接插件**  | `openai/codex-plugin-cc`                     | 聚焦于单一宿主调用单一目标（如仅 Claude Code → Codex）。AxisCrossWeave 支持**多端对称互调**，补齐了多任务批量 `WaitAll`、跨 worktree 侧边栏与可编程工作流 `acw-swarm`。               |
 | **中心化多端工作台**       | T3 Code、Orca、Multica、AgentsRoom           | 提供独立的桌面 IDE 或任务看板，由人类在新界面里切分支和建会话。AxisCrossWeave 是**去中心化插件与 CLI**：留在你原本的主力客户端里，由当前主 Agent 按需在后台自主派活。                 |
 | **API 反代与模型路由**     | `claude-code-router`、`9router`、CLIProxyAPI | 在同一个外壳里替换底层模型 API，容易损失原生工具链调教与独占能力。AxisCrossWeave 直接本地调用官方原生无头 CLI，始终保留完整的 **`Model × Harness`**（如 Codex Terra 浏览器控制）。    |
 | **手动 Git Worktree 切换** | Shell 脚本、多终端窗口手动复制               | 需要人工来回传话、盯进度与搬运 Diff。AxisCrossWeave 自动处理非阻塞派发（`send`/`wait`）、限长 `<= 8 KiB` 进度查看（`observe`）以及多阶段闭环（`synthesize`/`orchestrate`/`refine`）。 |
@@ -329,7 +330,7 @@ _后续还会陆续接入更多工具——AxisCrossWeave 的驱动层设计得�
 
 ### 怎么把 Claude Code、Codex、Antigravity 串成一个工作流？
 
-临时派活直接用 `/acw-<工具>`；固定重复的多阶段配合（如跨模型方案评审 → 并行开发 → 独立 Review 回炉）可以写成 `.acw/flows/<name>/flow.mjs`，用 `acw/flow` 的四个原语（`agent`、`synthesize`、`orchestrate`、`refine`）编排，从任意客户端通过 `/acw-flow` 后台拉起。
+临时派活直接用 `/acw-<工具>`；固定重复的多阶段配合（如跨模型方案评审 → 并行开发 → 独立 Review 回炉）可以写成 `.acw/flows/<name>/flow.mjs`，用 `acw/flow` 的四个原语（`agent`、`synthesize`、`orchestrate`、`refine`）编排，从任意客户端通过 `/acw-swarm` 后台拉起。
 
 ### 需要换 IDE、额外配 API Key 或搭反向代理吗？
 

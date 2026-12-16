@@ -361,7 +361,7 @@ if (prompt.includes('OPEN_PR_STEP')) {
     `Status: DONE\nOpened PR on session=${parsed.sessionId} resumed=${parsed.resumed}`
   );
 }
-if (prompt.includes('[acw-flow orchestrate]')) handleOrchestratorPrompt();
+if (prompt.includes('[acw-swarm orchestrate]')) handleOrchestratorPrompt();
 if (prompt.includes('[Refine Round ')) handleReworkPrompt();
 if (prompt.includes('[Refine Evaluation — Initial Check')) handleInitialEvalPrompt();
 if (prompt.includes('[Refine Evaluation — Confirmation Check')) handleConfirmEvalPrompt();

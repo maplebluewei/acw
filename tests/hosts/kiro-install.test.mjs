@@ -67,7 +67,7 @@ test('kiro host: skills are written for installed targets only', () => {
   });
 
   assert.equal(res.host, 'kiro');
-  for (const id of ['codex', 'claude', 'dsh', 'cursor', 'kiro', 'flow', 'jobs']) {
+  for (const id of ['codex', 'claude', 'dsh', 'cursor', 'kiro', 'swarm', 'jobs']) {
     assert.ok(fs.existsSync(path.join(roots.skillsRoot, `acw-${id}`, 'SKILL.md')), `acw-${id}`);
   }
   // agy / grok are not installed, so they must not be mounted without --force.

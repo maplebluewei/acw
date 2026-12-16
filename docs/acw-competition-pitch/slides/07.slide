@@ -1,0 +1,73 @@
+<Slide style={{
+  width: 1280, height: 720, background: 'linear-gradient(150deg, #0C1232 0%, #080B16 65%)', padding: 0,
+  fontFamily: 'Arial', eaFontFamily: 'Source Han Sans SC',
+}}>
+  <Box style={{ position: 'absolute', top: 0, left: 0, width: 1280, height: 4,
+    background: 'linear-gradient(90deg, #4F8DFF 0%, #8B7CFF 50%, #2DD4BF 100%)' }} />
+  <Box style={{ position: 'absolute', top: -120, left: -80, width: 460, height: 460,
+    borderRadius: 230, background: 'radial-gradient(circle, rgba(139,124,255,0.16) 0%, transparent 70%)' }} />
+  <Box style={{ position: 'absolute', bottom: 0, left: 0, width: 1280, height: 46,
+    flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',
+    paddingLeft: 64, paddingRight: 64, borderTop: '1px solid #1A2240' }}>
+    <Box style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+      <Box style={{ width: 8, height: 8, background: '#4F8DFF', borderRadius: 2 }} />
+      <Text style={{ fontSize: 13, color: '#6B7690' }}>AxisCrossWeave · 跨生态智能体编排层</Text>
+    </Box>
+    <Text style={{ fontSize: 13, color: '#6B7690' }}>07 / 14</Text>
+  </Box>
+
+  <Box style={{ position: 'relative', height: 664, padding: '52px 64px 0 64px' }}>
+    <Text style={{ fontSize: 14, color: '#4F8DFF', letterSpacing: 3, fontWeight: 'bold' }}>06 · 核心能力三</Text>
+    <Text style={{ fontSize: 37, fontWeight: 'bold', color: '#FFFFFF', marginTop: 10, lineHeight: 1.2 }}>
+      acw-swarm 蜂群：把一次性协作，沉淀为智能体程序
+    </Text>
+
+    <Table style={{ width: 1152, height: 180, marginTop: 14 }}
+      defaultTextStyle={{ fontSize: 16, textAlign: 'left', color: '#C9D3EC' }}
+      defaultCellStyle={{ background: { color: '#0E1430' } }}
+      cells={[
+        [
+          { text: '原语', textStyle: { bold: true, color: '#9FB6FF', fontSize: 16 }, cellStyle: { background: { color: '#1C2652' } } },
+          { text: '对应模式', textStyle: { bold: true, color: '#9FB6FF', fontSize: 16 }, cellStyle: { background: { color: '#1C2652' } } },
+          { text: '解决的问题', textStyle: { bold: true, color: '#9FB6FF', fontSize: 16 }, cellStyle: { background: { color: '#1C2652' } } },
+        ],
+        [{ text: 'agent()', textStyle: { bold: true, color: '#4F8DFF' } }, 'Prompt Chaining / Routing', '无状态智能体单元，可续接 Session'],
+        [
+          { text: 'synthesize()', cellStyle: { background: { color: '#11183A' } }, textStyle: { bold: true, color: '#8B7CFF' } },
+          { text: 'Parallelization (Voting)', cellStyle: { background: { color: '#11183A' } } },
+          { text: '多模型独立盲审，再汇总共识', cellStyle: { background: { color: '#11183A' } } },
+        ],
+        [{ text: 'orchestrate()', textStyle: { bold: true, color: '#2DD4BF' } }, 'Orchestrator-Workers', '主控动态拆解，并发派发子任务'],
+        [
+          { text: 'refine()', cellStyle: { background: { color: '#11183A' } }, textStyle: { bold: true, color: '#F0A35E' } },
+          { text: 'Evaluator-Optimizer', cellStyle: { background: { color: '#11183A' } } },
+          { text: '评审—返工闭环，直到通过或真阻断', cellStyle: { background: { color: '#11183A' } } },
+        ],
+      ]}
+    />
+
+    <Box style={{ flexDirection: 'row', gap: 20, marginTop: 14 }}>
+      <Box style={{ width: 720 }}>
+        <Text style={{ fontSize: 18, fontWeight: 'bold', color: '#E8EDF7' }}>指令链（零代码）：一句话编排带 fork/join 的流水线</Text>
+        <Box style={{ marginTop: 8, padding: 10, background: '#0E1430', border: '1px solid #232C4A', borderRadius: 8 }}>
+          <Image src="assets/cuj-acw-swarm-directive.svg" style={{ width: 696, height: 290, objectFit: 'contain' }} />
+        </Box>
+      </Box>
+      <Box style={{ width: 412, gap: 10, marginTop: 28 }}>
+        <Box style={{ padding: 16, background: '#111730', border: '1px solid #232C4A', borderRadius: 8 }}>
+          <Text style={{ fontSize: 17, fontWeight: 'bold', color: '#4F8DFF' }}>纯 .mjs · 零依赖</Text>
+          <Text style={{ fontSize: 15, color: '#A7B2CC', marginTop: 6, lineHeight: 1.5 }}>同目录 .md 提示词可直接 import</Text>
+        </Box>
+        <Box style={{ padding: 16, background: '#111730', border: '1px solid #232C4A', borderRadius: 8 }}>
+          <Text style={{ fontSize: 17, fontWeight: 'bold', color: '#8B7CFF' }}>并行语法</Text>
+          <Text style={{ fontSize: 15, color: '#A7B2CC', marginTop: 6, lineHeight: 1.5 }}>「并行 / 同时 / parallel」标记分叉，Promise.all 并发，汇总 join 收尾</Text>
+        </Box>
+        <Box style={{ padding: 16, background: 'rgba(45,212,191,0.10)', borderLeft: '3px solid #2DD4BF', borderRadius: 6 }}>
+          <Text style={{ fontSize: 16, color: '#E8EDF7', lineHeight: 1.5 }}>
+            杀手锏：协作从手工作坊变成<span style={{ color: '#2DD4BF', fontWeight: 'bold' }}>可编译的程序</span>。
+          </Text>
+        </Box>
+      </Box>
+    </Box>
+  </Box>
+</Slide>

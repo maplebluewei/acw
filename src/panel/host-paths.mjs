@@ -10,6 +10,9 @@ export const HOST_LABELS = {
   grok: 'Grok',
   cursor: 'Cursor',
   kiro: 'Kiro CLI',
+  // `/acw-swarm` is not a peer CLI: it is this repo's directive-chain runtime,
+  // exposed in the panel as a selectable "蜂群" host.
+  swarm: '蜂群',
 };
 
 export const HOST_COMMAND = Object.fromEntries(
@@ -52,7 +55,7 @@ function homeConfigs(home, env) {
   };
 }
 
-function pluginRoots(home, env) {
+function pluginMountRoots(home, env) {
   const acwHome = env.ACW_HOME || env.ACW_CONFIG_DIR || path.join(home, '.acw');
   return {
     agy: [env.ACW_AGY_PLUGINS_DIR || path.join(home, '.gemini', 'config', 'plugins')].map((root) =>
@@ -90,21 +93,73 @@ export function resolvePanelHome(rawHome) {
   return path.resolve(candidate);
 }
 
-export function buildHostPathSpecs({ home, env = process.env, platform = process.platform } = {}) {
-  const resolvedHome = resolvePanelHome(home);
-  const apps = platform === 'win32' ? winApps(resolvedHome, env) : POSIX_APPS;
-  const configs = homeConfigs(resolvedHome, env);
-  const roots = pluginRoots(resolvedHome, env);
+// Sandboxed agent runtimes frequently override HOME with a per-agent profile
+// such as `<realHome>/.wb-home-1`, while the coding hosts and their acw plugins
+// are installed under the real user home. Scan both so hosts are not missed.
+const SANDBOX_HOME_BASENAME = /^\.[a-z0-9][a-z0-9._-]*-home-\d+$/iu;
+
+export function resolvePanelHomeCandidates(rawHome, env = process.env, userHome = null) {
+  const explicit = typeof rawHome === 'string' && rawHome.trim() ? rawHome.trim() : null;
+  const fromEnv = env.ACW_PANEL_HOME;
+  const primary = path.resolve(explicit || fromEnv || os.homedir());
+  // An explicit ACW_PANEL_HOME means "scan only this profile".
+  if (!explicit && fromEnv) return [primary];
+
+  const candidates = [primary];
+  const add = (value) => {
+    if (typeof value !== 'string' || !value) return;
+    const resolved = path.resolve(value);
+    if (!candidates.includes(resolved)) candidates.push(resolved);
+  };
+  if (SANDBOX_HOME_BASENAME.test(path.basename(primary))) {
+    add(path.dirname(primary));
+    if (userHome) add(userHome);
+    else {
+      try {
+        add(os.userInfo().homedir);
+      } catch {
+        /* userInfo unavailable */
+      }
+    }
+  }
+  return candidates;
+}
+
+function unique(values) {
+  return [...new Set(values)];
+}
+
+export function buildHostPathSpecs({
+  home,
+  env = process.env,
+  platform = process.platform,
+  homeCandidates,
+  userHome,
+} = {}) {
+  const candidates =
+    Array.isArray(homeCandidates) && homeCandidates.length
+      ? homeCandidates.map((value) => path.resolve(value))
+      : resolvePanelHomeCandidates(home, env, userHome);
+  const resolvedHome = candidates[0];
   const specs = {};
   for (const id of Object.keys(HOST_LABELS)) {
+    const appPaths = [];
+    const configPaths = [];
+    const pluginRoots = [];
+    for (const candidate of candidates) {
+      const apps = platform === 'win32' ? winApps(candidate, env) : POSIX_APPS;
+      appPaths.push(...(apps[id] || []));
+      configPaths.push(...(homeConfigs(candidate, env)[id] || []));
+      pluginRoots.push(...(pluginMountRoots(candidate, env)[id] || []));
+    }
     specs[id] = {
-      appPaths: apps[id] || [],
-      configPaths: configs[id] || [],
-      pluginRoots: roots[id] || [],
+      appPaths: unique(appPaths),
+      configPaths: unique(configPaths),
+      pluginRoots: unique(pluginRoots),
       manifests: PLUGIN_MANIFESTS[id] || [],
     };
   }
-  return { home: resolvedHome, specs };
+  return { home: resolvedHome, homeCandidates: candidates, specs };
 }
 
 export function existingPaths(candidates) {

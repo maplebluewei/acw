@@ -96,9 +96,9 @@ test('summarizeTrace, renderTraceMarkdown, shortModelLabel, and renderTraceFoote
   assert.match(sum.conclusion, /followed by \*\*dev\*\* at \*\*10m 00s \(42%\)\*\*/);
 
   const md = renderTraceMarkdown(data);
-  assert.match(md, /^<!-- acw-flow-trace:start -->\n/);
-  assert.match(md, /\n<!-- acw-flow-trace:end -->$/);
-  assert.match(md, /### Agent Workflow Trace \(`acw-flow: planar-dev` · `24m 00s`\)/);
+  assert.match(md, /^<!-- acw-swarm-trace:start -->\n/);
+  assert.match(md, /\n<!-- acw-swarm-trace:end -->$/);
+  assert.match(md, /### Agent Workflow Trace \(`acw-swarm: planar-dev` · `24m 00s`\)/);
   assert.match(md, /```mermaid\nflowchart LR/);
   assert.match(md, /s0\["dev<br\/>gemini-4-neon · 10m 00s \(42%\)"\]/);
   assert.match(md, /s1\["review · PASS<br\/>gpt-6\.2-sol ↔ gemini-4-neon · 14m 00s \(58%\)"\]/);
@@ -106,7 +106,7 @@ test('summarizeTrace, renderTraceMarkdown, shortModelLabel, and renderTraceFoote
   assert.match(md, /Missing guard \\\| edge case/);
 
   const appended = trace.upsertIn('## Summary\nCloses #1');
-  assert.match(appended, /^## Summary\nCloses #1\n\n<!-- acw-flow-trace:start -->/);
+  assert.match(appended, /^## Summary\nCloses #1\n\n<!-- acw-swarm-trace:start -->/);
   trace.record({
     stage: 'pr',
     role: 'coder',
@@ -117,7 +117,7 @@ test('summarizeTrace, renderTraceMarkdown, shortModelLabel, and renderTraceFoote
   });
   trace.finish('2026-11-25T00:26:00.000Z');
   const replaced = trace.upsertIn(appended);
-  assert.equal((replaced.match(/acw-flow-trace:start/gu) || []).length, 1);
+  assert.equal((replaced.match(/acw-swarm-trace:start/gu) || []).length, 1);
   assert.match(replaced, /`26m 00s`/);
   assert.match(replaced, /s2\["pr<br\/>gemini-4-neon · 2m 00s/);
 
@@ -162,7 +162,7 @@ test('flow persists compact .trace.json incrementally and handles missing files'
     const waitRes = runFlowAcw(['wait', flowId, '--timeout', '60s'], { cwd: repo });
     assert.equal(waitRes.code, 0, waitRes.stderr);
     assert.match(waitRes.stdout, /INLINE_TRACE:/);
-    assert.match(waitRes.stdout, /### Agent Workflow Trace \(`acw-flow: demo`/);
+    assert.match(waitRes.stdout, /### Agent Workflow Trace \(`acw-swarm: demo`/);
     assert.match(waitRes.stdout, /\[acw flow profile: demo \| total /);
     assert.match(waitRes.stdout, /`gate`/);
 

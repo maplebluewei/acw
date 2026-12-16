@@ -24,7 +24,7 @@ export function rmFlowDir(dir) {
   }
 }
 
-export function makeTempGitRepo(prefix = 'acw-flow-test-', readme = '# flow test repo\n') {
+export function makeTempGitRepo(prefix = 'acw-swarm-test-', readme = '# flow test repo\n') {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), prefix));
   spawnSync('git', ['init', '-q'], { cwd: dir, windowsHide: true });
   spawnSync('git', ['config', 'user.email', 'test@example.com'], { cwd: dir, windowsHide: true });

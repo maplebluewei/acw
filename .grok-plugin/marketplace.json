@@ -1,6 +1,6 @@
 {
   "name": "acw",
-  "description": "Unified orchestration across coding agents — connect Antigravity, OpenAI Codex, Claude Code, DeepSeek Harness, Grok Build, Cursor Agent CLI, and Kiro CLI via async delegation and programmable cross-harness workflows (acw-flow).",
+  "description": "Unified orchestration across coding agents — connect Antigravity, OpenAI Codex, Claude Code, DeepSeek Harness, Grok Build, Cursor Agent CLI, and Kiro CLI via async delegation and programmable cross-harness workflows (acw-swarm).",
   "owner": {
     "name": "maplebluewei",
     "url": "https://github.com/maplebluewei"
@@ -13,11 +13,11 @@
         "url": "https://github.com/maplebluewei/acw.git"
       },
       "category": "development",
-      "description": "Cross-harness async delegation and programmable workflows (acw-flow) connecting Antigravity (agy), OpenAI Codex (codex), Claude Code (claude), DeepSeek Harness (dsh), Grok Build (grok), Cursor Agent CLI (cursor), and Kiro CLI (kiro).",
+      "description": "Cross-harness async delegation and programmable workflows (acw-swarm) connecting Antigravity (agy), OpenAI Codex (codex), Claude Code (claude), DeepSeek Harness (dsh), Grok Build (grok), Cursor Agent CLI (cursor), and Kiro CLI (kiro).",
       "homepage": "https://github.com/maplebluewei/acw",
       "keywords": [
         "acw",
-        "acw-flow",
+        "acw-swarm",
         "workflows",
         "orchestration",
         "multi-agent",

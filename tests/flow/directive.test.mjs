@@ -68,9 +68,9 @@ test('parseDirective splits CJK tasks glued onto /acw-* tokens in order', () => 
   assert.equal(plan.raw, CHAIN);
 });
 
-test('parseDirective strips the /acw-flow marker and accepts every token spelling', () => {
+test('parseDirective strips the /acw-swarm marker and accepts every token spelling', () => {
   const plan = parseDirective(
-    '/acw-flow 请先用 $acw:codex 审查，/acw:cursor 复查，acw-claude 给出总结'
+    '/acw-swarm 请先用 $acw:codex 审查，/acw:cursor 复查，acw-claude 给出总结'
   );
   assert.deepEqual(
     plan.steps.map((step) => step.target),
@@ -109,7 +109,7 @@ test('looksLikeDirective ignores prose, flow/jobs markers, and unknown targets',
   assert.equal(looksLikeDirective('no directive here, just a normal prompt'), false);
   assert.equal(looksLikeDirective(''), false);
   assert.equal(looksLikeDirective(null), false);
-  assert.equal(looksLikeDirective('/acw-flow list saved flows'), false);
+  assert.equal(looksLikeDirective('/acw-swarm list saved flows'), false);
   assert.equal(looksLikeDirective('/acw-jobs inspect'), false);
   assert.equal(looksLikeDirective('/acw-unknown do something'), false);
   assert.equal(looksLikeDirective('使用 /acw-codex审查代码'), true);
@@ -284,7 +284,7 @@ test('generated flow skills use cursor and teach directive chains', () => {
   }
 });
 
-test('acw_flow MCP maps a directive chain to `flow run --stdin --json -- directive`', async () => {
+test('acw_swarm MCP maps a directive chain to `flow run --stdin --json -- directive`', async () => {
   const calls = [];
   const fakeRun = async (bin, cliArgs, opts) => {
     calls.push({ bin, cliArgs, opts });
@@ -312,7 +312,7 @@ test('acw_flow MCP maps a directive chain to `flow run --stdin --json -- directi
   assert.equal(calls[0].opts.cwd, '/tmp/ws');
 });
 
-test('acw_flow MCP accepts chain in flow slot, omitted flow, spares named flows', async () => {
+test('acw_swarm MCP accepts chain in flow slot, omitted flow, spares named flows', async () => {
   const calls = [];
   const fakeRun = async (bin, cliArgs, opts) => {
     calls.push({ cliArgs, stdinText: opts.stdinText });
@@ -344,7 +344,7 @@ test('acw_flow MCP accepts chain in flow slot, omitted flow, spares named flows'
   assert.equal(calls[2].stdinText, '请让 /acw-codex 帮忙看看');
 });
 
-test('acw_flow MCP rejects a prompt with neither a flow nor a directive chain', async () => {
+test('acw_swarm MCP rejects a prompt with neither a flow nor a directive chain', async () => {
   let called = false;
   const fakeRun = async () => {
     called = true;
@@ -413,7 +413,7 @@ test('acw flow directive launches the inline runner through the standard flow wo
     const chain = '使用 /acw-codex审查代码 /acw-codex给出总结';
     const start = await callTool(
       BIN,
-      'acw_flow',
+      'acw_swarm',
       { cwd: repo, flow: 'directive', prompt: chain },
       { env }
     );

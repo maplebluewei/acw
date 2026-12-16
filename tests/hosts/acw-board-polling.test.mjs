@@ -560,14 +560,16 @@ test('workflow tab is diagram-only and task tabs keep flow steps', async () => {
     const cardIds = () => container.querySelectorAll('.acw-task-card').map((c) => c.dataset.jobId);
     const seg = container.querySelectorAll('.acw-seg-btn');
     const counts = () => seg.map((btn) => btn.children[1].textContent);
-    const flowWrap = container.querySelector('.acw-flow-wrap');
-    const flowBody = container.querySelector('.acw-flow-body');
+    const flowWrap = container.querySelector('.acw-swarm-wrap');
+    const flowBody = container.querySelector('.acw-swarm-body');
     const listEl = container.querySelector('.acw-task-list');
     const sectionChildren = container.querySelector('.acw-section').children;
     const stripIdx = sectionChildren.findIndex((c) =>
       String(c.className).includes('acw-workspace-strip')
     );
-    const wrapIdx = sectionChildren.findIndex((c) => String(c.className).includes('acw-flow-wrap'));
+    const wrapIdx = sectionChildren.findIndex((c) =>
+      String(c.className).includes('acw-swarm-wrap')
+    );
     assert.ok(
       stripIdx >= 0 && wrapIdx >= 0 && stripIdx < wrapIdx,
       'workspace label is below the diagram'
@@ -595,20 +597,20 @@ test('workflow tab is diagram-only and task tabs keep flow steps', async () => {
     assert.equal(flowBody.hidden, false);
     assert.equal(seg[2].dataset.active, 'true');
     assert.equal(seg[0].dataset.active, 'false');
-    assert.equal(container.querySelectorAll('.acw-flow-card').length, 1);
-    assert.equal(container.querySelectorAll('.acw-flow-node').length, 3);
+    assert.equal(container.querySelectorAll('.acw-swarm-card').length, 1);
+    assert.equal(container.querySelectorAll('.acw-swarm-node').length, 3);
 
     // Clicking a path node expands that step inside the flow card (no cards).
-    container.querySelectorAll('.acw-flow-node')[1].click();
-    assert.equal(container.querySelectorAll('.acw-flow-step-detail').length, 1);
-    assert.equal(container.querySelectorAll('.acw-flow-step-locate').length, 1);
+    container.querySelectorAll('.acw-swarm-node')[1].click();
+    assert.equal(container.querySelectorAll('.acw-swarm-step-detail').length, 1);
+    assert.equal(container.querySelectorAll('.acw-swarm-step-locate').length, 1);
     assert.deepEqual(cardIds(), []);
-    container.querySelectorAll('.acw-flow-node')[1].click();
-    assert.equal(container.querySelectorAll('.acw-flow-step-detail').length, 0);
+    container.querySelectorAll('.acw-swarm-node')[1].click();
+    assert.equal(container.querySelectorAll('.acw-swarm-step-detail').length, 0);
 
     // "Locate task" jumps to the workspace view where the step is a real card.
-    container.querySelectorAll('.acw-flow-node')[1].click();
-    container.querySelector('.acw-flow-step-locate').click();
+    container.querySelectorAll('.acw-swarm-node')[1].click();
+    container.querySelector('.acw-swarm-step-locate').click();
     assert.equal(seg[1].dataset.active, 'true');
     assert.equal(listEl.hidden, false);
     assert.equal(flowWrap.hidden, true);

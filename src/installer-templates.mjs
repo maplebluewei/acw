@@ -499,7 +499,7 @@ export function renderCodexHostJobsSkill() {
     `- \`acw_result\` — read the stored output of a finished \`job_id\`.\n` +
     `- \`acw_cancel\` — cancel a running \`job_id\`.\n` +
     `- \`acw_status\` — list recorded jobs for \`cwd\`.\n` +
-    `- \`acw_flow\` — launch, list, or inspect traces of programmable cross-harness ` +
+    `- \`acw_swarm\` — launch, list, or inspect traces of programmable cross-harness ` +
     `workflows.\n`
   );
 }
@@ -560,8 +560,8 @@ export function renderCursorHostJobsSkill({ hostLabel = 'Cursor' } = {}) {
     `- \`acw_result\` — read the stored output of a finished \`job_id\`.\n` +
     `- \`acw_cancel\` — cancel a running \`job_id\`.\n` +
     `- \`acw_status\` — list recorded jobs for \`cwd\`.\n` +
-    `- \`acw_flow\` — launch, list, or inspect traces of programmable cross-harness ` +
-    `workflows (invoke \`/acw-flow\` for the full authoring guide).\n`
+    `- \`acw_swarm\` — launch, list, or inspect traces of programmable cross-harness ` +
+    `workflows (invoke \`/acw-swarm\` for the full authoring guide).\n`
   );
 }
 

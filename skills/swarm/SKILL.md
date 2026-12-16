@@ -1,20 +1,20 @@
 ---
-name: flow
-description: Programmable cross-harness workflows via AxisCrossWeave (`acw_flow` MCP or `acw flow` CLI) using `agent`, `synthesize`, `orchestrate`, and `refine` primitives.
+name: swarm
+description: Programmable cross-harness workflows via AxisCrossWeave (`acw_swarm` MCP or `acw flow` CLI) using `agent`, `synthesize`, `orchestrate`, and `refine` primitives.
 ---
 
-# $acw:flow — Cross-Harness Programmable Workflows
+# $acw:swarm — Cross-Harness Programmable Workflows
 
-Run saved flows — folder-packaged (`<workspace>/.acw/flows/<name>/flow.mjs` or `~/.acw/flows/<name>/flow.mjs` with colocated `.md` prompts) or single-file (`<name>.mjs`) — or pass an explicit `.mjs` file / flow directory path via `acw_flow` (preferred) or CLI:
+Run saved flows — folder-packaged (`<workspace>/.acw/flows/<name>/flow.mjs` or `~/.acw/flows/<name>/flow.mjs` with colocated `.md` prompts) or single-file (`<name>.mjs`) — or pass an explicit `.mjs` file / flow directory path via `acw_swarm` (preferred) or CLI:
 
-- **MCP**: `acw_flow({ cwd, flow: "<name-or-path>", prompt: "<prompt>" })` -> `acw_wait({ cwd, id: "<flow-id>", timeout: "30m" })`
+- **MCP**: `acw_swarm({ cwd, flow: "<name-or-path>", prompt: "<prompt>" })` -> `acw_wait({ cwd, id: "<flow-id>", timeout: "30m" })`
 - **CLI fallback**: `node "<skill-dir>/../../bin/acw.mjs" flow <name-or-path> --prompt "<prompt>"` -> `node "<skill-dir>/../../bin/acw.mjs" wait <flow-id> --timeout 30m` (profile: `node "<skill-dir>/../../bin/acw.mjs" flow trace [<flow-id>] [--markdown|--json]`)
 
 ## Directive Workflows (no `.mjs` needed)
 
-Write an ordered chain of `/acw-<target>` tokens straight into the request; `acw_flow` builds a pipeline at runtime. Each token starts one step, the text up to the next token is that step's task, every step receives all previous steps' outputs as context, and `acw_wait` returns a Markdown report of the whole chain.
+Write an ordered chain of `/acw-<target>` tokens straight into the request; `acw_swarm` builds a pipeline at runtime. Each token starts one step, the text up to the next token is that step's task, every step receives all previous steps' outputs as context, and `acw_wait` returns a Markdown report of the whole chain.
 
-- **MCP**: `acw_flow({ cwd, flow: "directive", prompt: "使用 /acw-codex审查代码 /acw-cursor复查代码 /acw-claude给出总结" })` -> `acw_wait({ cwd, id: "<flow-id>" })`
+- **MCP**: `acw_swarm({ cwd, flow: "directive", prompt: "使用 /acw-codex审查代码 /acw-cursor复查代码 /acw-claude给出总结" })` -> `acw_wait({ cwd, id: "<flow-id>" })`
 - **CLI**: `node "<skill-dir>/../../bin/acw.mjs" flow directive --stdin --json` (full chain on stdin)
 - **One-shot CLI**: `node "<skill-dir>/../../bin/acw.mjs" flow "使用 /acw-codex审查代码 /acw-cursor复查代码" --json`
 
