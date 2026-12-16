@@ -164,7 +164,7 @@ test('scanHosts reports env-sourced CLIs and caches the result', async () => {
       assert.ok(host.actions.includes('install'));
     }
     const swarm = first.hosts.find((h) => h.id === 'swarm');
-    assert.equal(swarm.label, '蜂群');
+    assert.equal(swarm.label, 'Acw Swarm');
     assert.equal(swarm.command, '/acw-swarm');
     assert.equal(swarm.status, 'ready');
     assert.equal(swarm.cli.installed, false);

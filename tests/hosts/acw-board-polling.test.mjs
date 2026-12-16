@@ -615,6 +615,14 @@ test('workflow tab is diagram-only and task tabs keep flow steps', async () => {
     assert.equal(listEl.hidden, false);
     assert.equal(flowWrap.hidden, true);
     assert.ok(cardIds().includes('cursor-step'));
+    const located = [...container.querySelectorAll('.acw-task-card')].find(
+      (card) => card.dataset.jobId === 'cursor-step'
+    );
+    assert.ok(located, 'locate must render the target card');
+    assert.ok(
+      located.querySelector('.acw-task-detail'),
+      'locate must expand the target task into its selected/detail state'
+    );
 
     // Switching back hides the diagram and restores the session task list.
     seg[0].click();

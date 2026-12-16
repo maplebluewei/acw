@@ -3363,9 +3363,19 @@ body[data-ds-dark-theme] .acw-board,
           if (!jobId || state.destroyed) return;
           // Steps are ordinary delegated tasks, so they live in the workspace view.
           applyScopeSelection('workspace', true);
+          // "Locate" must leave the target card in the same selected/expanded state
+          // as clicking the card itself, otherwise the jump lands on a collapsed
+          // task and the step details are not visible.
+          if (!state.expanded.has(jobId)) {
+            state.expanded.add(jobId);
+            void loadDetail(jobId, false);
+          }
           const rec = cardRecords.get(jobId);
-          if (rec && typeof rec.card.scrollIntoView === 'function') {
-            rec.card.scrollIntoView({ block: 'nearest' });
+          if (rec) {
+            renderCardById(jobId);
+            if (typeof rec.card.scrollIntoView === 'function') {
+              rec.card.scrollIntoView({ block: 'nearest' });
+            }
           }
         }
 

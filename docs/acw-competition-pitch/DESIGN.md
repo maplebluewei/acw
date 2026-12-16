@@ -33,17 +33,17 @@
 
 ## 配图清单（均为项目真实素材）
 
-| 文件                       | 用途                  | 页    |
-| :------------------------- | :-------------------- | :---- |
-| logo/acw.svg               | 封面 Logo（反色处理） | 1     |
-| *-pixel.svg                | 七宿主官方像素图标    | 1/2/6 |
-| why.png                    | 时代背景概念图        | 2     |
-| design.png                 | 架构总览              | 4     |
-| integration.png            | 异步生命周期          | 5     |
-| cuj-acw-swarm-directive.svg | 指令链 fork/join     | 7     |
-| acw-panel.png              | 独立控制台            | 8     |
-| sidebar-extension.png      | 宿主侧边栏            | 8     |
-| cuj-*.svg / gif            | 四场景 CUJ            | 10    |
+| 文件                        | 用途                  | 页    |
+| :-------------------------- | :-------------------- | :---- |
+| logo/acw.svg                | 封面 Logo（反色处理） | 1     |
+| *-pixel.svg                 | 七宿主官方像素图标    | 1/2/6 |
+| why.png                     | 时代背景概念图        | 2     |
+| design.png                  | 架构总览              | 4     |
+| integration.png             | 异步生命周期          | 5     |
+| cuj-acw-swarm-directive.svg | 指令链 fork/join      | 7     |
+| acw-panel.png               | 独立控制台            | 8     |
+| sidebar-extension.png       | 宿主侧边栏            | 8     |
+| cuj-*.svg / gif             | 四场景 CUJ            | 10    |
 
 ## 页面角色与版式
 

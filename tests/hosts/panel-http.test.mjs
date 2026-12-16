@@ -90,6 +90,31 @@ test('panel serves the official per-host pixel icons', async () => {
   });
 });
 
+test('panel exposes a per-host model catalogue for the dispatch dropdown', async () => {
+  await withPanelServer(async ({ get }) => {
+    const res = await get('/api/models?host=claude');
+    assert.equal(res.status, 200);
+    const data = await res.json();
+    assert.equal(data.ok, true);
+    assert.equal(data.host, 'claude');
+    assert.ok(data.models.length > 0, 'built-in aliases must keep the list usable offline');
+    assert.ok(
+      data.models.every((entry) => typeof entry.id === 'string' && typeof entry.source === 'string')
+    );
+    assert.ok(data.models.every((entry) => !/^(inherit|auto)$/iu.test(entry.id)));
+
+    const swarmRes = await get('/api/models?host=swarm');
+    const swarmData = await swarmRes.json();
+    assert.equal(swarmRes.status, 200);
+    assert.equal(swarmData.host, 'swarm');
+    assert.ok(swarmData.sources.includes('aggregate'));
+    assert.ok(swarmData.count > 0);
+
+    assert.equal((await get('/api/models')).status, 400);
+    assert.equal((await get('/api/models?host=nope')).status, 400);
+  });
+});
+
 test('panel owns a stable session id and folds legacy panel jobs into it', () => {
   const saved = process.env.ACW_PANEL_SESSION_ID;
   delete process.env.ACW_PANEL_SESSION_ID;

@@ -8,8 +8,9 @@ import { runInstall } from '../installer.mjs';
 import { cancelBoardJob, listWorkspaceBoard, readBoardJobDetail } from '../sidebar-state.mjs';
 import { aggregateBoard, listKnownWorkspaces } from './board-aggregator.mjs';
 import { deleteBoardJob } from './job-delete.mjs';
-import { HOST_LABELS } from './host-paths.mjs';
+import { HOST_LABELS, resolvePanelHomeCandidates } from './host-paths.mjs';
 import { scanHosts } from './host-scan.mjs';
+import { listHostModels } from './model-catalog.mjs';
 
 const PANEL_DIR = path.dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = path.resolve(PANEL_DIR, '..', '..');
@@ -168,6 +169,22 @@ async function handleGetRoute(res, url, ctx) {
       includeContracts: url.searchParams.get('contracts') === '1',
     });
     sendJson(res, 200, { ok: true, ...result });
+    return true;
+  }
+  if (pathname === '/api/models') {
+    const host = String(url.searchParams.get('host') || '')
+      .trim()
+      .toLowerCase();
+    if (!host) {
+      sendJson(res, 400, { ok: false, error: 'Missing host' });
+      return true;
+    }
+    const result = listHostModels(host, {
+      home: ctx.home,
+      homeCandidates: resolvePanelHomeCandidates(ctx.home, process.env),
+      workspaceRoot: ctx.workspace,
+    });
+    sendJson(res, result.ok ? 200 : 400, { ok: result.ok, ...result });
     return true;
   }
   if (pathname === '/api/workspaces') {

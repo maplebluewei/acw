@@ -12,6 +12,8 @@
   let noticeTimer = null;
   let flowJobsByRoot = new Map();
   let flowModelsLoadedFor = null;
+  let modelsHost = null;
+  let modelsSeq = 0;
   const listeners = new Set();
 
   const STATUS_LABELS = {
@@ -88,9 +90,8 @@
   commandSuggest.hidden = true;
   const dispatchReadonly = el('input');
   dispatchReadonly.type = 'checkbox';
-  const dispatchModel = el('input');
-  dispatchModel.type = 'text';
-  dispatchModel.placeholder = '可选，继承宿主默认';
+  const dispatchModel = el('select');
+  dispatchModel.title = '从当前宿主支持的模型中选择；留空表示继承宿主默认';
   const dispatchEffort = el('input');
   dispatchEffort.type = 'text';
   dispatchEffort.placeholder = 'low/medium/high/xhigh/max';
@@ -326,7 +327,8 @@
     dispatchTo.textContent = '';
     const usable = hosts.filter((h) => h.actions.includes('dispatch'));
     for (const host of hosts) {
-      const opt = el('option', '', `${host.label} (${host.id})`);
+      const optionLabel = host.id === 'swarm' ? 'Acw Swarm(swarm)' : `${host.label} (${host.id})`;
+      const opt = el('option', '', optionLabel);
       opt.value = host.id;
       opt.disabled = !host.actions.includes('dispatch');
       dispatchTo.appendChild(opt);
@@ -341,6 +343,7 @@
     for (const card of hostGrid.children) {
       card.dataset.selected = String(card.dataset.hostId === selectedHost);
     }
+    void loadModels(selectedHost);
     const meta = hostsData && hostsData.scan_meta;
     scanMeta.textContent = meta
       ? `${hosts.length} HOSTS · ${meta.elapsed_ms}ms · ${meta.cached ? 'CACHED' : 'LIVE'}`
@@ -369,6 +372,49 @@
     dispatchTo.value = id;
     for (const card of hostGrid.children) {
       card.dataset.selected = String(card.dataset.hostId === id);
+    }
+    void loadModels(id);
+  }
+
+  // Repopulate the model dropdown from the selected host. An empty value keeps
+  // acw's original behaviour: omit --model and let the host CLI choose. The
+  // probed default is only shown as a hint on that option.
+  function paintModelOptions(hostId, data) {
+    dispatchModel.textContent = '';
+    const inherit = el(
+      'option',
+      '',
+      data?.default_model ? `继承宿主默认（${data.default_model}）` : '继承宿主默认'
+    );
+    inherit.value = '';
+    dispatchModel.appendChild(inherit);
+    for (const entry of data?.models || []) {
+      const option = el('option', '', entry.id);
+      option.value = entry.id;
+      option.title = `${entry.id} · ${entry.source}`;
+      dispatchModel.appendChild(option);
+    }
+    dispatchModel.disabled = (data?.models || []).length === 0;
+  }
+
+  async function loadModels(hostId) {
+    const id = String(hostId || '');
+    if (!id || id === modelsHost) return;
+    modelsHost = id;
+    const seq = ++modelsSeq;
+    dispatchModel.textContent = '';
+    const loading = el('option', '', '读取模型列表…');
+    loading.value = '';
+    dispatchModel.appendChild(loading);
+    dispatchModel.disabled = true;
+    try {
+      const data = await api(`api/models?host=${encodeURIComponent(id)}`);
+      if (seq !== modelsSeq) return;
+      paintModelOptions(id, data);
+    } catch (err) {
+      if (seq !== modelsSeq) return;
+      paintModelOptions(id, null);
+      showNotice(`模型列表读取失败：${err.message}`, 'error');
     }
   }
 
@@ -474,6 +520,7 @@
     for (const card of hostGrid.children) {
       card.dataset.selected = String(card.dataset.hostId === selectedHost);
     }
+    void loadModels(host.id);
     dispatchPrompt.focus();
     showNotice(`已选择 ${host.label}，填写任务指令后发起委派`, 'info');
   }
@@ -1061,6 +1108,7 @@
       }
       showNotice(`已切换工作区：${currentWorkspace}`, 'info');
     });
+    dispatchTo.addEventListener('change', () => void loadModels(dispatchTo.value));
     dispatchPrompt.addEventListener('input', renderCommandSuggest);
     dispatchPrompt.addEventListener('blur', () => {
       setTimeout(() => {

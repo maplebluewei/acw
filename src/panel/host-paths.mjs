@@ -11,8 +11,8 @@ export const HOST_LABELS = {
   cursor: 'Cursor',
   kiro: 'Kiro CLI',
   // `/acw-swarm` is not a peer CLI: it is this repo's directive-chain runtime,
-  // exposed in the panel as a selectable "蜂群" host.
-  swarm: '蜂群',
+  // exposed in the panel as a selectable "Acw Swarm" host.
+  swarm: 'Acw Swarm',
 };
 
 export const HOST_COMMAND = Object.fromEntries(
