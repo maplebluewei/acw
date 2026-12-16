@@ -17,7 +17,7 @@ A zero-dependency CLI, native host plugin, and stdio MCP server for background a
 
 [![AxisCrossWeave orchestration adapter connecting Antigravity, Codex, Claude Code, DeepSeek Harness, Grok Build, Cursor Agent CLI, and Kiro CLI](assets/design.png)](assets/design.svg)
 
-<p align="center"><a href="#install"><b>Install</b></a> · <a href="#core-cujs"><b>Core CUJs</b></a> · <a href="#acw-flow"><b>acw-flow</b></a> · <a href="#how-it-works"><b>How It Works</b></a> · <a href="#how-axiscrossweave-compares"><b>Compare</b></a> · <a href="#faq"><b>FAQ</b></a></p>
+<p align="center"><a href="#install"><b>Install</b></a> · <a href="#core-cujs"><b>Core CUJs</b></a> · <a href="#acw-panel"><b>acw panel</b></a> · <a href="#acw-flow"><b>acw-flow</b></a> · <a href="#how-it-works"><b>How It Works</b></a> · <a href="#how-axiscrossweave-compares"><b>Compare</b></a> · <a href="#faq"><b>FAQ</b></a></p>
 
 ## 40s Demo
 
@@ -52,20 +52,23 @@ Installing on **Antigravity (`agy`)** or **DeepSeek Harness (`dsh`)** adds the u
   <img src="assets/sidebar-extension.png" width="420" alt="Unified AxisCrossWeave sidebar panel inside Antigravity (agy) and DeepSeek Harness (dsh) tracking Codex, Claude Code, Antigravity worktree, and DeepSeek Harness tasks">
 </p>
 
+<a id="acw-panel"></a>
+
 ### Standalone host panel (`acw panel`)
 
-`acw panel` starts a local, optional dashboard that scans every supported harness on the machine and puts host selection next to the exact same task board used by the `agy` / `dsh` sidebars:
+`acw panel` starts a local, optional dashboard with a dark, console-style UI. It scans every supported harness on the machine and puts host selection next to the exact same task board used by the `agy` / `dsh` sidebars:
 
 ```bash
 acw panel                       # opens http://127.0.0.1:<port>/?token=<random>
 acw panel --home /Users/me --cwd /path/to/repo --no-open --json
+npm run panel                   # equivalent to `acw panel`
 ```
 
-- **Three-layer scan**: CLI binaries (reusing `discoverAllTargets()` and pinned `targets.json`), host app / config traces, and acw plugin mounts (manifests + version drift). Statuses: `ready`, `plugin_only`, `app_only`, `needs_install`, `unavailable`.
-- **Host selection**: copy the `/acw-<target>` command, dispatch a task to a selected target, or install / update that host's plugin (explicit confirmation required). Cards are driven by live scan data, not a hardcoded list.
-- **Task board**: the existing `AcwBoard.mount()` widget is embedded unchanged — session / workspace / workflow views, flow diagrams, details and cancellation all behave identically. A "global tasks" view aggregates `~/.acw/trajectories` across workspaces.
+- **Three-layer scan**: CLI binaries (resolved with `resolveTargetBinary` + concurrent, timeout-bounded `--version` probes, 30 s cache), host app / config traces, and acw plugin mounts (manifests + version drift). Statuses: `ready`, `plugin_only`, `app_only`, `needs_install`, `unavailable`. Cards show each host's official pixel icon, name and major version — driven by live scan data, not a hardcoded list.
+- **Host selection**: click anywhere on a card to select it (the dispatch form defaults to the first usable host), copy the `/acw-<target>` command, dispatch a task, or install / update that host's plugin (explicit confirmation required). Unusable targets are disabled in the selector.
+- **Task board**: the existing `AcwBoard.mount()` widget is embedded unchanged — session / workspace / workflow views, flow diagrams, details and cancellation all behave identically, and panel-dispatched jobs appear under **this session** via a stable panel session id. Each task card has a delete action that permanently removes the job and its artifacts (running jobs must be cancelled first). A "global tasks" view aggregates `~/.acw/trajectories` across workspaces.
 - **Local and safe**: bound to `127.0.0.1`, `no-store`, random token on write APIs, workspace allowlist, read-only by default. Zero runtime dependencies, no new persistent state, no changes to CLI / MCP contracts.
-- Use `--home` (or `ACW_PANEL_HOME`) when the shell's `$HOME` differs from the real user directory, otherwise plugin mounts may be missed. `ACW_PANEL_TOKEN` can pin the token.
+- Use `--home` (or `ACW_PANEL_HOME`) when the shell's `$HOME` differs from the real user directory, otherwise plugin mounts may be missed. `ACW_PANEL_TOKEN` can pin the token. `acw panel --json` prints `url`, `token`, `session_id`, `home` and `workspace` for scripting.
 
 ### Cross-ecosystem workflows
 
@@ -343,6 +346,10 @@ Detached background workers write raw event streams out-of-tree under `~/.acw/tr
 ### Why is there no `.cursor-plugin/` directory?
 
 Cursor supports the vendor-neutral [Agent Plugins 1.0.0](https://agent-plugins.org/) standard, which discovers `plugin.json`, `skills/`, and `mcp.json` at the **plugin root** — no client-specific hidden directory needed. `acw install --host cursor` generates exactly that layout under `~/.cursor/plugins/local/acw/`, and the checkout root carries the same manifest so the repo can be imported from GitHub. `.claude-plugin/` / `.codex-plugin/` / etc. remain for clients with their own private formats; `/acw-*` skills and the `acw` MCP server behave identically in Cursor.
+
+### Is there a UI for dispatching tasks outside a coding host?
+
+Yes — run `acw panel` ([details](#acw-panel)) for a browser dashboard that discovers installed harnesses, dispatches tasks and shows the same live task board as the `agy` / `dsh` sidebars. It is optional, local-only (`127.0.0.1` + token) and changes no CLI / MCP contracts. For in-host use, keep using `/acw-<harness>` slash commands or the sidebar.
 
 ## Roadmap
 

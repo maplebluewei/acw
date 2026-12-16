@@ -17,7 +17,7 @@
 
 [![AxisCrossWeave 连接 Antigravity、Codex、Claude Code、DeepSeek Harness、Grok Build、Cursor Agent CLI 与 Kiro CLI](assets/design.png)](assets/design.svg)
 
-<p align="center"><a href="#安装"><b>安装</b></a> · <a href="#常见用法"><b>常见用法</b></a> · <a href="#acw-flow"><b>acw-flow</b></a> · <a href="#底层机制"><b>底层机制</b></a> · <a href="#与同类方案对比"><b>方案对比</b></a> · <a href="#faq"><b>FAQ</b></a></p>
+<p align="center"><a href="#安装"><b>安装</b></a> · <a href="#常见用法"><b>常见用法</b></a> · <a href="#acw-panel"><b>acw panel</b></a> · <a href="#acw-flow"><b>acw-flow</b></a> · <a href="#底层机制"><b>底层机制</b></a> · <a href="#与同类方案对比"><b>方案对比</b></a> · <a href="#faq"><b>FAQ</b></a></p>
 
 ## 40 秒演示
 
@@ -52,20 +52,23 @@ AxisCrossWeave 把跨客户端派活做成了**默认丢到后台跑、结果按
   <img src="assets/sidebar-extension.png" width="420" alt="Antigravity (agy) 与 DeepSeek Harness (dsh) 中的 AxisCrossWeave 统一侧边栏面板截图，展示 Codex、Claude Code、Antigravity worktree 与 DeepSeek Harness 并行任务">
 </p>
 
+<a id="acw-panel"></a>
+
 ### 独立宿主面板（`acw panel`）
 
-`acw panel` 启动一个可选的本地面板：自动扫描电脑上所有支持的宿主，并把「选择宿主」和 `agy` / `dsh` 侧边栏里那套任务面板放在一起：
+`acw panel` 启动一个可选的本地面板，采用深色控制台风格界面：自动扫描电脑上所有支持的宿主，并把「选择宿主」和 `agy` / `dsh` 侧边栏里那套任务面板放在一起：
 
 ```bash
 acw panel                       # 打开 http://127.0.0.1:<端口>/?token=<随机>
 acw panel --home /Users/me --cwd /path/to/repo --no-open --json
+npm run panel                   # 等价于 `acw panel`
 ```
 
-- **三层扫描**：CLI 二进制（复用 `discoverAllTargets()` 与 `targets.json` 的 pinned 记录）、宿主 App / 配置痕迹、acw 插件挂载（清单与版本漂移）。状态分 `ready`、`plugin_only`、`app_only`、`needs_install`、`unavailable`。
-- **选择宿主**：复制 `/acw-<宿主>` 指令、向选中宿主发起委派、安装 / 更新该宿主插件（均需明确确认）。卡片由实时扫描结果驱动，不是写死的列表。
-- **任务面板**：内嵌现有 `AcwBoard.mount()`，代码零改动 —— 本会话 / 工作区 / 工作流三视图、流程图、详情与取消行为完全一致；「全局任务」视图汇总 `~/.acw/trajectories` 下跨工作区任务。
+- **三层扫描**：CLI 二进制（`resolveTargetBinary` + 并发、带超时的 `--version` 探测，30 秒缓存）、宿主 App / 配置痕迹、acw 插件挂载（清单与版本漂移）。状态分 `ready`、`plugin_only`、`app_only`、`needs_install`、`unavailable`。卡片展示各宿主官方像素图标、名称与主版本号，由实时扫描结果驱动，不是写死的列表。
+- **选择宿主**：点击卡片任意位置即可选中（委派表单默认选第一个可用宿主），可复制 `/acw-<宿主>` 指令、发起委派、安装 / 更新该宿主插件（均需明确确认）；不可用的宿主在下拉框中禁用。
+- **任务面板**：内嵌现有 `AcwBoard.mount()`，代码零改动 —— 本会话 / 工作区 / 工作流三视图、流程图、详情与取消行为完全一致；面板委派的任务借助稳定的面板 session id 归入「本会话」。每张任务卡片带删除按钮，可永久删除任务及其产物（运行中的任务需先取消）；「全局任务」视图汇总 `~/.acw/trajectories` 下跨工作区任务。
 - **本机且安全**：只监听 `127.0.0.1`、`no-store`、写接口随机 token、工作区白名单、默认只读。零运行时依赖、不新增持久化状态、不改 CLI / MCP 契约。
-- 当 shell 的 `$HOME` 与真实用户目录不一致时，用 `--home`（或 `ACW_PANEL_HOME`）指定，否则会漏掉插件挂载；`ACW_PANEL_TOKEN` 可固定 token。
+- 当 shell 的 `$HOME` 与真实用户目录不一致时，用 `--home`（或 `ACW_PANEL_HOME`）指定，否则会漏掉插件挂载；`ACW_PANEL_TOKEN` 可固定 token。`acw panel --json` 会输出 `url`、`token`、`session_id`、`home` 与 `workspace`，便于脚本调用。
 
 ### 跨工具配合的几个常见场景
 
@@ -327,6 +330,10 @@ _后续还会陆续接入更多工具——AxisCrossWeave 的驱动层设计得�
 ### 为什么没有 `.cursor-plugin/` 目录？
 
 因为 Cursor 支持厂商中立的 [Agent Plugins 1.0.0](https://agent-plugins.org/) 标准：它直接在**插件根目录**发现 `plugin.json`、`skills/` 和 `mcp.json`，不需要各家专属的隐藏目录。`acw install --host cursor` 会按这个布局生成 `~/.cursor/plugins/local/acw/`，仓库根也带有同一份清单，方便从 GitHub 直接导入。`.claude-plugin/`、`.codex-plugin/` 等目录保留给各有私有格式的客户端；Cursor 里的 `/acw-*` 技能和 `acw` MCP 工具与其他宿主完全一致。
+
+### 不待在编码宿主里，也有派任务的界面吗？
+
+有——运行 `acw panel`（[详见](#acw-panel)）即可打开浏览器面板，自动发现已安装的宿主、发起委派，并展示与 `agy` / `dsh` 侧边栏同一套实时任务面板。它是可选功能，仅本机可访问（`127.0.0.1` + token），不改变任何 CLI / MCP 契约。在宿主内使用时，继续用 `/acw-<宿主>` 斜杠命令或侧边栏即可。
 
 ## 路线图
 
