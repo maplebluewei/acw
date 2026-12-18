@@ -1541,3 +1541,171 @@ body[data-ds-dark-theme] .acw-board,
     transition: none !important;
   }
 }
+
+/* ---------- Honeycomb swarm graph (dsh / agy sidebars) ---------- */
+/* Rendered only when a host mounts AcwBoard with `flowHive: true`. Uses board
+   theme variables so the same hive shape reads correctly in light and dark
+   hosts. PANEL keeps its own panel.css hive overlay. */
+.acw-swarm-card[data-hive='true'] {
+  align-items: center;
+}
+
+.acw-hive-graph {
+  position: relative;
+  flex: none;
+  max-width: 100%;
+  overflow: hidden;
+  border-radius: 10px;
+  /* Same dark drafting canvas as the PANEL hive, so the swarm diagram reads
+     identically whether it is rendered in PANEL, dsh or agy. */
+  color: #dbe6f6;
+  background:
+    radial-gradient(circle at 50% 0%, rgba(79, 227, 208, 0.055), transparent 62%),
+    linear-gradient(160deg, #131d30, #0d1422);
+}
+
+.acw-hive-lines {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: visible;
+}
+
+.acw-hive-lines line {
+  stroke: rgba(112, 160, 255, 0.9);
+  stroke-width: 1.5;
+}
+
+.acw-hive-lines line[data-done='true'] {
+  stroke: rgba(74, 222, 156, 0.95);
+}
+
+.acw-hive-hex {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: #dbe6f6;
+  cursor: pointer;
+  clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%);
+  transition: filter 120ms ease;
+}
+
+.acw-hive-hex:hover:not(:disabled) {
+  filter: brightness(1.12);
+}
+
+.acw-hive-hex:disabled {
+  cursor: default;
+}
+
+.acw-hive-rim,
+.acw-hive-face {
+  position: absolute;
+  inset: 0;
+  clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%);
+}
+
+.acw-hive-rim {
+  background: var(--hive-accent, var(--acw-blue));
+  opacity: 0.9;
+}
+
+.acw-hive-face {
+  inset: 1.5px;
+  background:
+    radial-gradient(circle at 50% 22%, rgba(255, 255, 255, 0.08), transparent 58%),
+    linear-gradient(160deg, rgba(20, 42, 55, 0.97), rgba(10, 18, 36, 0.97));
+}
+
+.acw-hive-hex[data-status='error'] .acw-hive-face,
+.acw-hive-hex[data-status='attention'] .acw-hive-face {
+  background:
+    radial-gradient(circle at 50% 22%, rgba(255, 125, 143, 0.12), transparent 58%),
+    linear-gradient(160deg, rgba(58, 24, 40, 0.97), rgba(20, 14, 32, 0.97));
+}
+
+.acw-hive-hex[data-status='running'] .acw-hive-rim {
+  animation: acw-hive-pulse 1.8s ease-in-out infinite;
+}
+
+@keyframes acw-hive-pulse {
+  0%,
+  100% {
+    opacity: 0.5;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+.acw-hive-icon {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  color: var(--hive-accent, var(--acw-blue));
+  font-size: 15px;
+  line-height: 1;
+}
+
+.acw-hive-icon svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.acw-hive-title,
+.acw-hive-desc,
+.acw-hive-model {
+  position: relative;
+  z-index: 1;
+  max-width: 92%;
+  text-align: center;
+}
+
+.acw-hive-title {
+  font-size: 9px;
+  font-weight: 600;
+  line-height: 11px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.acw-hive-desc {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  line-clamp: 3;
+  overflow: hidden;
+  font-size: 8.5px;
+  line-height: 10px;
+  color: #9badc6;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.acw-hive-model {
+  font-size: 8.5px;
+  line-height: 10px;
+  color: #9badc6;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.acw-hive-state {
+  position: relative;
+  z-index: 1;
+  font-size: 9px;
+  line-height: 12px;
+  color: var(--hive-accent, var(--acw-blue));
+  white-space: nowrap;
+}

@@ -117,6 +117,8 @@
 
     window.AcwBoard.mount(container, {
       host: 'agy',
+      // Render the swarm as a honeycomb graph like the PANEL workflow view.
+      flowHive: true,
       getInitialState() {
         return {
           workspaceLabel: currentWorkspace,

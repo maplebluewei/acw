@@ -253,6 +253,8 @@ window.__ModuleLoader__.load({
 
           const adapter = {
             host: 'dsh',
+            // Render the swarm as a honeycomb graph like the PANEL workflow view.
+            flowHive: true,
             getInitialState() {
               return { workspaceLabel: '', sessionId: sessionRef.current };
             },

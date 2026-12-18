@@ -598,3 +598,18 @@ test('Antigravity sidecar enforces token auth and emits sidecar.json', async () 
     }
   });
 });
+
+test('dsh and agy sidebars opt into the honeycomb swarm graph', () => {
+  const dshBridge = fs.readFileSync(path.join(ROOT_DIR, 'dsh', 'client-bridge.js'), 'utf8');
+  const agyBridge = fs.readFileSync(
+    path.join(ROOT_DIR, 'src', 'sidecar', 'sidecar-bridge.js'),
+    'utf8'
+  );
+  assert.match(dshBridge, /flowHive:\s*true/, 'dsh bridge enables the hive graph');
+  assert.match(agyBridge, /flowHive:\s*true/, 'agy bridge enables the hive graph');
+  // The generated bundle must carry the same opt-in so the shipped plugin
+  // renders the hive without needing a regeneration at host runtime.
+  const bundle = fs.readFileSync(path.join(ROOT_DIR, 'dsh', 'client.js'), 'utf8');
+  assert.match(bundle, /flowHive:\s*true/, 'generated dsh bundle enables the hive graph');
+  assert.match(bundle, /acw-hive-hex/, 'generated dsh bundle includes hive cells');
+});

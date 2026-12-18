@@ -373,6 +373,63 @@ const AcwBoard = (function () {
       '<rect x="16" y="8" width="3" height="4" fill="#FFE03D"/></svg>',
   };
 
+  // Honeycomb swarm graph. Same pointy-top geometry as the PANEL hive view so
+  // the dsh/agy sidebars render an identical swarm shape: regular hexagons
+  // (H = 2W/√3) tiled into a real honeycomb, slim seams, adjacent-only arrowed
+  // links. Only enabled by hosts that pass `flowHive: true` on mount; PANEL
+  // keeps painting its own overlay on the linear path.
+  const HIVE_SVG_NS = 'http://www.w3.org/2000/svg';
+  const HIVE_HEX_W = 124;
+  const HIVE_HEX_H = Math.round((HIVE_HEX_W * 2) / Math.sqrt(3));
+  const HIVE_GAP_X = 8;
+  const HIVE_GAP_Y = 6;
+  const HIVE_STATUS_COLORS = {
+    done: '#4ade9c',
+    running: '#ffc46b',
+    queued: '#94a3c0',
+    error: '#ff7d8f',
+    attention: '#ff7d8f',
+    canceled: '#62708d',
+    cancelled: '#62708d',
+    crashed: '#ff7d8f',
+  };
+
+  function hiveStatus(status) {
+    const value = String(status || '').toLowerCase();
+    return HIVE_STATUS_COLORS[value] ? value : 'queued';
+  }
+
+  function hiveTarget(raw) {
+    const value = String(raw || '')
+      .trim()
+      .toLowerCase();
+    if (value === 'antigravity' || value === 'agy') return 'agy';
+    if (value === 'deepseek' || value === 'deepseek-harness' || value === 'dsh') return 'dsh';
+    if (value === 'claude-code' || value === 'claude') return 'claude';
+    if (Object.prototype.hasOwnProperty.call(TARGET_PIXEL_SVGS, value)) return value;
+    return 'flow';
+  }
+
+  function hiveSvgEl(name, attrs) {
+    const node = document.createElementNS(HIVE_SVG_NS, name);
+    for (const [key, value] of Object.entries(attrs || {})) {
+      node.setAttribute(key, String(value));
+    }
+    return node;
+  }
+
+  // Distance from a pointy-top hexagon's centre to its edge along (ux, uy),
+  // used to land arrowheads on the cell boundary instead of inside the cell.
+  function hiveEdgeDistance(ux, uy, apothem) {
+    let distance = Infinity;
+    for (let k = 0; k < 6; k += 1) {
+      const angle = (k * Math.PI) / 3;
+      const projection = ux * Math.cos(angle) + uy * Math.sin(angle);
+      if (projection > 0) distance = Math.min(distance, apothem / projection);
+    }
+    return distance;
+  }
+
   const QUERY_GLYPH_SVG = pixelRowsSvg(
     ['.XXXXX.', 'XXXXXXX', 'XX.X.XX', 'XXXXXXX', '.XXXXX.', '.XX....', '.X.....'],
     14,
@@ -927,6 +984,10 @@ const AcwBoard = (function () {
   function mount(container, adapter) {
     if (!container) throw new Error('AcwBoard.mount requires a container element');
     const host = adapter && adapter.host === 'dsh' ? 'dsh' : 'agy';
+    // `flowHive` opts a host into the honeycomb swarm graph. PANEL leaves it
+    // off and paints its own overlay; the dsh/agy sidebars enable it so their
+    // workflow view matches the panel's hive layout without panel.js present.
+    const flowHive = Boolean(adapter && adapter.flowHive);
     const initial = (adapter && adapter.getInitialState && adapter.getInitialState()) || {};
 
     const state = {
@@ -1855,6 +1916,207 @@ const AcwBoard = (function () {
       return node;
     }
 
+    function createHiveHex(info, x, y, width, height) {
+      const node = el('button', 'acw-hive-hex');
+      node.type = 'button';
+      node.dataset.status = info.status;
+      node.style.left = `${Math.round(x)}px`;
+      node.style.top = `${Math.round(y)}px`;
+      node.style.width = `${Math.round(width)}px`;
+      node.style.height = `${Math.round(height)}px`;
+      node.style.setProperty('--hive-accent', HIVE_STATUS_COLORS[info.status]);
+      const parts = [info.stageLabel, info.title, info.prompt, info.model, info.state].filter(
+        Boolean
+      );
+      node.title = parts.join(' · ');
+
+      const rim = el('span', 'acw-hive-rim');
+      const face = el('span', 'acw-hive-face');
+      const icon = el('span', 'acw-hive-icon');
+      icon.appendChild(
+        svgNode(TARGET_PIXEL_SVGS[hiveTarget(info.target)] || TARGET_PIXEL_SVGS.flow)
+      );
+      node.append(
+        rim,
+        face,
+        icon,
+        el('span', 'acw-hive-title', info.title),
+        el('span', 'acw-hive-desc', info.prompt || info.sub),
+        el('span', 'acw-hive-model acw-mono', info.model || 'inherit'),
+        el('span', 'acw-hive-state', info.state)
+      );
+      if (info.jobId) node.addEventListener('click', () => toggleFlowStepDetail(info.jobId));
+      else node.disabled = true;
+      return node;
+    }
+
+    // Build the same honeycomb the PANEL paints, but straight from the flow
+    // group data (which already carries model/target/status), so the dsh and
+    // agy sidebars need no extra detail probes and no panel.js overlay.
+    function buildHiveGraph(group, tr) {
+      const rows = [];
+      if (group.root) {
+        rows.push([
+          {
+            jobId: group.root.id || null,
+            stageLabel: '',
+            title: tr.flowStart || 'flow',
+            sub: String(group.root.model || 'flow'),
+            prompt: '',
+            model: String(group.root.model || 'flow'),
+            state: flowStatusLabel(group.status, tr),
+            status: hiveStatus(group.status),
+            target: 'flow',
+          },
+        ]);
+      }
+      for (const stage of group.stages || []) {
+        const label = stage.parallel ? tr.flowParallelStage(stage.index, stage.steps.length) : '';
+        const nodes = stage.steps.map((step, position) => ({
+          jobId: step.id,
+          stageLabel: label,
+          title: flowNodeLabel(step, tr, stage, position),
+          sub: `${step.target || 'agent'} · ${formatClockDuration(step.elapsed_ms)}`,
+          prompt: String(step.prompt_preview || '').trim(),
+          model: shortModelLabel(step.model, step.effort, step.effective_model),
+          state: flowStatusLabel(step.status, tr),
+          status: hiveStatus(step.status),
+          target: step.target,
+        }));
+        if (nodes.length) rows.push(nodes);
+      }
+      if (!rows.length) return null;
+
+      const width = HIVE_HEX_W;
+      const height = HIVE_HEX_H;
+      const stepX = width + HIVE_GAP_X;
+      const stepY = height * 0.75 + HIVE_GAP_Y;
+      const widest = Math.max(...rows.map((row) => row.length), 1);
+      const centerColumn = (widest - 1) / 2;
+
+      const placements = [];
+      let minX = Infinity;
+      let minY = Infinity;
+      let maxX = -Infinity;
+      let maxY = -Infinity;
+      const track = (point) => {
+        minX = Math.min(minX, point.x);
+        minY = Math.min(minY, point.y);
+        maxX = Math.max(maxX, point.x + width);
+        maxY = Math.max(maxY, point.y + height);
+      };
+      rows.forEach((row, rowIndex) => {
+        const stagger = rowIndex % 2 === 0 ? 0 : 0.5;
+        const placed = row.map((info, colIndex) => {
+          const ideal = centerColumn + (colIndex - (row.length - 1) / 2);
+          const column = Math.round(ideal - stagger) + stagger;
+          const cx = column * stepX;
+          const cy = rowIndex * stepY;
+          const point = {
+            info,
+            cx,
+            cy,
+            x: cx - width / 2,
+            y: cy - height / 2,
+          };
+          track(point);
+          return point;
+        });
+        placements.push(placed);
+      });
+
+      const contentWidth = maxX - minX;
+      const contentHeight = maxY - minY;
+      const fitWidth = Math.max(260, (flowBody.clientWidth || 560) - 28);
+      const gridWidth = Math.max(fitWidth, contentWidth + 24);
+      const gridHeight = contentHeight + 24;
+      const offsetX = (gridWidth - contentWidth) / 2 - minX;
+      const offsetY = 12 - minY;
+      for (const row of placements) {
+        for (const point of row) {
+          point.x += offsetX;
+          point.y += offsetY;
+          point.cx += offsetX;
+          point.cy += offsetY;
+        }
+      }
+
+      const graph = el('div', 'acw-hive-graph');
+      graph.style.width = `${gridWidth}px`;
+      graph.style.height = `${gridHeight}px`;
+      const svg = hiveSvgEl('svg', {
+        class: 'acw-hive-lines',
+        width: gridWidth,
+        height: gridHeight,
+        viewBox: `0 0 ${gridWidth} ${gridHeight}`,
+        'aria-hidden': 'true',
+      });
+      const defs = hiveSvgEl('defs');
+      for (const [id, fill] of [
+        ['acw-hive-arrow', 'rgba(112,160,255,0.9)'],
+        ['acw-hive-arrow-done', 'rgba(74,222,156,0.95)'],
+      ]) {
+        const marker = hiveSvgEl('marker', {
+          id,
+          viewBox: '0 0 10 10',
+          refX: 8,
+          refY: 5,
+          markerWidth: 6,
+          markerHeight: 6,
+          orient: 'auto-start-reverse',
+        });
+        marker.appendChild(hiveSvgEl('path', { d: 'M 0 1 L 9 5 L 0 9 z', fill }));
+        defs.appendChild(marker);
+      }
+      svg.appendChild(defs);
+
+      const appendLine = (from, to) => {
+        const dx = to.cx - from.cx;
+        const dy = to.cy - from.cy;
+        const length = Math.hypot(dx, dy) || 1;
+        const ux = dx / length;
+        const uy = dy / length;
+        const edge = hiveEdgeDistance(ux, uy, width / 2);
+        const line = hiveSvgEl('line', {
+          class: 'acw-hive-line',
+          x1: from.cx + ux * edge,
+          y1: from.cy + uy * edge,
+          x2: to.cx - ux * edge,
+          y2: to.cy - uy * edge,
+          'marker-end': 'url(#acw-hive-arrow)',
+        });
+        const done = from.info.status === 'done' && to.info.status === 'done';
+        line.dataset.done = String(done);
+        if (done) line.setAttribute('marker-end', 'url(#acw-hive-arrow-done)');
+        svg.appendChild(line);
+      };
+      for (let i = 0; i < placements.length - 1; i += 1) {
+        const linked = new Set();
+        for (const from of placements[i]) {
+          for (const to of placements[i + 1]) {
+            if (Math.abs(to.cx - from.cx) > stepX * 1.05) continue;
+            linked.add(to);
+            appendLine(from, to);
+          }
+        }
+        for (const to of placements[i + 1]) {
+          if (linked.has(to)) continue;
+          let nearest = placements[i][0];
+          for (const from of placements[i]) {
+            if (Math.abs(from.cx - to.cx) < Math.abs(nearest.cx - to.cx)) nearest = from;
+          }
+          if (nearest) appendLine(nearest, to);
+        }
+      }
+      graph.appendChild(svg);
+      for (const row of placements) {
+        for (const point of row) {
+          graph.appendChild(createHiveHex(point.info, point.x, point.y, width, height));
+        }
+      }
+      return graph;
+    }
+
     function renderFlows() {
       // The path diagram belongs exclusively to the workflow tab; the other
       // two views never render it, even when flow jobs exist in the payload.
@@ -1993,7 +2255,15 @@ const AcwBoard = (function () {
           group.phase ? tr.flowCurrent(group.phase) : tr.flowNoPhase
         );
         current.title = group.phase || '';
-        card.append(head, path, current);
+        // Hosts that opt in (dsh/agy) get the honeycomb graph built straight
+        // from the group data. PANEL leaves flowHive off so its own overlay
+        // keeps reading this linear path, exactly as before.
+        let diagram = path;
+        if (flowHive) {
+          card.dataset.hive = 'true';
+          diagram = buildHiveGraph(group, tr) || path;
+        }
+        card.append(head, diagram, current);
         const focusedStep =
           (group.root && group.root.id === state.flowStepFocus ? group.root : null) ||
           group.steps.find((step) => step.id === state.flowStepFocus) ||
