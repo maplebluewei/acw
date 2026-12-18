@@ -1742,6 +1742,32 @@ body[data-ds-dark-theme] .acw-board,
   text-align: center;
 }
 
+.acw-swarm-host-icon {
+  width: 24px;
+  height: 24px;
+  flex: none;
+  border-radius: 6px;
+  background: var(--acw-surface-subtle);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.acw-swarm-host-icon svg {
+  width: 16px;
+  height: 16px;
+  display: block;
+}
+
+/* The `swarm · ` label mirrors the `host · model` role line on session task
+   cards. It stays fixed width so the task name keeps its left alignment. */
+.acw-swarm-prefix {
+  flex: none;
+  font-size: 10px;
+  color: var(--acw-muted);
+  white-space: nowrap;
+}
+
 /* The brief leads the collapsed row; the raw flow id is kept in the DOM for
    PANEL detail association but demoted to pale, truncation-friendly text. */
 .acw-swarm-brief {
@@ -1749,6 +1775,7 @@ body[data-ds-dark-theme] .acw-board,
   min-width: 0;
   font-size: 11px;
   color: var(--acw-ink);
+  text-align: left;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -1768,4 +1795,9 @@ body[data-ds-dark-theme] .acw-board,
 
 .acw-swarm-card .acw-swarm-meta {
   font-size: 10px;
+}
+
+/* No start time means no time chip at all (and no stray flex gap). */
+.acw-swarm-meta:empty {
+  display: none;
 }

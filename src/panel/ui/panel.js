@@ -1163,6 +1163,10 @@
       const graph = buildFlowGraph(root, stages, card.clientWidth || boardMount.clientWidth);
       if (!graph) continue;
       graph.dataset.signature = signature;
+      // The honeycomb is part of the collapsible body. A freshly injected (or
+      // signature-refreshed) overlay must adopt the card's current expanded
+      // state, otherwise it stays visible on a collapsed swarm row.
+      graph.hidden = card.dataset.expanded !== 'true';
       if (previous) previous.replaceWith(graph);
       else card.insertBefore(graph, card.querySelector('.acw-swarm-current'));
     }

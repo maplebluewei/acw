@@ -1759,6 +1759,32 @@ body[data-ds-dark-theme] .acw-board,
   text-align: center;
 }
 
+.acw-swarm-host-icon {
+  width: 24px;
+  height: 24px;
+  flex: none;
+  border-radius: 6px;
+  background: var(--acw-surface-subtle);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.acw-swarm-host-icon svg {
+  width: 16px;
+  height: 16px;
+  display: block;
+}
+
+/* The \`swarm · \` label mirrors the \`host · model\` role line on session task
+   cards. It stays fixed width so the task name keeps its left alignment. */
+.acw-swarm-prefix {
+  flex: none;
+  font-size: 10px;
+  color: var(--acw-muted);
+  white-space: nowrap;
+}
+
 /* The brief leads the collapsed row; the raw flow id is kept in the DOM for
    PANEL detail association but demoted to pale, truncation-friendly text. */
 .acw-swarm-brief {
@@ -1766,6 +1792,7 @@ body[data-ds-dark-theme] .acw-board,
   min-width: 0;
   font-size: 11px;
   color: var(--acw-ink);
+  text-align: left;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -1785,6 +1812,11 @@ body[data-ds-dark-theme] .acw-board,
 
 .acw-swarm-card .acw-swarm-meta {
   font-size: 10px;
+}
+
+/* No start time means no time chip at all (and no stray flex gap). */
+.acw-swarm-meta:empty {
+  display: none;
 }
 `;
 
@@ -2141,30 +2173,32 @@ body[data-ds-dark-theme] .acw-board,
           '<rect x="8" y="11" width="2" height="2"/><rect x="9" y="12" width="2" height="2"/>' +
           '<rect x="10" y="13" width="2" height="1"/></g>' +
           '<g fill="#EDE9FE"><rect x="3" y="3" width="1" height="3"/></g></svg>',
-        flow:
-          '<svg width="16" height="16" viewBox="0 0 20 20" shape-rendering="crispEdges" aria-hidden="true">' +
-          '<g fill="#3B35B5"><rect x="3" y="1" width="14" height="1"/><rect x="2" y="2" width="16" height="1"/>' +
-          '<rect x="0" y="3" width="20" height="14"/><rect x="1" y="17" width="18" height="1"/>' +
-          '<rect x="2" y="18" width="16" height="1"/><rect x="3" y="19" width="14" height="1"/></g>' +
-          '<g fill="#4C46CC"><rect x="3" y="0" width="14" height="1"/><rect x="2" y="1" width="1" height="1"/>' +
-          '<rect x="17" y="1" width="1" height="1"/><rect x="1" y="2" width="1" height="1"/>' +
-          '<rect x="18" y="2" width="1" height="1"/></g>' +
-          '<g fill="#9DB0FF"><rect x="4" y="8" width="1" height="1"/><rect x="5" y="7" width="1" height="1"/>' +
-          '<rect x="4" y="11" width="1" height="1"/><rect x="5" y="12" width="1" height="1"/>' +
-          '<rect x="9" y="4" width="1" height="1"/><rect x="10" y="3" width="1" height="1"/>' +
-          '<rect x="9" y="15" width="1" height="1"/><rect x="10" y="16" width="1" height="1"/>' +
-          '<rect x="9" y="7" width="1" height="1"/><rect x="10" y="8" width="1" height="1"/>' +
-          '<rect x="9" y="12" width="1" height="1"/><rect x="10" y="11" width="1" height="1"/>' +
-          '<rect x="14" y="5" width="1" height="2"/><rect x="15" y="7" width="1" height="1"/>' +
-          '<rect x="14" y="9" width="2" height="1"/><rect x="14" y="13" width="1" height="2"/>' +
-          '<rect x="15" y="12" width="1" height="1"/></g>' +
-          '<rect x="1" y="9" width="3" height="2" fill="#FFFFFF"/>' +
-          '<rect x="6" y="5" width="3" height="3" fill="#00C48C"/>' +
-          '<rect x="6" y="12" width="3" height="3" fill="#00B4FF"/>' +
-          '<rect x="11" y="2" width="3" height="3" fill="#00C48C"/>' +
-          '<rect x="11" y="9" width="3" height="2" fill="#FFFFFF"/>' +
-          '<rect x="11" y="15" width="3" height="3" fill="#00B4FF"/>' +
-          '<rect x="16" y="8" width="3" height="4" fill="#FFE03D"/></svg>',
+        flow: `<svg width="16" height="16" viewBox="0 0 20 20" shape-rendering="crispEdges" aria-hidden="true">
+          <g fill="#3B35B5"><rect x="3" y="1" width="14" height="1"/><rect x="2" y="2" width="16" height="1"/>
+          <rect x="0" y="3" width="20" height="14"/><rect x="1" y="17" width="18" height="1"/>
+          <rect x="2" y="18" width="16" height="1"/><rect x="3" y="19" width="14" height="1"/></g>
+          <g fill="#4C46CC"><rect x="3" y="0" width="14" height="1"/><rect x="2" y="1" width="1" height="1"/>
+          <rect x="17" y="1" width="1" height="1"/><rect x="1" y="2" width="1" height="1"/>
+          <rect x="18" y="2" width="1" height="1"/></g>
+          <g fill="#221A4E"><rect x="8" y="1" width="4" height="1"/><rect x="7" y="2" width="6" height="1"/>
+          <rect x="6" y="3" width="8" height="3"/><rect x="7" y="6" width="6" height="1"/>
+          <rect x="8" y="7" width="4" height="1"/><rect x="3" y="8" width="4" height="1"/>
+          <rect x="2" y="9" width="6" height="1"/><rect x="1" y="10" width="8" height="3"/>
+          <rect x="2" y="13" width="6" height="1"/><rect x="3" y="14" width="4" height="1"/>
+          <rect x="13" y="8" width="4" height="1"/><rect x="12" y="9" width="6" height="1"/>
+          <rect x="11" y="10" width="8" height="3"/><rect x="12" y="13" width="6" height="1"/>
+          <rect x="13" y="14" width="4" height="1"/></g>
+          <g fill="#FFC24B"><rect x="8" y="2" width="4" height="1"/><rect x="7" y="3" width="6" height="3"/>
+          <rect x="8" y="6" width="4" height="1"/><rect x="3" y="9" width="4" height="1"/>
+          <rect x="2" y="10" width="6" height="3"/><rect x="3" y="13" width="4" height="1"/>
+          <rect x="13" y="9" width="4" height="1"/><rect x="12" y="10" width="6" height="3"/>
+          <rect x="13" y="13" width="4" height="1"/></g>
+          <g fill="#FFE6A3"><rect x="8" y="3" width="2" height="1"/>
+          <rect x="3" y="10" width="2" height="1"/><rect x="13" y="10" width="2" height="1"/></g>
+          <g fill="#A9F0E6"><rect x="7" y="8" width="2" height="1"/><rect x="11" y="8" width="2" height="1"/></g>
+          <g fill="#2A1E10"><rect x="9" y="7" width="1" height="1"/><rect x="10" y="7" width="1" height="1"/>
+          <rect x="9" y="8" width="2" height="4"/></g>
+          <g fill="#FFD166"><rect x="9" y="9" width="2" height="1"/><rect x="9" y="11" width="2" height="1"/></g></svg>`,
       };
 
       // Honeycomb swarm graph. Same pointy-top geometry as the PANEL hive view so
@@ -2564,9 +2598,71 @@ body[data-ds-dark-theme] .acw-board,
         return `${m}:${String(rem).padStart(2, '0')}`;
       }
 
-      // The collapsed swarm row shows a one-line brief plus a time tag. Prefer the
-      // user's original swarm prompt (root.prompt_preview), skipping the harness
-      // scaffolding lines; fall back to the latest phase and finally the flow id.
+      // The collapsed swarm row shows a short name plus a time tag. Keep the full
+      // prompt as a tooltip, but reduce the visible label to the first meaningful
+      // clause (and compact spoken counts like "五个模块" to "5模块") so long task
+      // descriptions do not dominate the list.
+      const SWARM_NAME_MAX_WIDTH = 24;
+      // Match the session task rows' "host · detail" role label: every swarm row
+      // is labelled `swarm · <task name>` instead of a bare prompt fragment.
+      const SWARM_NAME_PREFIX = 'swarm · ';
+      const WIDE_CHAR_RE =
+        /[\u1100-\u115f\u2e80-\ua4cf\uac00-\ud7a3\uf900-\ufaff\ufe10-\ufe19\ufe30-\ufe6f\uff00-\uff60\uffe0-\uffe6\u{1f300}-\u{1faff}]/u;
+      const COUNT_WORD_MAP = {
+        一: '1',
+        二: '2',
+        两: '2',
+        三: '3',
+        四: '4',
+        五: '5',
+        六: '6',
+        七: '7',
+        八: '8',
+        九: '9',
+        十: '10',
+      };
+      const LATE_CONNECTIVE_RE = /并(?!行)|然后|接着|随后|之后|以及|再(?=.)/gu;
+
+      function clipDisplayWidth(text, maxWidth) {
+        let width = 0;
+        let out = '';
+        for (const char of Array.from(text)) {
+          const charWidth = WIDE_CHAR_RE.test(char) ? 2 : 1;
+          if (width + charWidth > maxWidth) return `${out.trimEnd()}…`;
+          out += char;
+          width += charWidth;
+        }
+        return out;
+      }
+
+      function compactSwarmName(raw) {
+        let text = String(raw || '')
+          .replace(/^\s*(?:\/acw[-:][\w-]+|#+)\s*/iu, '')
+          .replace(/^\s*(?:请|帮我|麻烦|使用|用|依次|按顺序|先|然后|接着|再|接下来|随后|最后)\s*/iu, '')
+          .replace(/\s*\/?acw[-:][\w-]+\s*/giu, ' ')
+          .replace(/\s+/gu, ' ')
+          .trim();
+        if (!text) return '';
+
+        // Prefer one clause; "并行审查五个模块并汇总建议" becomes "并行审查五个模块".
+        // A short leading "并" (e.g. "审查并重构蜂巢布局") is kept as part of the name.
+        const clause = text.split(/[，。；,;!！?？\n]/u).find((part) => part.trim()) || text;
+        text = clause;
+        for (const match of clause.matchAll(LATE_CONNECTIVE_RE)) {
+          if (match.index >= 4) {
+            text = clause.slice(0, match.index);
+            break;
+          }
+        }
+        text = text
+          .trim()
+          .replace(
+            /([一二两三四五六七八九十])个(?=[\w\u4e00-\u9fff])/gu,
+            (_, digit) => COUNT_WORD_MAP[digit]
+          );
+        return clipDisplayWidth(text, SWARM_NAME_MAX_WIDTH);
+      }
+
       function swarmBrief(group, tr) {
         const raw = String(group.root?.prompt_preview || group.root?.prompt || '').trim();
         for (const line of raw.split(/\r?\n/u)) {
@@ -2574,16 +2670,19 @@ body[data-ds-dark-theme] .acw-board,
           if (!text || /^\[/u.test(text) || /^#+\s*(task|context|background)\s*$/iu.test(text)) {
             continue;
           }
-          return text.replace(/^#+\s*/u, '').trim();
+          const full = text.replace(/^#+\s*/u, '').trim();
+          return { label: compactSwarmName(full) || full, full };
         }
-        return String(group.phase || '').trim() || tr.flowTitle;
+        const full = String(group.phase || '').trim() || tr.flowTitle;
+        return { label: compactSwarmName(full) || full, full };
       }
 
+      // The collapsed swarm row shows only when the swarm started. Durations are
+      // deliberately omitted here: the list stays a compact "brief + time" line,
+      // while step-level timing still lives inside the expanded diagram/details.
       function swarmTime(group, tr) {
         const started = group.root?.started_at || group.steps[0]?.started_at;
-        const tag = formatTimeTag(started, tr);
-        const duration = formatClockDuration(group.elapsedMs);
-        return tag ? `${tag} · ${duration}` : duration;
+        return formatTimeTag(started, tr);
       }
 
       function formatTimeTag(isoStr, t) {
@@ -4021,17 +4120,26 @@ body[data-ds-dark-theme] .acw-board,
             head.setAttribute('role', 'button');
             head.setAttribute('tabindex', '0');
             head.title = tr.flowExpand;
-            head.appendChild(createPixelStatusIcon(group.status));
+            // Match the session task rows: disclosure arrow, host icon, task name,
+            // then time/status. The swarm host uses the dedicated honeycomb glyph.
+            const hostIcon = el('span', 'acw-swarm-host-icon');
+            hostIcon.appendChild(svgNode(TARGET_PIXEL_SVGS.flow));
             // Keep the id element for PANEL's detail association, but visually
             // demote it: the collapsed row leads with the human task brief + time.
             const idEl = el('span', 'acw-swarm-id acw-mono', group.id);
             idEl.title = group.id;
+            const brief = swarmBrief(group, tr);
+            const briefEl = el('span', 'acw-swarm-brief', brief.label);
+            briefEl.title = brief.full;
             head.append(
               el('span', 'acw-swarm-chevron acw-mono', '▸'),
-              el('span', 'acw-swarm-brief', swarmBrief(group, tr)),
+              hostIcon,
+              el('span', 'acw-swarm-prefix acw-mono', SWARM_NAME_PREFIX),
+              briefEl,
               idEl,
               el('span', 'acw-swarm-status', flowStatusLabel(group.status, tr)),
-              el('span', 'acw-swarm-meta acw-mono', swarmTime(group, tr))
+              el('span', 'acw-swarm-meta acw-mono', swarmTime(group, tr)),
+              createPixelStatusIcon(group.status)
             );
             head.addEventListener('click', (ev) => {
               // The host-injected delete button stops propagation itself; ignore
