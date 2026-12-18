@@ -228,6 +228,35 @@ node ~/.acw/repo/bin/acw.mjs install --host kiro
 
 Then start a new `kiro-cli` session. Two Kiro-specific notes: the agent's `permissions.rules` only auto-approve `acw` tools and read-only inspection — `shell` writes still ask; and if you invoke the MCP tools from a plain `kiro-cli chat` (not `--agent acw`) in headless mode, pass `--trust-tools=@acw` explicitly.
 
+## 2h. WorkBuddy (`workbuddy`) — Install / Upgrade
+
+WorkBuddy extends capabilities through user-level Skills and custom MCP connectors; it has no custom sidebar webview, so the acw board is opened in the right-side result panel by the `acw-panel` skill rather than mounted as a permanent sidebar plugin.
+
+**Install** (set `ACW_WORKBUDDY_HOME` to relocate the profile, and `ACW_NODE_BIN` to pin the node used in the MCP entry):
+
+```bash
+git clone https://github.com/maplebluewei/acw.git ~/.acw/repo
+node ~/.acw/repo/bin/acw.mjs install --host workbuddy
+```
+
+`install --host workbuddy` writes:
+
+1. **Skills** → `~/.workbuddy/skills/`: `acw-panel` (one-line "open the acw board" skill, including `scripts/open-panel.mjs`), `acw-<target>` for every installed peer CLI, `acw-swarm`, and `acw-jobs`. Skill frontmatter is adapted to WorkBuddy's `name` / `description` / `agent_created` convention.
+2. **MCP connector** → merges `mcpServers.acw` into `~/.workbuddy/mcp.json` as a stdio server running `src/mcp/acw-mcp.mjs` from the acw checkout, using a stable node binary (never an app-managed one that disappears on upgrade).
+
+Only the generated `acw-*` skill directories are replaced; other user skills and `acw-panel/.runtime/` (live panel URL state) are preserved. `--force` mounts skills for targets whose CLI is not installed yet.
+
+**Activate**: WorkBuddy does not auto-activate custom connectors. Open the connector management page, use the custom connectors entry at the top right, and click **Trust** on the `acw` server. Start a new conversation afterwards so the installed skills are loaded.
+
+**Use**: say "open the acw board" (or "打开 acw 看板") — the `acw-panel` skill starts the local PANEL server, reuses a healthy one when available, and opens the URL in the result panel. The `acw` MCP tools (`acw_send`, `acw_wait`, `acw_swarm`, ...) and the `/acw-*` skills are then available for delegation.
+
+**Upgrade**:
+
+```bash
+git -C ~/.acw/repo pull --ff-only
+node ~/.acw/repo/bin/acw.mjs install --host workbuddy
+```
+
 ## 3. Verification & Optional Smoke Test
 
 1. **Zero-token CLI & contract verification (run this automatically):**

@@ -507,22 +507,52 @@
     return null;
   }
 
+  // Clipboard API is often blocked in embedded webviews / iframes even on a
+  // secure localhost origin. Keep a selection-based fallback that runs inside
+  // the same click gesture, and always remove the temporary textarea.
+  function legacyCopy(text) {
+    const tmp = el('textarea');
+    tmp.value = text;
+    tmp.setAttribute('readonly', '');
+    tmp.style.position = 'fixed';
+    tmp.style.top = '-1000px';
+    tmp.style.opacity = '0';
+    app.appendChild(tmp);
+    try {
+      tmp.select();
+      if (tmp.setSelectionRange) tmp.setSelectionRange(0, text.length);
+      return Boolean(document.execCommand && document.execCommand('copy') !== false);
+    } finally {
+      tmp.remove();
+    }
+  }
+
   async function copyCommand(host) {
-    const text = `${host.command} `;
+    const command = String(host?.command || '').trim();
+    if (!command) {
+      showNotice('该宿主暂无可复制的指令', 'error');
+      return;
+    }
+    const text = `${command} `;
+    let copied;
     try {
       if (navigator.clipboard && navigator.clipboard.writeText) {
         await navigator.clipboard.writeText(text);
+        copied = true;
       } else {
-        const tmp = el('textarea');
-        tmp.value = text;
-        app.appendChild(tmp);
-        tmp.select();
-        document.execCommand('copy');
-        tmp.remove();
+        copied = legacyCopy(text);
       }
-      showNotice(`已复制 ${text.trim()}，可粘贴到宿主输入框`, 'ok');
     } catch {
-      showNotice('复制失败，请手动复制指令', 'error');
+      try {
+        copied = legacyCopy(text);
+      } catch {
+        copied = false;
+      }
+    }
+    if (copied) {
+      showNotice(`已复制 ${command}，可粘贴到宿主输入框`, 'ok');
+    } else {
+      showNotice(`复制失败，请手动复制：${command}`, 'error');
     }
   }
 

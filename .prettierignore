@@ -6,3 +6,6 @@ package-lock.json
 .codex-plugin/
 .mcp.json
 skills/
+
+# WorkBuddy user-skill template shipped verbatim by `install --host workbuddy`
+assets/workbuddy/

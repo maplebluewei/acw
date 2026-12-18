@@ -269,7 +269,8 @@ export function printHelp() {
     '  acw config [--init [--global | --workspace | --trajectory] [--force]]',
     '    [--config <path>] [--json]',
     '  acw doctor [--check] [--ping] [--offline] [--json]',
-    '  acw install [--host all|agy|codex|cursor|kiro|grok] [--force] [--no-codex-cli] [--json]',
+    '  acw install [--host all|agy|codex|cursor|kiro|grok|workbuddy] [--force] ' +
+      '[--no-codex-cli] [--json]',
     '  acw panel [--port <n>] [--home <dir>] [--cwd <dir>] [--no-open] [--json]',
     '',
     'Exit codes for `wait` / `--wait` / `status <id>`:',

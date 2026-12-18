@@ -268,6 +268,15 @@ node ~/.acw/repo/bin/acw.mjs install --host kiro
 
 该命令会写三样东西：全局 Agent Skills 到 `~/.kiro/skills/acw-*/SKILL.md`（于是 `/acw-codex`、`/acw-swarm` 等可以直接当斜杠命令用）；全局自定义 agent 到 `~/.kiro/agents/acw.json`（内含常驻指令、`@acw` 工具集，以及预先放行的 `mcp acw/*` 与 `skill acw-*` 权限规则）；把 `acw` stdio server 合并进 `~/.kiro/settings/mcp.json`（不会覆盖你已有的 server 和 `powers` 段）。用 `kiro-cli --agent acw chat` 启动；默认 agent 也会自动加载这些技能。
 
+**WorkBuddy（`workbuddy`）**
+
+```bash
+git clone https://github.com/maplebluewei/acw.git ~/.acw/repo
+node ~/.acw/repo/bin/acw.mjs install --host workbuddy
+```
+
+该命令把用户级技能装进 `~/.workbuddy/skills/`（`acw-panel` 用于「一句话打开 acw 看板」，另有 `acw-<target>`、`acw-swarm`、`acw-jobs`），并把 `acw` stdio server 合并进 `~/.workbuddy/mcp.json`。只会替换自己生成的 `acw-*` 技能，不会动其它技能或 `acw-panel` 的运行状态。安装完成后，到连接器管理页右上角的自定义连接器入口，对新的 `acw` 连接器点 **Trust** 才会启用 MCP。
+
 </details>
 
 <details>
@@ -280,6 +289,7 @@ node ~/.acw/repo/bin/acw.mjs install --host kiro
 - **Grok Build (`grok`)**：`git -C ~/.acw/repo pull --ff-only && node ~/.acw/repo/bin/acw.mjs install --host grok && grok plugin update acw`（然后重启 Grok Build）
 - **Cursor**：`git -C ~/.acw/repo pull --ff-only && node ~/.acw/repo/bin/acw.mjs install --host cursor`（然后重载窗口）
 - **Kiro CLI**：`git -C ~/.acw/repo pull --ff-only && node ~/.acw/repo/bin/acw.mjs install --host kiro`（然后新开一个 `kiro-cli` 会话）
+- **WorkBuddy**：`git -C ~/.acw/repo pull --ff-only && node ~/.acw/repo/bin/acw.mjs install --host workbuddy`（然后新开一个会话加载技能）
 
 Claude Code、Codex 和 Cursor 会按版本号缓存插件，更新完要重启客户端才能生效。随时可以跑 `node <acw路径>/bin/acw.mjs doctor --check`（不消耗任何模型额度）检查各家 CLI（`agy`、`codex`、`claude`、`dsh`、`grok`、`cursor-agent`、`kiro-cli`）路径和参数是否正常；Windows 写法和缓存强制刷新细节见 [docs/INSTALL_FOR_AGENTS.md](docs/INSTALL_FOR_AGENTS.md)。
 

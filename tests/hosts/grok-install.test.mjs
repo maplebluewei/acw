@@ -166,7 +166,7 @@ test('grok host: CLI accepts --host grok and runInstall dispatches it', () => {
   const admin = fs.readFileSync(path.join(root, 'src', 'commands', 'admin.mjs'), 'utf8');
   const cliArgs = fs.readFileSync(path.join(root, 'src', 'cli-args.mjs'), 'utf8');
   const installer = fs.readFileSync(path.join(root, 'src', 'installer.mjs'), 'utf8');
-  assert.match(admin, /'grok'\]\.includes\(host\)/);
-  assert.match(cliArgs, /--host all\|agy\|codex\|cursor\|kiro\|grok/);
+  assert.match(admin, /'workbuddy'\]\.includes\(host\)/);
+  assert.match(cliArgs, /--host all\|agy\|codex\|cursor\|kiro\|grok\|workbuddy/);
   assert.match(installer, /host === 'all' \|\| host === 'grok'/);
 });

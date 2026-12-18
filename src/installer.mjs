@@ -29,12 +29,14 @@ import {
   renderGrokSearchReference,
 } from './installer-templates.mjs';
 import { installForGrokHost } from './grok-host-install.mjs';
+import { installForWorkbuddyHost } from './workbuddy-host-install.mjs';
 import { renderKiroAgentConfig } from './kiro-agent-template.mjs';
 import { syncDshClient } from './ui/sync-dsh-client.mjs';
 import { PACKAGE_VERSION } from './update-check.mjs';
 
 export { ACW_BIN_PATH, PACKAGE_ROOT } from './installer-templates.mjs';
 export { installForGrokHost } from './grok-host-install.mjs';
+export { installForWorkbuddyHost } from './workbuddy-host-install.mjs';
 
 function writeCleanDirFile(filePath, content) {
   fs.mkdirSync(path.dirname(filePath), { recursive: true });
@@ -50,7 +52,11 @@ function resolveStableNodePath() {
   const override = process.env.ACW_NODE_BIN;
   if (override && fs.existsSync(override)) return override;
   const execPath = process.execPath;
-  if (!/[\\/](?:\.workbuddy|\.codex|Codex\.app|WorkBuddy\.app)[\\/]/.test(execPath)) {
+  // WorkBuddy sandbox profiles are `.workbuddy-1`, `.workbuddy-2`, ... and ship
+  // their own node under `<profile>/binaries/node/...`; match the numeric suffix
+  // so a host config never points at an app-managed binary that disappears on
+  // upgrade.
+  if (!/[\\/](?:\.workbuddy(?:-\d+)?|\.codex|Codex\.app|WorkBuddy\.app)[\\/]/u.test(execPath)) {
     return execPath;
   }
   for (const candidate of ['/usr/local/bin/node', '/opt/homebrew/bin/node']) {
@@ -614,20 +620,7 @@ export function installForKiroHost({
   };
 }
 
-export function runInstall({ host = 'all', force = false, registerWithCodexCli = true } = {}) {
-  try {
-    syncDshClient();
-  } catch {}
-  const configFile = ensureDefaultGlobalConfig();
-  const discovered = discoverAllTargets();
-  const pinned = {};
-  for (const [id, info] of Object.entries(discovered)) {
-    if (info.installed && info.binary) {
-      pinned[id] = { binary: info.binary, version: info.version, phase: info.phase };
-    }
-  }
-  const targetsPath = savePinnedTargets(pinned);
-
+function dispatchHostInstallers(host, { discovered, force, registerWithCodexCli }) {
   const results = [];
   if (host === 'all' || host === 'agy') {
     results.push(installForAgyHost({ discovered, force }));
@@ -644,5 +637,26 @@ export function runInstall({ host = 'all', force = false, registerWithCodexCli =
   if (host === 'all' || host === 'grok') {
     results.push(installForGrokHost({ discovered, force }));
   }
+  if (host === 'all' || host === 'workbuddy') {
+    results.push(installForWorkbuddyHost({ discovered, force, nodeBin: resolveStableNodePath() }));
+  }
+  return results;
+}
+
+export function runInstall({ host = 'all', force = false, registerWithCodexCli = true } = {}) {
+  try {
+    syncDshClient();
+  } catch {}
+  const configFile = ensureDefaultGlobalConfig();
+  const discovered = discoverAllTargets();
+  const pinned = {};
+  for (const [id, info] of Object.entries(discovered)) {
+    if (info.installed && info.binary) {
+      pinned[id] = { binary: info.binary, version: info.version, phase: info.phase };
+    }
+  }
+  const targetsPath = savePinnedTargets(pinned);
+
+  const results = dispatchHostInstallers(host, { discovered, force, registerWithCodexCli });
   return { configFile, targetsPath, discovered, results };
 }

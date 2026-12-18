@@ -253,8 +253,8 @@ function formatCodexRegistrationStatus(reg) {
 
 export function cmdInstall(opts) {
   const host = (opts.host || 'all').toLowerCase();
-  if (!['all', 'agy', 'codex', 'cursor', 'kiro', 'grok'].includes(host)) {
-    die(`invalid --host "${opts.host}" (expected all|agy|codex|cursor|kiro|grok)`);
+  if (!['all', 'agy', 'codex', 'cursor', 'kiro', 'grok', 'workbuddy'].includes(host)) {
+    die(`invalid --host "${opts.host}" (expected all|agy|codex|cursor|kiro|grok|workbuddy)`);
   }
   const outcome = runInstall({
     host,
@@ -301,6 +301,13 @@ export function cmdInstall(opts) {
           `  slash commands: ${r.commands.join(', ')}\n` +
           `  mcp server: acw (in ${r.mcpConfigPath})\n` +
           `  install: grok plugin uninstall acw && grok plugin install ${r.pluginDir} --trust\n`
+      );
+    } else if (r.host === 'workbuddy') {
+      process.stdout.write(
+        `Installed WorkBuddy host -> ${r.workbuddyRoot}\n` +
+          `  skills: ${r.skills.join(', ')} (in ${r.skillsRoot})\n` +
+          `  mcp server: acw (in ${r.mcpConfigPath})\n` +
+          `  activation: connector management > custom connectors > Trust "acw"\n`
       );
     }
   }

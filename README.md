@@ -287,6 +287,15 @@ node ~/.acw/repo/bin/acw.mjs install --host kiro
 
 This writes global Agent Skills to `~/.kiro/skills/acw-*/SKILL.md` (so `/acw-codex`, `/acw-swarm`, … work as slash commands), a global custom agent at `~/.kiro/agents/acw.json` (standing instructions + `@acw` toolset + pre-approved `mcp acw/*` and `skill acw-*` rules), and merges the `acw` stdio server into `~/.kiro/settings/mcp.json`. Start it with `kiro-cli --agent acw chat`; the default agent also picks up the skills on its own.
 
+**WorkBuddy (`workbuddy`)**
+
+```bash
+git clone https://github.com/maplebluewei/acw.git ~/.acw/repo
+node ~/.acw/repo/bin/acw.mjs install --host workbuddy
+```
+
+This installs user-level skills into `~/.workbuddy/skills/` (`acw-panel` for "open the acw board", plus `acw-<target>`, `acw-swarm`, and `acw-jobs`) and merges the `acw` stdio server into `~/.workbuddy/mcp.json`. Only the generated `acw-*` skills are replaced; other skills and the `acw-panel` runtime state are preserved. After installation, open the connector management page and click **Trust** on the new `acw` custom connector to activate the MCP server.
+
 </details>
 
 <details>
@@ -299,6 +308,7 @@ This writes global Agent Skills to `~/.kiro/skills/acw-*/SKILL.md` (so `/acw-cod
 - **Grok Build (`grok`)**: `git -C ~/.acw/repo pull --ff-only && node ~/.acw/repo/bin/acw.mjs install --host grok && grok plugin update acw` (then restart Grok Build)
 - **Cursor**: `git -C ~/.acw/repo pull --ff-only && node ~/.acw/repo/bin/acw.mjs install --host cursor` (then reload the window)
 - **Kiro CLI**: `git -C ~/.acw/repo pull --ff-only && node ~/.acw/repo/bin/acw.mjs install --host kiro` (then start a new `kiro-cli` session)
+- **WorkBuddy**: `git -C ~/.acw/repo pull --ff-only && node ~/.acw/repo/bin/acw.mjs install --host workbuddy` (then start a new conversation to load the skills)
 
 Claude Code, Codex, and Cursor cache plugins by version and require a restart after upgrading. Run `node <acw-repo>/bin/acw.mjs doctor --check` (zero tokens) at any time to verify installed CLI binaries and flag contracts; see [docs/INSTALL_FOR_AGENTS.md](docs/INSTALL_FOR_AGENTS.md) for cache-refresh and Windows notes.
 
