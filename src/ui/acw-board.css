@@ -661,6 +661,7 @@ body[data-ds-dark-theme] .acw-board,
 .acw-swarm-card-head {
   display: flex;
   align-items: center;
+  justify-content: flex-start;
   gap: 7px;
   min-width: 0;
 }
@@ -1546,13 +1547,20 @@ body[data-ds-dark-theme] .acw-board,
 /* Rendered only when a host mounts AcwBoard with `flowHive: true`. Uses board
    theme variables so the same hive shape reads correctly in light and dark
    hosts. PANEL keeps its own panel.css hive overlay. */
+/* Only the graph itself is centred. Centring the whole card (align-items) also
+   centred the collapsed head row in dsh/agy sidebars, pushing `swarm · <name>`
+   towards the middle instead of keeping it flush left like PANEL and the
+   session task rows. Keep the column stretched and centre the graph via auto
+   margins instead. */
 .acw-swarm-card[data-hive='true'] {
-  align-items: center;
+  align-items: stretch;
 }
 
 .acw-hive-graph {
   position: relative;
   flex: none;
+  margin-left: auto;
+  margin-right: auto;
   max-width: 100%;
   overflow: hidden;
   border-radius: 10px;

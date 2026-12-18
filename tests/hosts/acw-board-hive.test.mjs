@@ -369,6 +369,42 @@ test('swarm icon assets use the honeycomb bee glyph', () => {
   assert.match(smooth, /<ellipse/u, 'bee body');
 });
 
+test('hive-enabled swarm rows stay left aligned in dsh/agy sidebars', () => {
+  // `flowHive: true` marks the card with data-hive. Centring the whole card
+  // also centred the collapsed head row, so short `swarm · <name>` rows drifted
+  // to the middle in dsh/agy while PANEL (no flowHive) stayed flush left.
+  const css = fs.readFileSync(path.join(ROOT_DIR, 'src/ui/acw-board.css'), 'utf8');
+  const bundle = fs.readFileSync(path.join(ROOT_DIR, 'dsh', 'client.js'), 'utf8');
+  for (const [label, text] of [
+    ['board css', css],
+    ['dsh bundle', bundle],
+  ]) {
+    const cardRule = /\.acw-swarm-card\[data-hive='true'\]\s*\{([^}]*)\}/u.exec(text);
+    assert.ok(cardRule, `${label} has a hive card rule`);
+    assert.doesNotMatch(
+      cardRule[1],
+      /align-items:\s*center/u,
+      `${label} must not centre the whole card (it also centres the head row)`
+    );
+    assert.match(cardRule[1], /align-items:\s*stretch/u, `${label} keeps card items stretched`);
+    assert.match(
+      text,
+      /\.acw-swarm-card-head\s*\{[^}]*justify-content:\s*flex-start/u,
+      `${label} keeps the collapsed row flush left`
+    );
+    assert.match(
+      text,
+      /\.acw-hive-graph\s*\{[^}]*margin-left:\s*auto[^}]*margin-right:\s*auto/u,
+      `${label} centres only the graph`
+    );
+    assert.match(
+      text,
+      /^\.acw-swarm-brief\s*\{[^}]*text-align:\s*left/mu,
+      `${label} keeps the visible name left aligned`
+    );
+  }
+});
+
 test('flowHive stays off unless a host opts in', async () => {
   await withBoard(async ({ AcwBoard, container }) => {
     const jobs = [
