@@ -1567,7 +1567,7 @@ body[data-ds-dark-theme] .acw-board,
       const TICK_MS = 1000;
       const LANG_STORAGE_KEY = 'acw-board-lang';
       const CAP_STORAGE_KEY = 'acw-board-cap-open';
-      const FLOW_GROUP_LIMIT = 3;
+      const FLOW_GROUP_LIMIT = 50;
 
       const I18N = {
         zh: {
@@ -3469,6 +3469,11 @@ body[data-ds-dark-theme] .acw-board,
           for (const group of groups) {
             const card = el('div', 'acw-swarm-card');
             card.dataset.status = group.status;
+            // Expose every job belonging to this flow so host layers (panel) can
+            // delete the whole swarm with one action instead of guessing from DOM.
+            card.dataset.flowJobIds = JSON.stringify(
+              [group.root?.id, ...group.steps.map((step) => step.id)].filter(Boolean)
+            );
             const head = el('div', 'acw-swarm-card-head');
             head.appendChild(createPixelStatusIcon(group.status));
             const idEl = el('span', 'acw-swarm-id acw-mono', group.id);

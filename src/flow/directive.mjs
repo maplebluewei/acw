@@ -22,11 +22,16 @@ export {
 } from '../mcp/directive-input.mjs';
 import { buildDirectiveStages } from '../mcp/directive-input.mjs';
 
+function stepHeading(item, prefix) {
+  const model = item.model ? ` · ${item.model}` : '';
+  return `${prefix} 第 ${item.index} 步 · ${item.token}${model} · ${item.task}`;
+}
+
 function renderPriorBlock(prior) {
   if (prior.length === 0) return '';
   const sections = prior.map(
     (item) =>
-      `### 第 ${item.index} 步 · ${item.token} · ${item.task}` +
+      `${stepHeading(item, '###')}` +
       `${item.jobId ? `（\`${item.jobId}\`）` : ''}\n\n${item.text.trim() || '(no output)'}`
   );
   return `## 前序步骤结果\n\n${sections.join('\n\n---\n\n')}\n\n`;
@@ -62,7 +67,7 @@ function renderReport(plan, prior) {
   ].filter(Boolean);
   const sections = prior.map(
     (item) =>
-      `## 第 ${item.index} 步 · ${item.token} · ${item.task}\n\n` +
+      `${stepHeading(item, '##')}\n\n` +
       `${item.jobId ? `- job: \`${item.jobId}\`\n` : ''}\n${item.text.trim() || '(no output)'}`
   );
   return [...head, '', ...sections].join('\n\n---\n\n');
@@ -205,6 +210,8 @@ export function createDirectiveRunner(plan, { runStep } = {}) {
       const preset = agent(step.target, {
         readonly: Boolean(step.readonly),
         role: callOpts.role,
+        ...(step.model ? { model: step.model } : {}),
+        ...(step.effort ? { effort: step.effort } : {}),
       });
       const session = await preset.run(stepPrompt, {
         stage: callOpts.stage,
@@ -219,6 +226,8 @@ export function createDirectiveRunner(plan, { runStep } = {}) {
     target: step.target,
     token: step.token,
     task: step.task,
+    model: step.model || null,
+    effort: step.effort || null,
     text: typeof outcome === 'string' ? outcome : String(outcome?.text ?? ''),
     jobId: typeof outcome === 'object' && outcome ? outcome.jobId || null : null,
   });

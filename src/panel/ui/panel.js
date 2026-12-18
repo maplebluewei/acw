@@ -39,13 +39,25 @@
   // own linear path DOM; we only read it and paint a hive-style graph in the
   // panel layer, so `src/ui/acw-board.js` stays untouched.
   const SVG_NS = 'http://www.w3.org/2000/svg';
-  // Regular flat-top hexagon: height = width * √3 / 2. Keeping this ratio is
-  // what makes the cell look like a real honeycomb instead of a squashed one.
+  // Regular pointy-top hexagon (H = 2W/√3). Pointy-top cells tile into a real
+  // honeycomb: columns share vertical edges, and consecutive rows interlock by
+  // a quarter cell-height while alternating by half a column.
   const FLOW_HEX_W = 124;
-  const FLOW_HEX_H = Math.round((FLOW_HEX_W * Math.sqrt(3)) / 2);
-  // A small spread keeps the cells honeycomb-tight while leaving room for the
-  // center-to-center links to stay visible between adjacent hexagons.
-  const FLOW_HIVE_SPREAD = 1.12;
+  const FLOW_HEX_H = Math.round((FLOW_HEX_W * 2) / Math.sqrt(3));
+  // Slim seams keep each cell readable without breaking the hive silhouette.
+  const FLOW_HIVE_GAP_X = 8;
+  const FLOW_HIVE_GAP_Y = 6;
+  // Distance from a pointy-top hexagon's centre to its edge along (ux, uy).
+  // Used to land arrowheads on the cell boundary instead of inside the cell.
+  function flowHexEdgeDistance(ux, uy, apothem) {
+    let distance = Infinity;
+    for (let k = 0; k < 6; k += 1) {
+      const angle = (k * Math.PI) / 3;
+      const projection = ux * Math.cos(angle) + uy * Math.sin(angle);
+      if (projection > 0) distance = Math.min(distance, apothem / projection);
+    }
+    return distance;
+  }
   const FLOW_STATUS_COLORS = {
     done: '#4ade9c',
     running: '#ffc46b',
@@ -684,6 +696,46 @@
       const statusRow = card.querySelector('.acw-task-right') || card;
       statusRow.appendChild(btn);
     }
+    // Swarm cards carry their member job ids from the board layer. Inject one
+    // delete control per flow that removes the root and every step together.
+    for (const card of boardMount.querySelectorAll('.acw-swarm-card')) {
+      if (card.querySelector('.panel-task-delete')) continue;
+      let ids = [];
+      try {
+        ids = JSON.parse(card.dataset.flowJobIds || '[]');
+      } catch {
+        ids = [];
+      }
+      if (!Array.isArray(ids) || !ids.length) continue;
+      const btn = el('button', 'panel-task-delete');
+      btn.type = 'button';
+      btn.title = `删除蜂群 ${ids.length} 个任务`;
+      btn.setAttribute('aria-label', `删除蜂群 ${ids.length} 个任务`);
+      btn.innerHTML = TRASH_ICON_SVG;
+      btn.addEventListener('click', (ev) => {
+        ev.stopPropagation();
+        void deleteJobs(ids);
+      });
+      const head = card.querySelector('.acw-swarm-card-head') || card;
+      head.appendChild(btn);
+    }
+  }
+
+  async function deleteJobs(ids) {
+    if (!window.confirm(`确认永久删除蜂群的 ${ids.length} 个任务？该操作不可撤销。`)) return;
+    try {
+      const res = await api('api/delete', {
+        method: 'POST',
+        body: JSON.stringify({ ids, workspace: currentWorkspace }),
+      });
+      if (!res.ok) throw new Error(res.error || 'Delete failed');
+      showNotice(res.message || `已删除 ${res.deleted?.length || ids.length} 个任务`, 'ok');
+      if (boardApi && typeof boardApi.refresh === 'function') {
+        await boardApi.refresh({ force: true });
+      }
+    } catch (err) {
+      showNotice(`删除失败：${err.message}`, 'error');
+    }
   }
 
   async function deleteTask(jobId) {
@@ -950,8 +1002,16 @@
 
     const width = FLOW_HEX_W;
     const height = FLOW_HEX_H;
-    // Regular honeycomb steps: a vertical neighbour is one cell-height away;
-    // a diagonal neighbour sits at ±0.75 width and half a cell-height.
+    // True honeycomb steps: one cell-width between neighbours in a row, three
+    // quarters of a cell-height between rows, and a half-column stagger on
+    // alternate rows so every cell nests into the row above it.
+    const stepX = width + FLOW_HIVE_GAP_X;
+    const stepY = height * 0.75 + FLOW_HIVE_GAP_Y;
+    // One shared centre column keeps rows of different lengths aligned to the
+    // same grid. Centring each row independently makes the hive look scattered.
+    const widest = Math.max(...rows.map((row) => row.length), 1);
+    const centerColumn = (widest - 1) / 2;
+
     const placements = [];
     let minX = Infinity;
     let minY = Infinity;
@@ -965,36 +1025,20 @@
     };
 
     rows.forEach((row, rowIndex) => {
-      let anchorX = 0;
-      let anchorY = 0;
-      if (rowIndex > 0) {
-        const centers = placements[rowIndex - 1].map((point) => ({
-          x: point.x + width / 2,
-          y: point.y + height / 2,
-        }));
-        anchorX = centers.reduce((sum, point) => sum + point.x, 0) / centers.length;
-        anchorY = centers.reduce((sum, point) => sum + point.y, 0) / centers.length;
-        // Coming out of a fork, move back up half a cell so the join node
-        // settles into the pocket between its two parents.
-        if (row.length === 1 && centers.length > 1) {
-          anchorY -= (height / 2) * FLOW_HIVE_SPREAD;
-        }
-      }
+      const stagger = rowIndex % 2 === 0 ? 0 : 0.5;
       const placed = row.map((info, colIndex) => {
-        let dx = 0;
-        let dy = 0;
-        if (rowIndex === 0) {
-          dx = (colIndex - (row.length - 1) / 2) * width * 1.5 * FLOW_HIVE_SPREAD;
-        } else if (row.length === 1) {
-          dy = height * FLOW_HIVE_SPREAD;
-        } else {
-          dx = (colIndex - (row.length - 1) / 2) * width * 1.5 * FLOW_HIVE_SPREAD;
-          dy = (height / 2) * FLOW_HIVE_SPREAD;
-        }
+        // Aim at the shared centre, then snap onto this row's half-column grid
+        // so the hexagon shares slanted edges with the rows above and below.
+        const ideal = centerColumn + (colIndex - (row.length - 1) / 2);
+        const column = Math.round(ideal - stagger) + stagger;
+        const cx = column * stepX;
+        const cy = rowIndex * stepY;
         const point = {
           info,
-          x: anchorX + dx - width / 2,
-          y: anchorY + dy - height / 2,
+          cx,
+          cy,
+          x: cx - width / 2,
+          y: cy - height / 2,
         };
         track(point);
         return point;
@@ -1013,6 +1057,8 @@
       for (const point of row) {
         point.x += offsetX;
         point.y += offsetY;
+        point.cx += offsetX;
+        point.cy += offsetY;
       }
     }
 
@@ -1027,20 +1073,70 @@
       viewBox: `0 0 ${gridWidth} ${gridHeight}`,
       'aria-hidden': 'true',
     });
-    // Straight center-to-center links, drawn beneath the cells so only the
-    // segment between hexagons is visible. No edge-to-edge curved connectors.
+    // Direction arrows: one marker per line colour (pending / done). The arrow
+    // makes a purely sequential chain's left-right stagger read as an ordered
+    // hive rather than loose cells.
+    const defs = svgEl('defs');
+    for (const [id, fill] of [
+      ['panel-flow-arrow', 'rgba(112,160,255,0.9)'],
+      ['panel-flow-arrow-done', 'rgba(74,222,156,0.95)'],
+    ]) {
+      const marker = svgEl('marker', {
+        id,
+        viewBox: '0 0 10 10',
+        refX: 8,
+        refY: 5,
+        markerWidth: 6,
+        markerHeight: 6,
+        orient: 'auto-start-reverse',
+      });
+      marker.appendChild(svgEl('path', { d: 'M 0 1 L 9 5 L 0 9 z', fill }));
+      defs.appendChild(marker);
+    }
+    svg.appendChild(defs);
+
+    // Connect neighbouring hive cells only. A full cross-join between stages
+    // turns the graph into a knot of crossing lines; hex adjacency keeps the
+    // order readable while a fallback still links every wide-fork child.
+    const appendLine = (from, to) => {
+      const dx = to.cx - from.cx;
+      const dy = to.cy - from.cy;
+      const length = Math.hypot(dx, dy) || 1;
+      const ux = dx / length;
+      const uy = dy / length;
+      // End both segments exactly on the hexagon edges. A tight hive leaves a
+      // slim seam, so this short span reads as a small arrow in that seam.
+      const edge = flowHexEdgeDistance(ux, uy, width / 2);
+      const line = svgEl('line', {
+        x1: from.cx + ux * edge,
+        y1: from.cy + uy * edge,
+        x2: to.cx - ux * edge,
+        y2: to.cy - uy * edge,
+        'marker-end': 'url(#panel-flow-arrow)',
+      });
+      const done = from.info.status === 'done' && to.info.status === 'done';
+      line.dataset.done = String(done);
+      if (done) line.setAttribute('marker-end', 'url(#panel-flow-arrow-done)');
+      svg.appendChild(line);
+    };
     for (let i = 0; i < placements.length - 1; i += 1) {
+      const linked = new Set();
       for (const from of placements[i]) {
         for (const to of placements[i + 1]) {
-          const line = svgEl('line', {
-            x1: from.x + width / 2,
-            y1: from.y + height / 2,
-            x2: to.x + width / 2,
-            y2: to.y + height / 2,
-          });
-          line.dataset.done = String(from.info.status === 'done' && to.info.status === 'done');
-          svg.appendChild(line);
+          if (Math.abs(to.cx - from.cx) > stepX * 1.05) continue;
+          linked.add(to);
+          appendLine(from, to);
         }
+      }
+      // A cell with no adjacent parent (wide fork) still needs an incoming
+      // arrow, so fall back to the closest parent instead of leaving it loose.
+      for (const to of placements[i + 1]) {
+        if (linked.has(to)) continue;
+        let nearest = placements[i][0];
+        for (const from of placements[i]) {
+          if (Math.abs(from.cx - to.cx) < Math.abs(nearest.cx - to.cx)) nearest = from;
+        }
+        if (nearest) appendLine(nearest, to);
       }
     }
     graph.appendChild(svg);

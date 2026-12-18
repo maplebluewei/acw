@@ -953,6 +953,7 @@ body::before {
 }
 
 #acw-board-mount .acw-task-card:hover .panel-task-delete,
+#acw-board-mount .acw-swarm-card:hover .panel-task-delete,
 #acw-board-mount .panel-task-delete:focus-visible {
   opacity: 1;
 }
@@ -1062,7 +1063,7 @@ body::before {
   background: transparent;
   color: var(--ink);
   cursor: pointer;
-  clip-path: polygon(25% 0, 75% 0, 100% 50%, 75% 100%, 25% 100%, 0 50%);
+  clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%);
   transition:
     transform 0.18s ease,
     filter 0.18s ease;

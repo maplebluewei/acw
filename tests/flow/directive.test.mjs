@@ -83,6 +83,101 @@ test('parseDirective strips the /acw-swarm marker and accepts every token spelli
   assert.equal(plan.preamble, '');
 });
 
+test('parseDirective extracts per-step model and effort without leaking flags into tasks', () => {
+  const plan = parseDirective(
+    '/acw-agy --model claude-fable-5-1 --effort high 并行审查三个文件 ' +
+      '/acw-kiro 的grok-4.7模型并行审查结果 ' +
+      '/acw-cursor/auto 最后总结'
+  );
+
+  assert.deepEqual(
+    plan.steps.map((step) => step.model),
+    ['claude-fable-5-1', 'grok-4.7', 'auto']
+  );
+  assert.deepEqual(
+    plan.steps.map((step) => step.effort),
+    ['high', null, null]
+  );
+  assert.deepEqual(
+    plan.steps.map((step) => step.task),
+    ['并行审查三个文件', '并行审查结果', '总结']
+  );
+  for (const task of plan.steps.map((step) => step.task)) {
+    assert.doesNotMatch(task, /--model|--effort|模型/u);
+  }
+});
+
+test('spoken counts expand one token into parallel steps with per-file focus', () => {
+  const plan = parseDirective(
+    '使用并行三个/acw-agy的claude-fable-5-1模型分别进行对' +
+      '/src/batch-wait.mjs、/src/cli-args.mjs、/src/cli.mjs三个文件进行review，' +
+      '然后将review的结果交给并行两个 /acw-kiro进行分别review结果审查，' +
+      '最后交给一个/acw-cursor进行最后总结'
+  );
+
+  assert.equal(plan.steps.length, 6);
+  assert.deepEqual(
+    plan.steps.map((step) => step.target),
+    ['agy', 'agy', 'agy', 'kiro', 'kiro', 'cursor']
+  );
+  assert.deepEqual(
+    plan.steps.map((step) => step.model),
+    ['claude-fable-5-1', 'claude-fable-5-1', 'claude-fable-5-1', null, null, null]
+  );
+  assert.deepEqual(
+    plan.steps.slice(0, 3).map((step) => step.focus),
+    ['/src/batch-wait.mjs', '/src/cli-args.mjs', '/src/cli.mjs']
+  );
+  for (const step of plan.steps) {
+    assert.doesNotMatch(step.task, /交给|传给|并行第/u);
+  }
+  assert.deepEqual(
+    plan.stages.map((stage) => ({ kind: stage.kind, targets: stage.steps.map((s) => s.target) })),
+    [
+      { kind: 'parallel', targets: ['agy', 'agy', 'agy'] },
+      { kind: 'parallel', targets: ['kiro', 'kiro'] },
+      { kind: 'serial', targets: ['cursor'] },
+    ]
+  );
+  assert.equal(
+    plan.stages[0].steps.every((step) => step.parallel),
+    true
+  );
+  assert.equal(
+    plan.stages[1].steps.every((step) => step.parallel),
+    true
+  );
+  assert.match(plan.preamble, /并行三个/u);
+});
+
+test('spoken counts alone do not expand a plain single-token chain', () => {
+  const plan = parseDirective('先用一个/acw-codex审查 /acw-cursor总结');
+  assert.deepEqual(
+    plan.steps.map((step) => step.target),
+    ['codex', 'cursor']
+  );
+  assert.equal(plan.steps[0].focus, undefined);
+});
+
+test('createDirectiveRunner forwards step model and effort to the invocation', async () => {
+  const plan = parseDirective(
+    '/acw-agy --model claude-fable-5-1 并行审查 /acw-kiro --model grok-4.7 汇总'
+  );
+  const seen = [];
+  const runner = createDirectiveRunner(plan, {
+    runStep: async (step) => {
+      seen.push({ model: step.model, effort: step.effort });
+      return `OUT-${step.target}`;
+    },
+  });
+  await runner({ prompt: 'review' });
+
+  assert.deepEqual(seen, [
+    { model: 'claude-fable-5-1', effort: null },
+    { model: 'grok-4.7', effort: null },
+  ]);
+});
+
 test('readonly is global from the preamble and local to a single step otherwise', () => {
   const local = parseDirective(
     '使用 /acw-codex审查代码 /acw-cursor只读复查代码 /acw-claude给出总结'

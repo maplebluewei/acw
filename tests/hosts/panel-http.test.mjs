@@ -260,6 +260,53 @@ test('delete API removes a terminal job from state and disk', async () => {
   });
 });
 
+test('delete API removes a whole swarm by job ids', async () => {
+  await withPanelServer(async ({ post, workspace }) => {
+    const dir = workspaceStateDir(workspace);
+    const jobsDir = path.join(dir, 'jobs');
+    fs.mkdirSync(jobsDir, { recursive: true });
+    const ids = ['flow-root', 'flow-step-1', 'flow-step-2'];
+    const files = [];
+    updateState((state) => {
+      for (const id of ids) {
+        const specFile = path.join(jobsDir, `${id}.spec.json`);
+        fs.writeFileSync(specFile, '{}');
+        files.push(specFile);
+        state.jobs.push({
+          id,
+          status: 'done',
+          target: id === 'flow-root' ? 'flow' : 'cursor',
+          flow_id: id === 'flow-root' ? undefined : 'flow-root',
+          spec_file: specFile,
+        });
+      }
+    }, workspace);
+
+    const res = await post('/api/delete', { ids, workspace });
+    assert.equal(res.status, 200);
+    const body = await res.json();
+    assert.equal(body.ok, true);
+    assert.deepEqual(body.deleted.sort(), [...ids].sort());
+    assert.equal(body.removed_files, ids.length, 'every job artifact must be unlinked');
+    for (const file of files) assert.equal(fs.existsSync(file), false);
+    const state = JSON.parse(fs.readFileSync(path.join(dir, 'state.json'), 'utf8'));
+    assert.equal(
+      state.jobs.some((j) => ids.includes(j.id)),
+      false
+    );
+  });
+});
+
+test('swarm cards expose job ids and the panel injects a delete control', () => {
+  const board = fs.readFileSync(new URL('../../src/ui/acw-board.js', import.meta.url), 'utf8');
+  const ui = fs.readFileSync(new URL('../../src/panel/ui/panel.js', import.meta.url), 'utf8');
+  const server = fs.readFileSync(new URL('../../src/panel/server.mjs', import.meta.url), 'utf8');
+  assert.match(board, /dataset\.flowJobIds = JSON\.stringify/u, 'board must expose member jobs');
+  assert.match(ui, /querySelectorAll\('\.acw-swarm-card'\)/u, 'panel must decorate swarm cards');
+  assert.match(ui, /deleteJobs\(ids\)/u, 'panel must batch-delete a swarm');
+  assert.match(server, /deleteBoardJobs\(workspace, ids\)/u, 'server must accept batch ids');
+});
+
 test('board routes reject unregistered workspaces', async () => {
   await withPanelServer(async ({ get }) => {
     const res = await get('/api/board?workspace=/not/registered');

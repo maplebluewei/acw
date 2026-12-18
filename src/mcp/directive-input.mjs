@@ -45,6 +45,96 @@ const SYNTHESIS_RE =
   /(?:^汇总|^综合|^总结|^合并|^归纳|^整理|^给出最终|^得出|synthesi[sz]e|summari[sz]e|consolidat)/iu;
 const DEFAULT_STEP_TASK = '承接前序步骤的结果继续执行本阶段工作，并给出清晰的结论。';
 
+// A count spoken immediately before a token (`并行三个/acw-agy`, `两个 /acw-kiro`,
+// `一个 /acw-cursor`) expands that single token into that many parallel steps.
+// This lets users say "use three agy in parallel over three files" without repeating
+// the slash token three times.
+const COUNT_WORD_MAP = Object.freeze({
+  一: 1,
+  二: 2,
+  两: 2,
+  三: 3,
+  四: 4,
+  五: 5,
+  六: 6,
+  七: 7,
+  八: 8,
+  九: 9,
+  十: 10,
+});
+const COUNT_BEFORE_TOKEN_RE =
+  /(?:并行|同时|并发|一起|parallel|concurrent(?:ly)?)?\s*([一二两三四五六七八九十]|\d{1,2})\s*个?\s*$/iu;
+const HANDOFF_RE =
+  /[,，。;；]?\s*(?:然后|接着|随后|接下来|之后|最后|再)\s*(?:将|把)?[^,，。;；]{0,60}?(?:交给|传给|交由|转给)\s*(?:并行|同时|并发)?\s*[一二两三四五六七八九十\d]*\s*个?\s*$/iu;
+const LIST_ITEM_RE =
+  /(?:\/[\w./-]+\.[\w]+|[\w.-]+\.[\w]{1,6})(?:\s*[,，、]\s*(?:\/[\w./-]+\.[\w]+|[\w.-]+\.[\w]{1,6}))+/u;
+
+function parseCountWord(raw) {
+  const token = String(raw || '').trim();
+  if (/^\d{1,2}$/u.test(token)) {
+    const n = Number.parseInt(token, 10);
+    return n >= 1 && n <= 20 ? n : 1;
+  }
+  if (COUNT_WORD_MAP[token]) return COUNT_WORD_MAP[token];
+  const teen = /^十([一二三四五六七八九])$/u.exec(token);
+  if (teen) return 10 + COUNT_WORD_MAP[teen[1]];
+  const decade = /^([二两三四五六七八九])十(?:([一二三四五六七八九]))?$/u.exec(token);
+  if (decade) return COUNT_WORD_MAP[decade[1]] * 10 + (decade[2] ? COUNT_WORD_MAP[decade[2]] : 0);
+  return 1;
+}
+
+function countBeforeToken(raw, index) {
+  const before = raw.slice(Math.max(0, index - 32), index);
+  const match = COUNT_BEFORE_TOKEN_RE.exec(before);
+  return match ? parseCountWord(match[1]) : 1;
+}
+
+function stripHandoffTail(text) {
+  const source = String(text || '');
+  const match = HANDOFF_RE.exec(source);
+  if (!match) return source;
+  return source.slice(0, match.index);
+}
+
+function extractListItems(text) {
+  const match = LIST_ITEM_RE.exec(String(text || ''));
+  if (!match) return [];
+  return match[0]
+    .split(/\s*[,，、]\s*/u)
+    .map((item) => item.trim())
+    .filter(Boolean);
+}
+
+function expandCountedSteps(steps, raw, matches) {
+  const expanded = [];
+  steps.forEach((step, index) => {
+    const count = countBeforeToken(raw, matches[index].index);
+    if (count <= 1) {
+      expanded.push(step);
+      return;
+    }
+    const items = extractListItems(step.task);
+    for (let ordinal = 0; ordinal < count; ordinal += 1) {
+      const focus = items.length === count ? items[ordinal] : null;
+      // Only file focus belongs in the task text. Parallel execution is already
+      // announced by the runner from `step.parallel`; repeating it here would
+      // pollute the agent-facing prompt with bookkeeping metadata.
+      const suffix = focus
+        ? `\n本步骤具体目标：仅处理 \`${focus}\`，不要处理列表里的其他文件。`
+        : '';
+      expanded.push({
+        ...step,
+        task: `${step.task}${suffix}`,
+        focus,
+        ordinal: ordinal + 1,
+        count,
+        parallel: true,
+      });
+    }
+  });
+  return expanded;
+}
+
 export function isDirectiveAlias(specifier) {
   return DIRECTIVE_ALIASES.includes(
     String(specifier || '')
@@ -77,6 +167,51 @@ function cleanPreamble(raw) {
   return cleanTask(String(raw || '').replace(/(?:\/acw[-:]|\$acw:|acw[-:])(?:swarm|flow)/giu, ''));
 }
 
+const MODEL_FLAG_RE = /(?:^|\s)--model(?:\s+|=)("[^"]+"|'[^']+'|[^\s]+)/iu;
+const EFFORT_FLAG_RE = /(?:^|\s)--effort(?:\s+|=)("[^"]+"|'[^']+'|[^\s]+)/iu;
+const MODEL_SPEC_RE = /^\s*[/:]([A-Za-z0-9][A-Za-z0-9._:/+\-[\]]*)/u;
+// No `g` flag: exec() must always start at 0, otherwise a prior parse leaves
+// lastIndex behind and a later step's model is sliced from the middle.
+const MODEL_PHRASE_RE = /(?:使用|用|的)?\s*([A-Za-z0-9][A-Za-z0-9._:/+\-[\]]*)\s*模型/iu;
+
+function cleanOption(value) {
+  return String(value || '')
+    .trim()
+    .replace(/^["']|["']$/gu, '')
+    .trim();
+}
+
+function extractStepOptions(raw) {
+  let text = String(raw || '');
+  const options = { model: null, effort: null };
+
+  const take = (regex, key) => {
+    const match = regex.exec(text);
+    if (!match) return;
+    const value = cleanOption(match[1]);
+    if (value) options[key] = value;
+    text = `${text.slice(0, match.index)} ${text.slice(match.index + match[0].length)}`;
+  };
+
+  take(MODEL_FLAG_RE, 'model');
+  take(EFFORT_FLAG_RE, 'effort');
+  if (!options.model) {
+    const spec = MODEL_SPEC_RE.exec(text);
+    if (spec) {
+      options.model = cleanOption(spec[1]);
+      text = text.slice(spec[0].length);
+    }
+  }
+  if (!options.model) {
+    const phrase = MODEL_PHRASE_RE.exec(text);
+    if (phrase) {
+      options.model = cleanOption(phrase[1]);
+      text = text.replace(phrase[0], ' ');
+    }
+  }
+  return { text, ...options };
+}
+
 /** Lightweight check used by the MCP layer before delegating to the CLI. */
 export function looksLikeDirective(text, validTargets = DIRECTIVE_TARGETS) {
   const source = String(text || '');
@@ -99,6 +234,21 @@ export function looksLikeDirective(text, validTargets = DIRECTIVE_TARGETS) {
  * keyword (`串行`/`然后`/`then`...) or a different target closes the batch. A
  * batch with one step is just a serial stage, so old chains behave unchanged.
  */
+function stepStageFlags(step, batch, mode) {
+  const task = String(step?.task || '');
+  // Explicit `parallel` from count expansion wins over a stray serial word that
+  // may still live in a copied handoff sentence.
+  const parallel = step.parallel === true || PARALLEL_RE.test(task);
+  const serial = step.serial === true || (!step.parallel && SERIAL_RE.test(task));
+  const synthesis = SYNTHESIS_RE.test(task);
+  const targetChanged = mode === 'parallel' && batch.length && batch[0].target !== step.target;
+  // Count-expanded siblings carry `parallel: true` and must stay in ONE stage even
+  // when the first sibling arrived through a serial-looking transition.
+  const expandedSibling =
+    parallel && batch.length && batch[0].parallel === true && batch[0].target === step.target;
+  return { parallel, serial, synthesis, targetChanged, expandedSibling };
+}
+
 export function buildDirectiveStages(steps) {
   const input = Array.isArray(steps) ? steps : [];
   const stages = [];
@@ -108,40 +258,38 @@ export function buildDirectiveStages(steps) {
 
   const flush = () => {
     if (!batch.length) return;
+    const isParallel = mode === 'parallel' && batch.length > 1;
     stages.push({
       index: index + 1,
-      kind: mode === 'parallel' && batch.length > 1 ? 'parallel' : 'serial',
-      groupId: mode === 'parallel' && batch.length > 1 ? `directive-stage-${index + 1}` : null,
+      kind: isParallel ? 'parallel' : 'serial',
+      groupId: isParallel ? `directive-stage-${index + 1}` : null,
       steps: batch.map((step, stepIndex) => ({ ...step, order: stepIndex + 1 })),
     });
     index += 1;
     batch = [];
   };
 
+  const closeAndStart = (step, nextMode) => {
+    flush();
+    mode = nextMode;
+    batch = [step];
+  };
+
   for (const step of input) {
-    const task = String(step?.task || '');
-    const parallel = PARALLEL_RE.test(task);
-    const serial = SERIAL_RE.test(task);
-    const synthesis = SYNTHESIS_RE.test(task);
-    const targetChanged = mode === 'parallel' && batch.length && batch[0].target !== step.target;
-    if (serial || synthesis || targetChanged) {
-      flush();
-      mode = 'serial';
-      batch = [step];
-    } else if (parallel) {
-      if (mode === 'parallel' && batch.length) {
+    const flags = stepStageFlags(step, batch, mode);
+    if ((flags.serial || flags.synthesis || flags.targetChanged) && !flags.expandedSibling) {
+      closeAndStart(step, 'serial');
+    } else if (flags.parallel) {
+      if (flags.expandedSibling || (mode === 'parallel' && batch.length)) {
         batch.push(step);
-      } else {
-        flush();
         mode = 'parallel';
-        batch = [step];
+      } else {
+        closeAndStart(step, 'parallel');
       }
     } else if (batch.length && mode === 'parallel') {
       batch.push(step);
     } else {
-      if (batch.length) flush();
-      mode = 'serial';
-      batch = [step];
+      closeAndStart(step, 'serial');
     }
   }
   flush();
@@ -167,26 +315,34 @@ export function parseDirective(text, validTargets = DIRECTIVE_TARGETS) {
     const tokenEnd = match.index + match[0].length;
     const nextStart = index + 1 < matches.length ? matches[index + 1].index : raw.length;
     const slice = raw.slice(tokenEnd, nextStart);
-    const task = cleanTask(slice) || DEFAULT_STEP_TASK;
+    // A sentence like "…然后把结果交给并行两个 /acw-kiro" belongs to the NEXT
+    // step's coordination, not to this step's task. Strip it so it neither
+    // pollutes the prompt nor makes the stage look serial.
+    const ownText = stripHandoffTail(slice);
+    const parsedOptions = extractStepOptions(ownText);
+    const task = cleanTask(parsedOptions.text) || DEFAULT_STEP_TASK;
     const target = match[1].toLowerCase();
     return {
       target,
       task,
       token: `/acw-${target}`,
-      readonly: allReadonly || READONLY_RE.test(slice),
+      readonly: allReadonly || READONLY_RE.test(ownText),
+      model: parsedOptions.model,
+      effort: parsedOptions.effort,
     };
   });
 
-  const stages = buildDirectiveStages(steps);
+  const expanded = expandCountedSteps(steps, raw, matches);
+  const stages = buildDirectiveStages(expanded);
   return {
     raw,
     preamble,
-    readonly: steps.every((step) => step.readonly),
-    steps,
+    readonly: expanded.every((step) => step.readonly),
+    steps: expanded,
     stages,
     parallel: stages.some((stage) => stage.kind === 'parallel'),
-    chain: steps.map((step) => step.target).join(' → '),
-    label: `directive: ${steps.map((step) => step.target).join('→')}`,
+    chain: expanded.map((step) => step.target).join(' → '),
+    label: `directive: ${expanded.map((step) => step.target).join('→')}`,
   };
 }
 

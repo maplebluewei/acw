@@ -7,7 +7,7 @@ import { callTool } from '../mcp/tools.mjs';
 import { runInstall } from '../installer.mjs';
 import { cancelBoardJob, listWorkspaceBoard, readBoardJobDetail } from '../sidebar-state.mjs';
 import { aggregateBoard, listKnownWorkspaces } from './board-aggregator.mjs';
-import { deleteBoardJob } from './job-delete.mjs';
+import { deleteBoardJob, deleteBoardJobs } from './job-delete.mjs';
 import { HOST_LABELS, resolvePanelHomeCandidates } from './host-paths.mjs';
 import { scanHosts } from './host-scan.mjs';
 import { listHostModels } from './model-catalog.mjs';
@@ -294,6 +294,25 @@ async function handleInstallRoute(res, body) {
   sendJson(res, 200, { ok: true, host, results: outcome.results });
 }
 
+function handleDeleteRoute(res, url, body, ctx) {
+  const id = String(body?.id || url.searchParams.get('id') || '').trim();
+  const ids = Array.isArray(body?.ids)
+    ? body.ids.map((item) => String(item || '').trim()).filter(Boolean)
+    : [];
+  if (!id && !ids.length) {
+    sendJson(res, 400, { ok: false, error: 'Missing job id' });
+    return true;
+  }
+  const workspace = resolveWorkspace(body?.workspace, ctx);
+  if (!workspace) {
+    sendJson(res, 400, { ok: false, error: 'Workspace is not registered' });
+    return true;
+  }
+  const result = id ? deleteBoardJob(workspace, id) : deleteBoardJobs(workspace, ids);
+  sendJson(res, result.ok ? 200 : 400, result);
+  return true;
+}
+
 async function handlePostRoute(req, res, url, body, ctx) {
   if (url.pathname === '/api/cancel') {
     const id = String(body?.id || url.searchParams.get('id') || '').trim();
@@ -309,21 +328,7 @@ async function handlePostRoute(req, res, url, body, ctx) {
     sendJson(res, 200, await cancelBoardJob(workspace, id));
     return true;
   }
-  if (url.pathname === '/api/delete') {
-    const id = String(body?.id || url.searchParams.get('id') || '').trim();
-    if (!id) {
-      sendJson(res, 400, { ok: false, error: 'Missing job id' });
-      return true;
-    }
-    const workspace = resolveWorkspace(body?.workspace, ctx);
-    if (!workspace) {
-      sendJson(res, 400, { ok: false, error: 'Workspace is not registered' });
-      return true;
-    }
-    const result = deleteBoardJob(workspace, id);
-    sendJson(res, result.ok ? 200 : 400, result);
-    return true;
-  }
+  if (url.pathname === '/api/delete') return handleDeleteRoute(res, url, body, ctx);
   if (url.pathname === '/api/dispatch') {
     await handleDispatchRoute(res, body, ctx);
     return true;

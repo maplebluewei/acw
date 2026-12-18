@@ -67,3 +67,32 @@ export function deleteBoardJob(workspaceInput, jobId) {
     removed_files: unlinkArtifacts(found.job),
   };
 }
+
+// Deletes a whole swarm (flow root plus its step jobs) in one call. Each job
+// is resolved and removed independently so a missing or still-running member
+// is reported without discarding the ones that can be safely deleted.
+export function deleteBoardJobs(workspaceInput, jobIds) {
+  const ids = [
+    ...new Set(Array.isArray(jobIds) ? jobIds.map((id) => String(id || '').trim()) : []),
+  ].filter(Boolean);
+  if (!ids.length) return { ok: false, error: 'No job ids provided.', deleted: [] };
+  const deleted = [];
+  const failed = [];
+  let removedFiles = 0;
+  for (const id of ids) {
+    const result = deleteBoardJob(workspaceInput, id);
+    if (result.ok) {
+      deleted.push(id);
+      removedFiles += result.removed_files || 0;
+    } else {
+      failed.push({ id, error: result.error, status: result.status });
+    }
+  }
+  return {
+    ok: deleted.length > 0,
+    deleted,
+    failed,
+    removed_files: removedFiles,
+    message: `Deleted ${deleted.length} job(s).`,
+  };
+}

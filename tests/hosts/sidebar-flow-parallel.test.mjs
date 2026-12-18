@@ -108,6 +108,29 @@ test('serial runs with distinct start times stay linear', () => {
   );
 });
 
+test('flow groups are no longer capped at three', () => {
+  const source = fs.readFileSync(boardPath, 'utf8');
+  assert.match(
+    source,
+    /const FLOW_GROUP_LIMIT = (?:50|[4-9]\d*);/u,
+    'flow group cap must exceed the old hardcoded three'
+  );
+  const { buildFlowGroups } = loadBoard();
+  const jobs = [];
+  for (let i = 1; i <= 6; i += 1) {
+    const id = `flow-${i}`;
+    jobs.push({ id, target: 'flow', status: 'done', started_at: `2026-12-18T09:0${i}:00.000Z` });
+    jobs.push({
+      id: `step-${i}`,
+      target: 'cursor',
+      flow_id: id,
+      status: 'done',
+      started_at: `2026-12-18T09:0${i}:01.000Z`,
+    });
+  }
+  assert.equal(buildFlowGroups(jobs).length, 6);
+});
+
 test('parallel nodes are labelled 1.1/1.2 and later stages renumber to step 2', () => {
   const { buildFlowGroups, flowNodeLabel } = loadBoard();
   const jobs = [

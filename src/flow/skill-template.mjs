@@ -178,13 +178,22 @@ function renderDirectiveChainSection(cmd) {
     `\`flow\` can be omitted when the chain is in \`prompt\`, or set to a reserved alias ` +
     `(\`directive\` / \`inline\` / \`auto\` / \`chain\` / \`pipeline\`). Accepted token forms: ` +
     `\`/acw-codex\`, \`/acw:codex\`, \`$acw:codex\`, \`acw-codex\`; Chinese task text may ` +
-    `be glued onto a token (\`/acw-codex审查代码\`). A \`只读\` / \`read-only\` qualifier in ` +
+    `be glued onto a token (\`/acw-codex审查代码\`). Per-step model and effort can be ` +
+    `set with \`--model <id>\` / \`--effort <level>\` (also \`/acw-agy/<id>\` or ` +
+    `\`<id>模型\`); the flags are removed from the task text and passed to that host's CLI. ` +
+    `A \`只读\` / \`read-only\` qualifier in ` +
     `the leading text applies to every step; inside one step's text it scopes to that ` +
     `step only. To run steps concurrently, add \`并行\` / \`同时\` / \`parallel\` to each ` +
     `step in the same batch (e.g. \`/acw-cursor 并行审查A /acw-cursor 并行审查B ` +
     `/acw-kiro 汇总两份结果\`): same-target marked steps form a parallel stage, they ` +
     `share only prior-stage outputs (never each other's), and a \`汇总\` / \`总结\` / ` +
-    `\`串行\` keyword or a different target closes the batch. Named \`.mjs\` flows ` +
+    `\`串行\` keyword or a different target closes the batch. ` +
+    `You can also speak a count before ONE token instead of repeating it: ` +
+    `\`并行三个/acw-agy 分别review A、B、C\` expands to three parallel agy steps; ` +
+    `a comma/顿号-separated file list is assigned one file per step, and the runner ` +
+    `tells each expanded step that it runs in parallel. \`两个 /acw-kiro\` / \`一个 /acw-cursor\` ` +
+    `(Arabic digits work too) expand the same way, and a \`然后把结果交给…\` handoff ` +
+    `is stripped from the previous step's task. Named \`.mjs\` flows ` +
     `are never hijacked, even if their prompt mentions ` +
     `\`/acw-codex\` in prose. Discover it with \`${cmd} flow list --json\` ` +
     `(\`builtins: [{ name: "directive" }]\`).\n\n`
