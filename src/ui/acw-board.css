@@ -1709,3 +1709,63 @@ body[data-ds-dark-theme] .acw-board,
   color: var(--hive-accent, var(--acw-blue));
   white-space: nowrap;
 }
+
+/* ---------- Collapsible swarm cards ---------- */
+/* Swarm rows start collapsed: only a one-line brief + time tag is visible.
+   Clicking the header expands the honeycomb / path and phase row. `hidden` is
+   forced with !important because .acw-swarm-path/.panel-flow-graph set an
+   explicit display value, which would otherwise win over the UA [hidden] rule. */
+.acw-swarm-card .acw-swarm-fold[hidden] {
+  display: none !important;
+}
+
+.acw-swarm-card-head[role='button'] {
+  cursor: pointer;
+  user-select: none;
+}
+
+.acw-swarm-card-head[role='button']:hover,
+.acw-swarm-card-head[role='button']:focus-visible {
+  outline: none;
+}
+
+.acw-swarm-card-head[role='button']:focus-visible .acw-swarm-brief {
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.acw-swarm-chevron {
+  flex: none;
+  width: 10px;
+  font-size: 10px;
+  color: var(--acw-muted);
+  text-align: center;
+}
+
+/* The brief leads the collapsed row; the raw flow id is kept in the DOM for
+   PANEL detail association but demoted to pale, truncation-friendly text. */
+.acw-swarm-brief {
+  flex: 1 1 auto;
+  min-width: 0;
+  font-size: 11px;
+  color: var(--acw-ink);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.acw-swarm-card .acw-swarm-id {
+  flex: 0 1 auto;
+  max-width: 96px;
+  font-size: 10px;
+  color: var(--acw-muted);
+}
+
+.acw-swarm-card:not([data-expanded='true']) .acw-swarm-id,
+.acw-swarm-card:not([data-expanded='true']) .acw-swarm-status {
+  display: none;
+}
+
+.acw-swarm-card .acw-swarm-meta {
+  font-size: 10px;
+}

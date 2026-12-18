@@ -172,6 +172,7 @@ const hiveJobs = [
     status: 'running',
     started_at: '2026-01-01T00:00:00Z',
     model: 'swarm',
+    prompt_preview: '审查并重构蜂巢布局',
   },
   {
     id: 'hive-agy',
@@ -220,6 +221,24 @@ test('flowHive renders a honeycomb graph instead of the linear path', async () =
     const card = container.querySelector('.acw-swarm-card');
     assert.ok(card, 'swarm card exists');
     assert.equal(card.dataset.hive, 'true');
+    // Swarms are collapsed by default: header shows a brief + time, the honeycomb
+    // is present in the DOM but folded away until the header is clicked.
+    assert.equal(card.dataset.expanded, 'false');
+    const folds = container.querySelectorAll('.acw-swarm-fold');
+    assert.ok(folds.length > 0 && folds.every((f) => f.hidden), 'all diagram parts folded');
+    const briefText = container
+      .querySelectorAll('.acw-swarm-brief')
+      .map((n) => n.textContent)
+      .join(' ');
+    assert.match(briefText, /审查并重构蜂巢布局/, 'collapsed row shows the swarm brief');
+    assert.ok(container.querySelector('.acw-swarm-chevron'));
+
+    // Expanding reveals the graph and flips the state/aria markers.
+    card.querySelector('.acw-swarm-card-head').click();
+    assert.equal(card.dataset.expanded, 'true');
+    assert.ok(container.querySelectorAll('.acw-swarm-fold').every((f) => !f.hidden));
+    assert.equal(card.querySelector('.acw-swarm-card-head').getAttribute('aria-expanded'), 'true');
+
     assert.equal(container.querySelectorAll('.acw-hive-graph').length, 1);
     // Root + three steps = four hexagonal cells.
     assert.equal(container.querySelectorAll('.acw-hive-hex').length, 4);

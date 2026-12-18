@@ -1062,7 +1062,7 @@
       }
     }
 
-    const graph = el('div', 'panel-flow-graph');
+    const graph = el('div', 'panel-flow-graph acw-swarm-fold');
     graph.style.width = `${gridWidth}px`;
     graph.style.height = `${gridHeight}px`;
 

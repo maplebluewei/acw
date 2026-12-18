@@ -1726,6 +1726,66 @@ body[data-ds-dark-theme] .acw-board,
   color: var(--hive-accent, var(--acw-blue));
   white-space: nowrap;
 }
+
+/* ---------- Collapsible swarm cards ---------- */
+/* Swarm rows start collapsed: only a one-line brief + time tag is visible.
+   Clicking the header expands the honeycomb / path and phase row. \`hidden\` is
+   forced with !important because .acw-swarm-path/.panel-flow-graph set an
+   explicit display value, which would otherwise win over the UA [hidden] rule. */
+.acw-swarm-card .acw-swarm-fold[hidden] {
+  display: none !important;
+}
+
+.acw-swarm-card-head[role='button'] {
+  cursor: pointer;
+  user-select: none;
+}
+
+.acw-swarm-card-head[role='button']:hover,
+.acw-swarm-card-head[role='button']:focus-visible {
+  outline: none;
+}
+
+.acw-swarm-card-head[role='button']:focus-visible .acw-swarm-brief {
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.acw-swarm-chevron {
+  flex: none;
+  width: 10px;
+  font-size: 10px;
+  color: var(--acw-muted);
+  text-align: center;
+}
+
+/* The brief leads the collapsed row; the raw flow id is kept in the DOM for
+   PANEL detail association but demoted to pale, truncation-friendly text. */
+.acw-swarm-brief {
+  flex: 1 1 auto;
+  min-width: 0;
+  font-size: 11px;
+  color: var(--acw-ink);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.acw-swarm-card .acw-swarm-id {
+  flex: 0 1 auto;
+  max-width: 96px;
+  font-size: 10px;
+  color: var(--acw-muted);
+}
+
+.acw-swarm-card:not([data-expanded='true']) .acw-swarm-id,
+.acw-swarm-card:not([data-expanded='true']) .acw-swarm-status {
+  display: none;
+}
+
+.acw-swarm-card .acw-swarm-meta {
+  font-size: 10px;
+}
 `;
 
     // prettier-ignore
@@ -1801,6 +1861,8 @@ body[data-ds-dark-theme] .acw-board,
           flowLocate: '查看任务',
           flowStepEmpty: '暂无步骤摘要',
           flowNoPhase: '等待阶段更新',
+          flowExpand: '展开蜂群详情',
+          flowCollapse: '收起蜂群详情',
         },
         en: {
           capSub: 'Cross-harness delegation',
@@ -1865,6 +1927,8 @@ body[data-ds-dark-theme] .acw-board,
           flowLocate: 'Locate task',
           flowStepEmpty: 'No step summary',
           flowNoPhase: 'Waiting for phase update',
+          flowExpand: 'Expand swarm details',
+          flowCollapse: 'Collapse swarm details',
         },
       };
 
@@ -2500,6 +2564,28 @@ body[data-ds-dark-theme] .acw-board,
         return `${m}:${String(rem).padStart(2, '0')}`;
       }
 
+      // The collapsed swarm row shows a one-line brief plus a time tag. Prefer the
+      // user's original swarm prompt (root.prompt_preview), skipping the harness
+      // scaffolding lines; fall back to the latest phase and finally the flow id.
+      function swarmBrief(group, tr) {
+        const raw = String(group.root?.prompt_preview || group.root?.prompt || '').trim();
+        for (const line of raw.split(/\r?\n/u)) {
+          const text = line.trim();
+          if (!text || /^\[/u.test(text) || /^#+\s*(task|context|background)\s*$/iu.test(text)) {
+            continue;
+          }
+          return text.replace(/^#+\s*/u, '').trim();
+        }
+        return String(group.phase || '').trim() || tr.flowTitle;
+      }
+
+      function swarmTime(group, tr) {
+        const started = group.root?.started_at || group.steps[0]?.started_at;
+        const tag = formatTimeTag(started, tr);
+        const duration = formatClockDuration(group.elapsedMs);
+        return tag ? `${tag} · ${duration}` : duration;
+      }
+
       function formatTimeTag(isoStr, t) {
         if (!isoStr) return '';
         const ms = Date.parse(isoStr);
@@ -2738,6 +2824,7 @@ body[data-ds-dark-theme] .acw-board,
           queuedRefresh: false,
           expanded: new Set(),
           expandedBlocks: new Set(),
+          expandedFlows: new Set(),
           details: new Map(),
           detailLoading: new Set(),
           detailQueued: new Set(),
@@ -3579,6 +3666,32 @@ body[data-ds-dark-theme] .acw-board,
           return true;
         }
 
+        // A swarm card is collapsed to a brief + time row by default. Expanding
+        // reveals the diagram (honeycomb for dsh/agy, PANEL's injected graph for
+        // the panel) plus the phase row. The state lives in `state.expandedFlows`
+        // so it survives the periodic re-render; DOM visibility is toggled in
+        // place to avoid disturbing PANEL's MutationObserver-injected graph.
+        function applyFlowCardExpanded(card, groupId) {
+          const expanded = state.expandedFlows.has(groupId);
+          card.dataset.expanded = expanded ? 'true' : 'false';
+          const head = card.querySelector('.acw-swarm-card-head');
+          if (head) {
+            head.setAttribute('aria-expanded', expanded ? 'true' : 'false');
+            head.title = expanded ? t().flowCollapse : t().flowExpand;
+          }
+          const toggle = card.querySelector('.acw-swarm-chevron');
+          if (toggle) toggle.textContent = expanded ? '▾' : '▸';
+          for (const part of card.querySelectorAll('.acw-swarm-fold')) {
+            part.hidden = !expanded;
+          }
+        }
+
+        function toggleFlowCard(card, groupId) {
+          if (state.expandedFlows.has(groupId)) state.expandedFlows.delete(groupId);
+          else state.expandedFlows.add(groupId);
+          applyFlowCardExpanded(card, groupId);
+        }
+
         // The workflow tab has no task list, so clicking a path node expands that
         // step's summary inside the flow card instead of scrolling to a card.
         function toggleFlowStepDetail(jobId) {
@@ -3610,7 +3723,7 @@ body[data-ds-dark-theme] .acw-board,
 
         function createFlowStepDetail(step, tr) {
           const job = state.jobs.find((j) => j.id === step.id) || step;
-          const detail = el('div', 'acw-swarm-step-detail');
+          const detail = el('div', 'acw-swarm-step-detail acw-swarm-fold');
           detail.append(
             el(
               'div',
@@ -3771,7 +3884,7 @@ body[data-ds-dark-theme] .acw-board,
             }
           }
 
-          const graph = el('div', 'acw-hive-graph');
+          const graph = el('div', 'acw-hive-graph acw-swarm-fold');
           graph.style.width = `${gridWidth}px`;
           graph.style.height = `${gridHeight}px`;
           const svg = hiveSvgEl('svg', {
@@ -3905,20 +4018,35 @@ body[data-ds-dark-theme] .acw-board,
               [group.root?.id, ...group.steps.map((step) => step.id)].filter(Boolean)
             );
             const head = el('div', 'acw-swarm-card-head');
+            head.setAttribute('role', 'button');
+            head.setAttribute('tabindex', '0');
+            head.title = tr.flowExpand;
             head.appendChild(createPixelStatusIcon(group.status));
+            // Keep the id element for PANEL's detail association, but visually
+            // demote it: the collapsed row leads with the human task brief + time.
             const idEl = el('span', 'acw-swarm-id acw-mono', group.id);
             idEl.title = group.id;
             head.append(
+              el('span', 'acw-swarm-chevron acw-mono', '▸'),
+              el('span', 'acw-swarm-brief', swarmBrief(group, tr)),
               idEl,
               el('span', 'acw-swarm-status', flowStatusLabel(group.status, tr)),
-              el(
-                'span',
-                'acw-swarm-meta acw-mono',
-                tr.flowMeta(group.steps.length, formatClockDuration(group.elapsedMs))
-              )
+              el('span', 'acw-swarm-meta acw-mono', swarmTime(group, tr))
             );
+            head.addEventListener('click', (ev) => {
+              // The host-injected delete button stops propagation itself; ignore
+              // clicks that originate from any other nested control just in case.
+              if (ev.target && ev.target.closest && ev.target.closest('button')) return;
+              toggleFlowCard(card, group.id);
+            });
+            head.addEventListener('keydown', (ev) => {
+              if (ev.key === 'Enter' || ev.key === ' ') {
+                ev.preventDefault();
+                toggleFlowCard(card, group.id);
+              }
+            });
 
-            const path = el('div', 'acw-swarm-path');
+            const path = el('div', 'acw-swarm-path acw-swarm-fold');
             const rootSub = String(group.root?.model || 'flow');
             const rootNode = createFlowNode(
               'flow',
@@ -3981,7 +4109,7 @@ body[data-ds-dark-theme] .acw-board,
 
             const current = el(
               'div',
-              'acw-swarm-current',
+              'acw-swarm-current acw-swarm-fold',
               group.phase ? tr.flowCurrent(group.phase) : tr.flowNoPhase
             );
             current.title = group.phase || '';
@@ -4000,6 +4128,7 @@ body[data-ds-dark-theme] .acw-board,
               null;
             if (focusedStep) card.appendChild(createFlowStepDetail(focusedStep, tr));
             flowBody.appendChild(card);
+            applyFlowCardExpanded(card, group.id);
           }
         }
 
