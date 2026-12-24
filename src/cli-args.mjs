@@ -50,6 +50,8 @@ export const MAX_BACKGROUND_MS = durationToMs(MAX_BACKGROUND_TIMEOUT);
 
 const VALUE_FLAGS = new Set([
   '--to',
+  '--from',
+  '--note',
   '--id',
   '--job',
   '--model',
