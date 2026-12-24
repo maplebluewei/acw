@@ -32,13 +32,17 @@
       </Text>
     </Box>
 
-    <Box style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 18, marginTop: 26 }}>
+    <Box style={{ marginTop: 8 }}>
+      <Image src="assets/swarm-network.svg" style={{ width: 1152, height: 160, objectFit: 'contain' }} />
+    </Box>
+
+    <Box style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 18, marginTop: 10 }}>
       {[
         { t: '能力组合爆炸', d: 'N 个智能体产生 N×(N−1) 条协作路径，跨模型交叉验证带来群体智能红利，而非线性堆叠。', c: '#4F8DFF' },
         { t: '上下文工程新范式', d: '有界快照 + 外部轨迹存储，为大模型「上下文通货膨胀」提供可复用的工程解法。', c: '#8B7CFF' },
         { t: '教育工作价值', d: '让学习者直观看到多智能体如何分工协作，是绝佳的 AI 工程教学载体。', c: '#2DD4BF' },
       ].map(item => (
-        <Box key={item.t} style={{ width: 365, padding: 20, background: '#111730',
+        <Box key={item.t} style={{ width: 365, padding: 14, background: '#111730',
           border: '1px solid #232C4A', borderRadius: 8 }}>
           <Text style={{ fontSize: 21, fontWeight: 'bold', color: item.c }}>{item.t}</Text>
           <Text style={{ fontSize: 16, color: '#A7B2CC', marginTop: 10, lineHeight: 1.6 }}>{item.d}</Text>
@@ -46,7 +50,7 @@
       ))}
     </Box>
 
-    <Box style={{ marginTop: 24, padding: '16px 22px', background: 'rgba(45,212,191,0.08)',
+    <Box style={{ marginTop: 14, padding: '14px 22px', background: 'rgba(45,212,191,0.08)',
       border: '1px solid #1E5A52', borderRadius: 8 }}>
       <Text style={{ fontSize: 19, color: '#E8EDF7', lineHeight: 1.5 }}>
         七个智能体自由组合，能力不是<span style={{ color: '#2DD4BF', fontWeight: 'bold' }}>相加</span>，而是<span style={{ color: '#2DD4BF', fontWeight: 'bold' }}>相乘</span>——这就是群体智能。

@@ -33,17 +33,24 @@
 
 ## 配图清单（均为项目真实素材）
 
-| 文件                        | 用途                  | 页    |
-| :-------------------------- | :-------------------- | :---- |
-| logo/acw.svg                | 封面 Logo（反色处理） | 1     |
-| *-pixel.svg                 | 七宿主官方像素图标    | 1/2/6 |
-| why.png                     | 时代背景概念图        | 2     |
-| design.png                  | 架构总览              | 4     |
-| integration.png             | 异步生命周期          | 5     |
-| cuj-acw-swarm-directive.svg | 指令链 fork/join      | 7     |
-| acw-panel.png               | 独立控制台            | 8     |
-| sidebar-extension.png       | 宿主侧边栏            | 8     |
-| cuj-*.svg / gif             | 四场景 CUJ            | 10    |
+| 文件                        | 用途                      | 页    |
+| :-------------------------- | :------------------------ | :---- |
+| logo/acw.svg                | 封面 Logo（反色处理）     | 1     |
+| *-pixel.svg                 | 七宿主官方像素图标        | 1/2/6 |
+| why-dark.svg                | 人做路由器 → 智能体编排   | 2     |
+| design-dark.svg             | 七宿主围绕 ACW 适配层总览 | 4     |
+| async-sequence.svg          | 异步委派时序（发出即走）  | 5     |
+| peer-mesh.svg               | 七宿主全对称互联拓扑      | 6     |
+| cuj-acw-swarm-directive.svg | 指令链 fork/join          | 7     |
+| acw-panel.png               | 独立控制台                | 8     |
+| sidebar-extension.png       | 宿主侧边栏                | 8     |
+| architecture-dark.svg       | 五层零依赖技术架构        | 9     |
+| cuj-*.svg / gif             | 四场景 CUJ                | 10    |
+| swarm-network.svg           | N×(N−1) 协作网络          | 12    |
+
+插图和 PPT 同为深色科技风：底色 `#080B16`、卡片 `#111730`、描边 `#232C4A`，
+主色蓝 `#4F8DFF` / 紫 `#8B7CFF` / 青 `#2DD4BF`。重绘与新增图均为内嵌中文的 SVG，
+`upsert-dsl --strict-resources` 校验可正常解析。
 
 ## 页面角色与版式
 

@@ -23,7 +23,7 @@
     <Box style={{ flexDirection: 'row', gap: 24, marginTop: 18 }}>
       <Box style={{ width: 700 }}>
         <Box style={{ padding: 10, background: '#0E1430', border: '1px solid #232C4A', borderRadius: 8 }}>
-          <Image src="assets/design.png" style={{ width: 680, height: 275, objectFit: 'contain' }} />
+          <Image src="assets/design-dark.svg" style={{ width: 680, height: 275, objectFit: 'contain' }} />
         </Box>
         <Text style={{ fontSize: 15, color: '#6B7690', marginTop: 6 }}>七宿主围绕 ACW 编排适配器的架构总览</Text>
       </Box>

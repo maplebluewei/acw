@@ -20,22 +20,9 @@
       零依赖的硬核工程：把复杂留给自己
     </Text>
 
-    {/* 分层架构图 */}
-    <Box style={{ marginTop: 22, gap: 10 }}>
-      {[
-        { layer: '入口层', desc: 'CLI 斜杠命令  ·  MCP 工具  ·  acw panel', c: '#4F8DFF' },
-        { layer: '协议层', desc: 'send / wait / observe / continue  ·  Envelope 有界快照  ·  batch-wait 屏障', c: '#6C8DFF' },
-        { layer: '编排层', desc: 'acw-swarm 蜂群四大原语  ·  指令链解析  ·  fork/join 工作流运行时', c: '#8B7CFF' },
-        { layer: '驱动层', desc: '七套 Host Driver 统一契约  ·  模型解析  ·  CLI 自适应  ·  只读委派', c: '#A06FE0' },
-        { layer: '宿主层', desc: 'Antigravity · Codex · Claude Code · DeepSeek · Grok · Cursor · Kiro 官方原生 CLI', c: '#2DD4BF' },
-      ].map((item, i) => (
-        <Box key={item.layer} style={{ flexDirection: 'row', alignItems: 'center', gap: 20,
-          padding: '14px 22px', background: i % 2 === 0 ? '#111730' : '#0E1430',
-          border: '1px solid #232C4A', borderLeft: '4px solid ' + item.c, borderRadius: 8 }}>
-          <Text style={{ fontSize: 20, fontWeight: 'bold', color: item.c, width: 96 }}>{item.layer}</Text>
-          <Text style={{ fontSize: 17, color: '#C9D3EC' }}>{item.desc}</Text>
-        </Box>
-      ))}
+    {/* 分层架构图：指令向下穿透，结果向上收敛 */}
+    <Box style={{ marginTop: 20 }}>
+      <Image src="assets/architecture-dark.svg" style={{ width: 1152, height: 340, objectFit: 'contain' }} />
     </Box>
 
     <Box style={{ flexDirection: 'row', gap: 16, marginTop: 22 }}>

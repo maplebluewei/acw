@@ -22,7 +22,11 @@
       异步委派协议：发出即走，把等待交给系统
     </Text>
 
-    <Table style={{ width: 1152, height: 276, marginTop: 24 }}
+    <Box style={{ marginTop: 14 }}>
+      <Image src="assets/async-sequence.svg" style={{ width: 1152, height: 150, objectFit: 'contain' }} />
+    </Box>
+
+    <Table style={{ width: 1152, height: 176, marginTop: 10 }}
       defaultTextStyle={{ fontSize: 17, textAlign: 'left', color: '#C9D3EC' }}
       defaultCellStyle={{ background: { color: '#0E1430' } }}
       cells={[
@@ -52,13 +56,13 @@
       ]}
     />
 
-    <Box style={{ flexDirection: 'row', gap: 18, marginTop: 26 }}>
+    <Box style={{ flexDirection: 'row', gap: 18, marginTop: 18 }}>
       {[
         { t: '渐进式披露', d: '完整思考留在后台，只给 ≤ 8 KB 快照', c: '#4F8DFF' },
         { t: '非阻塞', d: '发出即走，主对话始终清爽', c: '#8B7CFF' },
         { t: '可恢复', d: '原会话续接，上下文连续', c: '#2DD4BF' },
       ].map(item => (
-        <Box key={item.t} style={{ flex: 1, padding: '18px 20px', background: '#111730',
+        <Box key={item.t} style={{ flex: 1, padding: '14px 20px', background: '#111730',
           border: '1px solid #232C4A', borderRadius: 8 }}>
           <Text style={{ fontSize: 20, fontWeight: 'bold', color: item.c }}>{item.t}</Text>
           <Text style={{ fontSize: 16, color: '#A7B2CC', marginTop: 8, lineHeight: 1.5 }}>{item.d}</Text>
@@ -66,7 +70,7 @@
       ))}
     </Box>
 
-    <Text style={{ fontSize: 18, color: '#9FB6FF', marginTop: 24, fontWeight: 'bold' }}>
+    <Text style={{ fontSize: 18, color: '#9FB6FF', marginTop: 16, fontWeight: 'bold' }}>
       = 真正的并行智能体调度：非阻塞 + 批处理 + 可恢复
     </Text>
   </Box>

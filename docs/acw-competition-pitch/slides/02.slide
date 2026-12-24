@@ -28,7 +28,7 @@
 
     <Box style={{ flexDirection: 'row', gap: 28, marginTop: 20 }}>
       <Box style={{ width: 556 }}>
-        <Image src="assets/why.png" style={{ width: 556, height: 239, objectFit: 'contain' }} />
+        <Image src="assets/why-dark.svg" style={{ width: 556, height: 239, objectFit: 'contain' }} />
         <Text style={{ fontSize: 15, color: '#6B7690', marginTop: 6 }}>从「人是路由器」到「智能体彼此编排」</Text>
       </Box>
       <Box style={{ width: 544 }}>

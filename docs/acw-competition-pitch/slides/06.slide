@@ -42,11 +42,11 @@
       ))}
     </Box>
 
-    <Box style={{ flexDirection: 'row', justifyContent: 'center', marginTop: 14 }}>
-      <Text style={{ fontSize: 22, color: '#4F8DFF', letterSpacing: 16 }}>⇄</Text>
+    <Box style={{ marginTop: 12 }}>
+      <Image src="assets/peer-mesh.svg" style={{ width: 1152, height: 150, objectFit: 'contain' }} />
     </Box>
 
-    <Text style={{ fontSize: 20, fontWeight: 'bold', color: '#E8EDF7', marginTop: 24 }}>
+    <Text style={{ fontSize: 20, fontWeight: 'bold', color: '#E8EDF7', marginTop: 14 }}>
       难点的工程攻克：把「方言」差异全部吸收在驱动层内部
     </Text>
     <Box style={{ flexDirection: 'row', gap: 18, marginTop: 16 }}>
