@@ -3,3 +3,14 @@ node_modules/
 !.acw/flows/
 .DS_Store
 .idea/
+
+# Local editor / agent workspace data (not project source)
+.workbuddy/
+.claude/
+
+# Panel runtime state
+assets/workbuddy/acw-panel/.runtime/
+
+# Pitch build caches and backups
+docs/acw-competition-pitch/.cache/
+docs/acw-competition-pitch/.slidep/

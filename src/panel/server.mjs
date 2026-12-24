@@ -11,6 +11,8 @@ import { deleteBoardJob, deleteBoardJobs } from './job-delete.mjs';
 import { HOST_LABELS, resolvePanelHomeCandidates } from './host-paths.mjs';
 import { scanHosts } from './host-scan.mjs';
 import { listHostModels } from './model-catalog.mjs';
+import { usageStats, trajectoryRoot as usageTrajectoryRoot } from './usage-stats.mjs';
+import { progressMonitor } from './progress-monitor.mjs';
 
 const PANEL_DIR = path.dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = path.resolve(PANEL_DIR, '..', '..');
@@ -45,6 +47,14 @@ const STATIC_FILES = {
     file: path.join(UI_DIR, 'panel.js'),
     type: 'application/javascript; charset=utf-8',
   },
+  '/stats-view.js': {
+    file: path.join(UI_DIR, 'stats-view.js'),
+    type: 'application/javascript; charset=utf-8',
+  },
+  '/progress-view.js': {
+    file: path.join(UI_DIR, 'progress-view.js'),
+    type: 'application/javascript; charset=utf-8',
+  },
   '/board.css': {
     file: path.join(REPO_ROOT, 'src', 'ui', 'acw-board.css'),
     type: 'text/css; charset=utf-8',
@@ -63,6 +73,36 @@ const STATIC_FILES = {
     ])
   ),
 };
+
+function trajectoryRootForStats(home) {
+  return usageTrajectoryRoot(home);
+}
+
+function resolveStatsRange(params) {
+  const from = String(params.get('from') || '');
+  const to = String(params.get('to') || '');
+  const preset = String(params.get('range') || (from || to ? 'custom' : 'all'));
+  const dayPattern = /^\d{4}-\d{2}-\d{2}$/u;
+  if (dayPattern.test(from) || dayPattern.test(to)) {
+    return {
+      from: dayPattern.test(from) ? from : null,
+      to: dayPattern.test(to) ? to : null,
+      preset,
+    };
+  }
+  const now = new Date();
+  const day = (offset) => {
+    const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() + offset);
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(
+      d.getDate()
+    ).padStart(2, '0')}`;
+  };
+  const today = day(0);
+  if (preset === 'today') return { from: today, to: today, preset };
+  if (preset === '7d') return { from: day(-6), to: today, preset };
+  if (preset === '30d') return { from: day(-29), to: today, preset };
+  return { from: null, to: null, preset: 'all' };
+}
 
 function sendResponse(res, status, contentType, body) {
   res.writeHead(status, { 'Content-Type': contentType, 'Cache-Control': 'no-store' });
@@ -228,6 +268,23 @@ async function handleGetRoute(res, url, ctx) {
   }
   if (pathname === '/api/aggregate') {
     sendJson(res, 200, aggregateBoard());
+    return true;
+  }
+  if (pathname === '/api/stats') {
+    const range = resolveStatsRange(url.searchParams);
+    const stats = usageStats({ home: ctx.home, from: range.from, to: range.to });
+    stats.trajectory_root = trajectoryRootForStats(ctx.home);
+    stats.range = { ...stats.range, preset: range.preset };
+    sendJson(res, 200, stats);
+    return true;
+  }
+  if (pathname === '/api/progress') {
+    const workspace = resolveWorkspace(url.searchParams.get('workspace'), ctx);
+    if (!workspace) {
+      sendJson(res, 400, { ok: false, error: 'Workspace is not registered' });
+      return true;
+    }
+    sendJson(res, 200, progressMonitor({ workspace, home: ctx.home }));
     return true;
   }
   return false;

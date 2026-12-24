@@ -1,4 +1,4 @@
-/* global window, document, fetch, URLSearchParams, navigator, AcwBoard, MutationObserver, setTimeout, clearTimeout */
+/* global window, document, fetch, URLSearchParams, navigator, AcwBoard, MutationObserver, setTimeout, clearTimeout, AcwStats */
 (function () {
   'use strict';
 
@@ -97,21 +97,16 @@
   const hostGrid = el('div', 'panel-host-grid');
   const dispatchTo = el('select');
   const dispatchPrompt = el('textarea');
-  const commandBar = el('div', 'panel-command-bar panel-field-wide');
-  const commandSuggest = el('div', 'panel-command-suggest');
-  commandSuggest.hidden = true;
-  const dispatchReadonly = el('input');
-  dispatchReadonly.type = 'checkbox';
   const dispatchModel = el('select');
   dispatchModel.title = '从当前宿主支持的模型中选择；留空表示继承宿主默认';
-  const dispatchEffort = el('input');
-  dispatchEffort.type = 'text';
-  dispatchEffort.placeholder = 'low/medium/high/xhigh/max';
   const boardMount = el('div');
   boardMount.id = 'acw-board-mount';
-  const globalCard = el('div', 'panel-card');
-  globalCard.hidden = true;
-  const globalList = el('div', 'panel-global-list');
+  const progressView = el('div', 'panel-progress-view');
+
+  // Stats dashboard ("大盘") view: sibling of the main grid, toggled from
+  // the topbar. Rendering lives in stats-view.js (window.AcwStats).
+  const statsView = el('div', 'panel-stats-view');
+  let statsActive = false;
 
   function el(tag, className, text) {
     const node = document.createElement(tag);
@@ -163,9 +158,10 @@
     refreshIcon.innerHTML = REFRESH_ICON_SVG;
     refreshBtn.append(refreshIcon, el('span', '', '刷新扫描'));
     refreshBtn.addEventListener('click', () => void loadHosts(true));
-    const globalBtn = el('button', 'panel-btn', '全局任务');
-    globalBtn.type = 'button';
-    globalBtn.addEventListener('click', () => void toggleGlobal(globalBtn));
+    const statsBtn = el('button', 'panel-btn panel-stats-btn');
+    statsBtn.type = 'button';
+    statsBtn.textContent = '大盘';
+    statsBtn.addEventListener('click', () => toggleStats(statsBtn));
     const spacer = el('div', 'panel-spacer');
     bar.append(
       brand,
@@ -174,7 +170,7 @@
       homeLabel,
       spacer,
       refreshBtn,
-      globalBtn
+      statsBtn
     );
     return bar;
   }
@@ -196,7 +192,7 @@
   function buildHostsCard() {
     const card = el('div', 'panel-card');
     card.append(
-      sectionHead('01 / DISCOVERY', '宿主列表', '三层扫描：CLI · 应用 · 插件', scanMeta),
+      sectionHead('02 / DISCOVERY', '宿主列表', '三层扫描：CLI · 应用 · 插件', scanMeta),
       hostGrid
     );
     return card;
@@ -211,23 +207,15 @@
   function buildDispatchCard() {
     const card = el('div', 'panel-card');
     const head = sectionHead(
-      '02 / DISPATCH',
+      '03 / DISPATCH',
       '委派任务',
       '默认选中第一个可用宿主，也可通过宿主列表或下拉框切换'
     );
     const grid = el('div', 'panel-dispatch-grid');
     grid.append(field('目标宿主', dispatchTo));
     grid.append(field('模型', dispatchModel));
-    grid.append(field('推理强度', dispatchEffort));
-    const checkWrap = el('div', 'panel-field');
-    const inline = el('div', 'panel-inline');
-    inline.append(dispatchReadonly, el('span', '', '只读（不修改文件）'));
-    checkWrap.append(el('span', '', '权限'), inline);
-    grid.append(checkWrap);
     const promptField = field('任务指令', dispatchPrompt, true);
-    promptField.classList.add('panel-command-anchor');
-    promptField.appendChild(commandSuggest);
-    grid.append(promptField, commandBar);
+    grid.append(promptField);
     const actions = el('div', 'panel-dispatch-actions');
     const submit = el('button', 'panel-btn panel-btn-primary', '发起委派 →');
     submit.type = 'button';
@@ -240,7 +228,8 @@
   function buildBoardCard() {
     const card = el('div', 'panel-card panel-board-card');
     card.append(
-      sectionHead('03 / TASKS', '任务面板', '三视图 / 本会话 / 工作区 / 蜂群'),
+      sectionHead('04 / TASKS', '任务面板', '三视图 / 本会话 / 工作区 / 蜂群'),
+      progressView,
       boardMount
     );
     return card;
@@ -255,13 +244,7 @@
     return grid;
   }
 
-  function buildGlobalCard() {
-    globalCard.append(
-      sectionHead('04 / AGGREGATE', '全局任务', '跨工作区汇总 ~/.acw/trajectories'),
-      globalList
-    );
-    return globalCard;
-  }
+  const mainGrid = buildMainGrid();
 
   function buildFooter() {
     const footer = el('div', 'panel-footer');
@@ -300,13 +283,18 @@
       el('span', 'panel-host-cmd panel-mono', host.command),
       el('span', 'panel-host-label', host.label)
     );
-    const badge = el('span', 'panel-badge', STATUS_LABELS[host.status] || host.status);
+    // Availability badge is pinned to the card's top-right corner; the version
+    // sits right-aligned on the row below, leaving the name column full width.
+    const badge = el(
+      'span',
+      'panel-badge panel-host-badge',
+      STATUS_LABELS[host.status] || host.status
+    );
     badge.dataset.status = host.status;
+    const versionRow = el('div', 'panel-host-version-row');
+    versionRow.append(el('span', 'panel-host-version panel-mono', hostVersion(host)));
     head.append(hostIcon(host.id), names);
-    card.append(head);
-    const metaRow = el('div', 'panel-host-meta-row');
-    metaRow.append(el('span', 'panel-host-version panel-mono', hostVersion(host)), badge);
-    card.append(metaRow);
+    card.append(head, badge, versionRow);
     const actions = el('div', 'panel-host-actions');
     const dispatchBtn = el('button', 'panel-host-primary', '发任务 →');
     dispatchBtn.type = 'button';
@@ -361,12 +349,11 @@
       ? `${hosts.length} HOSTS · ${meta.elapsed_ms}ms · ${meta.cached ? 'CACHED' : 'LIVE'}`
       : '';
     if (meta) homeLabel.textContent = `HOME ${meta.home}`;
-    renderCommandBar();
   }
 
-  // ----- /acw command palette -----
-  // Every selectable host (including the panel-only `swarm` host) exposes its
-  // slash command here, so `/acw` in the prompt can invoke any command.
+  // Resolves a leading slash directive (or a pasted directive chain) into the
+  // target + prompt the dispatch API expects. Kept headless: no command names
+  // are rendered in the dispatch card.
   function availableCommands() {
     const hosts = hostsData ? hostsData.hosts || [] : [];
     return hosts
@@ -430,63 +417,10 @@
     }
   }
 
-  function insertCommand(cmd) {
-    const raw = String(dispatchPrompt.value || '');
-    const stripped = raw.replace(/^\s*\/acw[-:][a-z0-9_-]*\s*/iu, '').trim();
-    dispatchPrompt.value = `${cmd.command} ${stripped}`.trimEnd();
-    const end = dispatchPrompt.value.length;
-    dispatchPrompt.setSelectionRange(end, end);
-    dispatchPrompt.focus();
-    commandSuggest.hidden = true;
-    syncDispatchTarget(cmd.id);
-  }
-
-  function renderCommandBar() {
-    commandBar.textContent = '';
-    commandBar.appendChild(el('span', 'panel-command-lead', '/acw 命令'));
-    for (const cmd of availableCommands()) {
-      const chip = el('button', 'panel-command-chip panel-mono', cmd.command);
-      chip.type = 'button';
-      chip.title = `${cmd.label} · ${cmd.hint}`;
-      chip.addEventListener('click', () => insertCommand(cmd));
-      commandBar.appendChild(chip);
-    }
-  }
-
-  function renderCommandSuggest() {
-    const raw = String(dispatchPrompt.value || '');
-    const match = /^\s*(\/acw[-:]?[a-z0-9_-]*)\s*$/iu.exec(raw);
-    commandSuggest.textContent = '';
-    if (!match) {
-      commandSuggest.hidden = true;
-      return;
-    }
-    const query = match[1].toLowerCase().replace(':', '-');
-    const items = availableCommands().filter((cmd) => cmd.command.toLowerCase().startsWith(query));
-    if (!items.length) {
-      commandSuggest.hidden = true;
-      return;
-    }
-    for (const cmd of items) {
-      const row = el('button', 'panel-command-option');
-      row.type = 'button';
-      row.append(
-        el('span', 'panel-mono', cmd.command),
-        el('span', '', `${cmd.label} · ${cmd.hint}`)
-      );
-      row.addEventListener('mousedown', (ev) => {
-        ev.preventDefault();
-        insertCommand(cmd);
-      });
-      commandSuggest.appendChild(row);
-    }
-    commandSuggest.hidden = false;
-  }
-
   const DIRECTIVE_TOKEN_RE = /(?:\/acw[-:]|\$acw:|acw[-:])([a-z][a-z0-9_-]*)/giu;
 
-  // Resolve a leading `/acw-<host>` command (or a bare directive chain) into
-  // the target + prompt the dispatch API expects.
+  // Resolve a leading directive (or a bare directive chain) into the target +
+  // prompt the dispatch API expects.
   function resolveSlashInvocation(prompt) {
     const match = /^\s*\/acw[-:]([a-z][a-z0-9_-]*)([\s\S]*)$/iu.exec(prompt);
     const known = new Set(availableCommands().map((cmd) => cmd.id));
@@ -592,7 +526,7 @@
     }
     const invocation = resolveSlashInvocation(prompt);
     if (!invocation && /^\/acw(?:[-:]?[a-z0-9_-]*)?\s*$/iu.test(prompt)) {
-      showNotice('请输入完整的 /acw-<宿主> 命令，或从 /acw 命令列表中选择', 'error');
+      showNotice('请填写有效的任务指令', 'error');
       dispatchPrompt.focus();
       return;
     }
@@ -600,7 +534,7 @@
     const effectivePrompt = invocation ? invocation.prompt : prompt;
     if (invocation) syncDispatchTarget(to);
     if (!effectivePrompt) {
-      showNotice('请在该 /acw 命令后补充任务内容或 /acw-* 指令链', 'error');
+      showNotice('请补充任务内容后再发起委派', 'error');
       dispatchPrompt.focus();
       return;
     }
@@ -608,10 +542,8 @@
       to,
       prompt: effectivePrompt,
       workspace: currentWorkspace,
-      readonly: dispatchReadonly.checked,
     };
     if (dispatchModel.value.trim()) body.model = dispatchModel.value.trim();
-    if (dispatchEffort.value.trim()) body.effort = dispatchEffort.value.trim();
     try {
       const res = await api('api/dispatch', { method: 'POST', body: JSON.stringify(body) });
       showNotice(`已发起任务 ${res.job_id || ''}，下方任务面板将在 2 秒内刷新`, 'ok');
@@ -648,27 +580,12 @@
     }
   }
 
-  async function toggleGlobal(button) {
-    globalCard.hidden = !globalCard.hidden;
-    button.dataset.active = String(!globalCard.hidden);
-    if (globalCard.hidden) return;
-    try {
-      const data = await api('api/aggregate');
-      globalList.textContent = '';
-      for (const job of data.jobs || []) {
-        const row = el('div', 'panel-global-row');
-        row.dataset.status = job.status || '';
-        row.append(
-          el('span', 'panel-global-status', `${job.target || 'job'} · ${job.status}`),
-          el('span', 'panel-mono', job.id),
-          el('span', 'panel-global-path panel-mono', job.workspace_root || job.trajectory_dir || '')
-        );
-        globalList.appendChild(row);
-      }
-      showNotice(`全局任务 ${globalList.children.length} 条`, 'info');
-    } catch (err) {
-      showNotice(`读取全局任务失败：${err.message}`, 'error');
-    }
+  function toggleStats(button) {
+    statsActive = !statsActive;
+    statsView.dataset.active = String(statsActive);
+    button.dataset.active = String(statsActive);
+    mainGrid.hidden = statsActive;
+    if (statsActive) void AcwStats.load(statsView, false);
   }
 
   function buildAdapter() {
@@ -1224,11 +1141,12 @@
   }
 
   async function boot() {
-    app.append(buildTopbar(), noticeEl, buildMainGrid(), buildGlobalCard(), buildFooter());
+    app.append(buildTopbar(), noticeEl, mainGrid, statsView, buildFooter());
     workspaceSelect.addEventListener('change', () => {
       currentWorkspace = workspaceSelect.value;
       flowJobsByRoot = new Map();
       flowModelsLoadedFor = null;
+      if (window.AcwProgress) void window.AcwProgress.setWorkspace(currentWorkspace, progressView);
       for (const fn of listeners) {
         try {
           fn({ workspaceLabel: currentWorkspace, sessionId: currentSessionId || null });
@@ -1239,15 +1157,20 @@
       showNotice(`已切换工作区：${currentWorkspace}`, 'info');
     });
     dispatchTo.addEventListener('change', () => void loadModels(dispatchTo.value));
-    dispatchPrompt.addEventListener('input', renderCommandSuggest);
-    dispatchPrompt.addEventListener('blur', () => {
-      setTimeout(() => {
-        commandSuggest.hidden = true;
-      }, 120);
-    });
     await loadWorkspaces();
     await loadHosts(false);
     mountBoard();
+    if (window.AcwProgress) {
+      window.AcwProgress.mount(progressView, {
+        api,
+        workspace: currentWorkspace,
+        pollMs: 5000,
+      });
+    }
+    if (new URLSearchParams(window.location.search).get('view') === 'stats') {
+      const btn = document.querySelector('.panel-stats-btn');
+      if (btn) toggleStats(btn);
+    }
   }
 
   void boot();

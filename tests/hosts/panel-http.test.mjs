@@ -212,8 +212,8 @@ test('swarm is a selectable panel host backed by the acw_swarm tool', () => {
   assert.match(scan, /buildSwarmDescriptor/u);
   assert.match(scan, /PANEL_HOST_IDS/u);
   assert.match(server, /isSwarm \? 'acw_swarm' : 'acw_send'/u);
-  assert.match(ui, /renderCommandBar/u);
   assert.match(ui, /resolveSlashInvocation/u);
+  assert.doesNotMatch(ui, /renderCommandBar|panel-command-chip|\/acw 命令/u);
 });
 
 test('delete API validates its payload before removing a job', async () => {
