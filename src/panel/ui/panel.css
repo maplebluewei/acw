@@ -1293,6 +1293,47 @@ body::before {
   gap: 5px;
 }
 
+.panel-progress-stages {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 8px;
+}
+
+.panel-progress-stage {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 9px;
+  border: 1px solid rgba(148, 176, 224, 0.2);
+  border-radius: 6px;
+  background: rgba(148, 176, 224, 0.08);
+  color: var(--muted);
+  font-size: 11px;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.panel-progress-stage-id {
+  font-family: var(--mono);
+  font-size: 10px;
+  color: var(--blue);
+}
+
+.panel-progress-stage-active {
+  border-color: rgba(107, 140, 255, 0.45);
+  background: rgba(107, 140, 255, 0.12);
+  color: var(--ink);
+}
+
+.panel-progress-stage-passed {
+  border-color: rgba(74, 222, 156, 0.4);
+  background: rgba(74, 222, 156, 0.1);
+  color: var(--ink);
+}
+
 .panel-progress-notice {
   display: flex;
   align-items: center;

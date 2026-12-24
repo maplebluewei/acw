@@ -1,4 +1,6 @@
+import fs from 'node:fs';
 import path from 'node:path';
+import { workspaceStateDir } from '../job-store.mjs';
 import { listWorkspaceBoard } from '../sidebar-state.mjs';
 import { usageStats } from './usage-stats.mjs';
 
@@ -43,7 +45,37 @@ function swarmStatus(root, steps) {
   return 'done';
 }
 
-function makeSwarmUnit(id, root, steps) {
+function rosterStagesOf(workspace, flowId) {
+  if (!flowId) return [];
+  const dir = path.join(workspaceStateDir(workspace), 'jobs');
+  let names;
+  try {
+    names = fs.readdirSync(dir);
+  } catch {
+    return [];
+  }
+  for (const name of names) {
+    if (!name.startsWith(`${flowId}-`) || !name.endsWith('.roster.json')) continue;
+    try {
+      const parsed = JSON.parse(fs.readFileSync(path.join(dir, name), 'utf8'));
+      if (Array.isArray(parsed?.stages)) return parsed.stages;
+    } catch {
+      /* ignore incomplete roster */
+    }
+  }
+  return [];
+}
+
+function stageProgress(stages) {
+  if (!stages.length) return null;
+  return {
+    passed: stages.filter((s) => s.status === 'passed').length,
+    total: stages.length,
+    active: stages.find((s) => s.status === 'active')?.id || null,
+  };
+}
+
+function makeSwarmUnit(id, root, steps, stages = []) {
   const jobs = [root, ...steps].filter(Boolean);
   return {
     id,
@@ -56,10 +88,12 @@ function makeSwarmUnit(id, root, steps) {
     prompt_preview: root?.prompt_preview || steps[0]?.prompt_preview || '',
     steps: steps.length,
     done_steps: steps.filter((step) => categoryOf(step.status) === 'done').length,
+    stages,
+    stage_progress: stageProgress(stages),
   };
 }
 
-function buildUnits(jobs) {
+function buildUnits(jobs, workspace) {
   const normal = [];
   const byFlow = new Map();
   for (const job of Array.isArray(jobs) ? jobs : []) {
@@ -86,7 +120,14 @@ function buildUnits(jobs) {
   }
   const swarm = [...byFlow.entries()]
     .sort((a, b) => String(b[0]).localeCompare(String(a[0])))
-    .map(([id, group]) => makeSwarmUnit(id, group.root, group.steps));
+    .map(([id, group]) =>
+      makeSwarmUnit(
+        id,
+        group.root,
+        group.steps,
+        rosterStagesOf(workspace, group.root?.flow_id || id)
+      )
+    );
   return { normal, swarm };
 }
 
@@ -177,17 +218,23 @@ function metricOf(units, usageMap) {
 
 export function progressMonitor({ workspace, home } = {}) {
   const board = listWorkspaceBoard(workspace);
-  const { normal, swarm } = buildUnits(board.jobs);
+  const { normal, swarm } = buildUnits(board.jobs, board.workspace);
   const usageMap = usageByJob(home);
   return {
     ok: true,
     workspace: board.workspace,
     updated_at: new Date().toISOString(),
     counts: { normal: normal.length, swarm: swarm.length, all: normal.length + swarm.length },
+    stages: swarm.flatMap((unit) => unit.stages.map((s) => ({ ...s, swarm_id: unit.id }))),
     modes: {
       all: metricOf([...normal, ...swarm], usageMap),
       normal: metricOf(normal, usageMap),
-      swarm: metricOf(swarm, usageMap),
+      swarm: {
+        ...metricOf(swarm, usageMap),
+        stage_progress: swarm.some((u) => u.stages.length)
+          ? stageProgress(swarm.flatMap((u) => u.stages))
+          : null,
+      },
     },
   };
 }

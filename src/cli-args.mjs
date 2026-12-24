@@ -266,6 +266,7 @@ export function printHelp() {
     '  acw flow list [--json] | trace [<id>] [--markdown|--json]',
     '  acw flow spawn <worker> [--timeout <dur>] [--json]',
     '    (--prompt <t> | --prompt-file <p> | --stdin)',
+    '  acw flow handoff <job-id> [--to <worker>] [--from <job-id>] [--note <text>] [--json]',
     '  acw config [--init [--global | --workspace | --trajectory] [--force]]',
     '    [--config <path>] [--json]',
     '  acw doctor [--check] [--ping] [--offline] [--json]',

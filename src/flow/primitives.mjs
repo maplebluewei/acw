@@ -16,6 +16,7 @@ import {
   runAgentTurn,
 } from './runtime.mjs';
 import { validateSchemaDefinition } from './schema.mjs';
+import { buildStageGateSection, normalizeOrchestrateStages } from './stages.mjs';
 import { createStageGroupId, recordTraceStep } from './trace.mjs';
 import { evalStageName, fixStageName } from './trace-render.mjs';
 
@@ -258,7 +259,7 @@ function resolveOrchestrateWaitTimeout(workerMap) {
   return best || DEFAULT_SEND_TIMEOUT;
 }
 
-function buildOrchestrateLeadPrompt(prompt, workerMap, isolation) {
+function buildOrchestrateLeadPrompt(prompt, workerMap, isolation, stages = []) {
   const cmd = cliCommandPrefix(resolveAcwBinPath());
   const waitTimeout = resolveOrchestrateWaitTimeout(workerMap);
   const rows = Object.values(workerMap).map((w) => {
@@ -285,6 +286,14 @@ function buildOrchestrateLeadPrompt(prompt, workerMap, isolation) {
     `- Continue a worker session: \`${cmd} continue --id <job-id> --prompt "<delta>"\`\n\n` +
     `## Coordination Suggestions\n` +
     `- ${ISOLATION_PROMPT_SUGGESTIONS[isolation]}\n\n` +
+    `## Collaboration Semantics\n` +
+    `- "@name" in a message is display-only (visible route): it wakes nobody.\n` +
+    `- To pass work to a peer worker, create a structured handoff note with:\n` +
+    `  \`${cmd} flow handoff <job-id> --to <worker> --from <source-job-id>\`\n` +
+    `- A handoff note carries goal / done / todo / evidence / next; the receiver\n` +
+    `  continues from that context instead of restarting.\n` +
+    `- Handoff chains are cycle-checked; never hand work back along an existing chain.\n\n` +
+    buildStageGateSection(stages) +
     `## Stage Task\n${prompt.trim()}`
   );
 }
@@ -294,7 +303,7 @@ export async function orchestrate(prompt, opts = {}) {
   if (!opts || typeof opts !== 'object' || Array.isArray(opts)) {
     throw new Error('orchestrate(prompt, options) expects an options object.');
   }
-  const { lead, workers, isolation = 'auto', stage = 'orchestrate' } = opts;
+  const { lead, workers, isolation = 'auto', stage = 'orchestrate', stages } = opts;
   if (!isAgentPreset(lead)) {
     throw new Error('orchestrate() requires a `lead` agent(...) preset.');
   }
@@ -304,6 +313,7 @@ export async function orchestrate(prompt, opts = {}) {
     );
   }
   const workerMap = normalizeOrchestrateWorkers(workers);
+  const normalizedStages = normalizeOrchestrateStages(stages);
   const ctx = ensureFlowContext();
   assertFlowAdmissionOpen(ctx);
   const jobsDir = path.join(workspaceStateDir(ctx.root), 'jobs');
@@ -327,6 +337,7 @@ export async function orchestrate(prompt, opts = {}) {
         owner_pid: ownerPid,
         owner_identity: ownerIdentity,
         workers: workerMap,
+        ...(normalizedStages.length ? { stages: normalizedStages } : {}),
       },
       null,
       2
@@ -334,7 +345,7 @@ export async function orchestrate(prompt, opts = {}) {
   );
   ctx.rosterFiles?.add(rosterFile);
 
-  const leadPrompt = buildOrchestrateLeadPrompt(prompt, workerMap, isolation);
+  const leadPrompt = buildOrchestrateLeadPrompt(prompt, workerMap, isolation, normalizedStages);
   const rosterEnv = { ACW_FLOW_ROSTER: rosterFile };
   return runAgentTurn(lead, leadPrompt, {
     stage,

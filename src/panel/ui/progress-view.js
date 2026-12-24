@@ -170,6 +170,20 @@
     return wrap;
   }
 
+  function renderStages(data) {
+    const stages = data.stages || [];
+    if (!stages.length) return null;
+    const wrap = el('div', 'panel-progress-stages');
+    for (const s of stages) {
+      const status = s.status || 'pending';
+      const item = el('span', `panel-progress-stage panel-progress-stage-${status}`);
+      item.append(el('span', 'panel-progress-stage-id', s.id), el('span', '', s.title));
+      if (s.evidence) item.title = `evidence: ${s.evidence}`;
+      wrap.append(item);
+    }
+    return wrap;
+  }
+
   function renderNotice(m) {
     if (!m.notice) return null;
     const bar = el('div', 'panel-progress-notice');
@@ -195,6 +209,8 @@
       el('span', 'panel-progress-time', `更新 ${new Date(dataNow.updated_at).toLocaleTimeString()}`)
     );
     const blocks = [head, renderKpis(m), renderSegments(m)];
+    const stages = renderStages(dataNow);
+    if (stages) blocks.push(stages);
     const notice = renderNotice(m);
     if (notice) blocks.push(notice);
     container.append(...blocks);

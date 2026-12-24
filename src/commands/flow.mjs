@@ -17,6 +17,7 @@ import {
   looksLikeDirective,
   parseDirective,
 } from '../flow/directive.mjs';
+import { cmdFlowHandoff } from '../flow/handoff.mjs';
 import { listFlows, loadFlowRunner, resolveFlowFile } from '../flow/loader.mjs';
 import { publishFlowStage, runWithFlowContext } from '../flow/runtime.mjs';
 import {
@@ -504,7 +505,7 @@ function resolveFlowExecution(specifier, opts, root) {
   if (!specifier) {
     die(
       '`flow` requires `<flow-name-or-path.mjs>`, a `/acw-*` directive chain, ' +
-        '`list`, `trace [<id>]`, or `spawn <worker>`'
+        '`list`, `trace [<id>]`, `spawn <worker>`, or `handoff <job-id>`'
     );
   }
   let resolved;
@@ -521,6 +522,7 @@ export async function cmdFlow(opts) {
   if (first === 'list') return cmdFlowList(opts);
   if (first === 'trace') return runFlowTraceCommand(opts, opts._[1]);
   if (first === 'spawn') return cmdFlowSpawn(opts, opts._[1]);
+  if (first === 'handoff') return cmdFlowHandoff(opts);
 
   if (opts.readonly) {
     die('`flow` access is configured per-agent via `agent(..., { readonly: true })`');
