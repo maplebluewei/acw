@@ -39,7 +39,7 @@ function renderPriorBlock(prior) {
 
 function buildStepPrompt({ plan, step, index, total, prior, basePrompt, parallel = false }) {
   const parts = [
-    `[acw-swarm 指令式工作流 · 第 ${index + 1}/${total} 步 · ${step.token}]`,
+    `[acw-swarm 蜂群任务 · 第 ${index + 1}/${total} 步 · ${step.token}]`,
     `原始工作流指令：${plan.raw}`,
   ];
   if (parallel) {

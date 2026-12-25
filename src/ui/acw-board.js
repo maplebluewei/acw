@@ -754,6 +754,19 @@ const AcwBoard = (function () {
     return tr.flowDone;
   }
 
+  const DIRECTIVE_STAGE_RE = /^directive-(\d+)-([a-z0-9_-]+)$/iu;
+
+  function shortFlowStage(stage) {
+    const value = String(stage || '').trim();
+    const match = DIRECTIVE_STAGE_RE.exec(value);
+    return match ? `d-${Number(match[1])}` : value;
+  }
+
+  function displayFlowId(id) {
+    const value = String(id || '').trim();
+    return value.startsWith('flow-') ? `swarm-${value.slice(5)}` : value;
+  }
+
   function flowNodeLabel(job, tr, stageInfo = null, position = 0) {
     const target = String(job?.target || 'agent');
     if (stageInfo) {
@@ -763,7 +776,7 @@ const AcwBoard = (function () {
       return tr.flowStep(stageInfo.index, target);
     }
     const stage = String(job?.flow_stage || '').trim();
-    const match = /^directive-(\d+)-([a-z0-9_-]+)$/iu.exec(stage);
+    const match = DIRECTIVE_STAGE_RE.exec(stage);
     if (match) return tr.flowStep(Number(match[1]), match[2]);
     return stage || target;
   }
@@ -1588,8 +1601,9 @@ const AcwBoard = (function () {
         detailRec.meta.textContent = '';
         detailRec.meta.appendChild(el('span', 'acw-meta-chip acw-mono', job.id));
         if (job.flow_id && job.target !== 'flow') {
-          const flowChip = el('span', 'acw-meta-chip acw-mono', job.flow_id);
-          flowChip.title = `Flow: ${job.flow_id}${job.flow_stage ? ` · ${job.flow_stage}` : ''}`;
+          const flowId = displayFlowId(job.flow_id);
+          const flowChip = el('span', 'acw-meta-chip acw-mono', flowId);
+          flowChip.title = `Swarm: ${flowId}${job.flow_stage ? ` · ${job.flow_stage}` : ''}`;
           detailRec.meta.appendChild(flowChip);
         }
         if (job.conversation_id) {
@@ -1771,8 +1785,10 @@ const AcwBoard = (function () {
           rec.pillsWrap.appendChild(wtPill);
         }
         if (job.target !== 'flow' && job.flow_stage) {
-          const stagePill = el('span', 'acw-pill is-flow acw-mono', job.flow_stage);
-          stagePill.title = `${job.flow_id || 'flow'}${job.flow_role ? ` · ${job.flow_role}` : ''}`;
+          const stagePill = el('span', 'acw-pill is-flow acw-mono', shortFlowStage(job.flow_stage));
+          const role =
+            job.flow_role && job.flow_role !== job.flow_stage ? ` · ${job.flow_role}` : '';
+          stagePill.title = `${job.flow_stage} · ${displayFlowId(job.flow_id || 'flow')}${role}`;
           rec.pillsWrap.appendChild(stagePill);
         }
         if (job.readonly) {

@@ -75,6 +75,12 @@ function stageProgress(stages) {
   };
 }
 
+function stepCountsOf(steps) {
+  const counts = { done: 0, running: 0, waiting: 0, error: 0 };
+  for (const step of steps) counts[categoryOf(step.status)] += 1;
+  return counts;
+}
+
 function makeSwarmUnit(id, root, steps, stages = []) {
   const jobs = [root, ...steps].filter(Boolean);
   return {
@@ -88,6 +94,10 @@ function makeSwarmUnit(id, root, steps, stages = []) {
     prompt_preview: root?.prompt_preview || steps[0]?.prompt_preview || '',
     steps: steps.length,
     done_steps: steps.filter((step) => categoryOf(step.status) === 'done').length,
+    step_counts: stepCountsOf(steps),
+    active_step_members: distinct(
+      steps.filter((step) => categoryOf(step.status) === 'running').map((step) => step.target)
+    ),
     stages,
     stage_progress: stageProgress(stages),
   };
@@ -180,26 +190,38 @@ function noticeOf(counts, units) {
   return '';
 }
 
+function tallyUnit(unit, counts, members, activeMembers) {
+  // Swarm progress is measured by child jobs, not by the swarm container.
+  const tally =
+    unit.kind === 'swarm'
+      ? unit.step_counts
+      : { done: 0, running: 0, waiting: 0, error: 0, [categoryOf(unit.status)]: 1 };
+  for (const key of ['done', 'running', 'waiting', 'error']) counts[key] += tally[key] || 0;
+  for (const member of unit.members) members.add(member);
+  const active =
+    unit.kind === 'swarm'
+      ? unit.active_step_members
+      : categoryOf(unit.status) === 'running'
+        ? unit.members
+        : [];
+  for (const member of active) activeMembers.add(member);
+}
+
 function metricOf(units, usageMap) {
   const counts = { done: 0, running: 0, waiting: 0, error: 0 };
   const members = new Set();
   const activeMembers = new Set();
-  for (const unit of units) {
-    counts[categoryOf(unit.status)] += 1;
-    for (const member of unit.members) {
-      members.add(member);
-      if (categoryOf(unit.status) === 'running') activeMembers.add(member);
-    }
-  }
+  for (const unit of units) tallyUnit(unit, counts, members, activeMembers);
+  const total = counts.done + counts.running + counts.waiting + counts.error;
   const tokens = sumTokens(units, usageMap);
   const cacheTotal = tokens.cache_read + tokens.input + tokens.cache_write;
   return {
-    total: units.length,
+    total,
     done: counts.done,
     running: counts.running,
     waiting: counts.waiting,
     error: counts.error,
-    progress: units.length ? Math.round((counts.done / units.length) * 100) : 0,
+    progress: total ? Math.round((counts.done / total) * 100) : 0,
     active_members: activeMembers.size,
     total_members: members.size,
     tokens,

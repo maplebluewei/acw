@@ -234,12 +234,16 @@ test('progressMonitor aggregates normal and swarm tasks from real state', () => 
     fs.writeFileSync(path.join(dir, 'state.json'), JSON.stringify({ jobs }));
     const result = progressMonitor({ workspace: ws, home });
     assert.deepEqual(result.counts, { normal: 2, swarm: 1, all: 3 });
-    assert.equal(result.modes.all.total, 3);
-    assert.equal(result.modes.all.done, 1);
+    // Progress counts swarm child jobs, not the swarm container itself.
+    assert.equal(result.modes.all.total, 4);
+    assert.equal(result.modes.all.done, 2);
     assert.equal(result.modes.all.running, 2);
     assert.equal(result.modes.all.waiting, 0);
-    assert.equal(result.modes.swarm.running, 1, 'swarm inherits running step');
-    assert.equal(result.modes.swarm.progress, 0);
+    assert.equal(result.modes.swarm.total, 2, 'swarm counts its two child jobs');
+    assert.equal(result.modes.swarm.done, 1);
+    assert.equal(result.modes.swarm.running, 1);
+    assert.equal(result.modes.swarm.waiting, 0);
+    assert.equal(result.modes.swarm.progress, 50);
     assert.equal(result.modes.normal.done, 1);
     assert.equal(result.modes.normal.running, 1);
     assert.equal(result.modes.all.tokens.total, 5 * 350);
