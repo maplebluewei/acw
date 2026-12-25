@@ -185,3 +185,99 @@ test('parallel nodes are labelled 1.1/1.2 and later stages renumber to step 2', 
     'parallel branches must converge with a join arrow'
   );
 });
+
+test('task preview uses swarm tag, hive ordinal and target, including legacy prompts', () => {
+  const { formatStepPreview } = loadBoard();
+  const job = {
+    id: 'g1',
+    flow_id: 'flow-261225014955-fd2c55',
+    target: 'grok',
+    prompt_preview: '[acw-swarm 蜂群任务 · 第 8/8 步 · /acw-grok]',
+  };
+  assert.equal(formatStepPreview(job, '4'), '[swarm · fd2c55 · 4 · grok]');
+  assert.equal(
+    formatStepPreview(
+      { ...job, target: 'kiro', prompt_preview: '[acw-swarm 蜂群任务 · 第 5/8 步 · /acw-kiro]' },
+      '2.3'
+    ),
+    '[swarm · fd2c55 · 2.3 · kiro]'
+  );
+  assert.equal(formatStepPreview(job), job.prompt_preview);
+  assert.equal(formatStepPreview({ ...job, flow_id: '' }, '4'), job.prompt_preview);
+  assert.equal(formatStepPreview({ prompt_preview: '普通任务摘要' }, ''), '普通任务摘要');
+});
+
+test('flow stage pills use dir-<swarm tag>-N instead of a bare d-N id', () => {
+  const { shortFlowStage } = loadBoard();
+  assert.equal(shortFlowStage('directive-8-grok', 'flow-261225014955-fd2c55'), 'dir-fd2c55-8');
+  assert.equal(shortFlowStage('directive-1-cursor', 'swarm-261225014955-fd2c55'), 'dir-fd2c55-1');
+  assert.equal(shortFlowStage('directive-1-cursor'), 'd-1');
+  assert.equal(shortFlowStage('custom-stage', 'flow-261225014955-fd2c55'), 'custom-stage');
+});
+
+test('step ordinals mirror the hive batch/step labels', () => {
+  const { buildStepOrdinals } = loadBoard();
+  const jobs = [
+    { id: 'f', target: 'flow', status: 'done', started_at: '2026-12-11T09:00:00.000Z' },
+    {
+      id: 'c1',
+      target: 'cursor',
+      flow_id: 'f',
+      flow_stage: 'directive-1-cursor',
+      flow_group: 'directive-stage-1',
+      status: 'done',
+      started_at: '2026-12-11T09:00:01.000Z',
+    },
+    {
+      id: 'c2',
+      target: 'cursor',
+      flow_id: 'f',
+      flow_stage: 'directive-2-cursor',
+      flow_group: 'directive-stage-1',
+      status: 'done',
+      started_at: '2026-12-11T09:00:01.100Z',
+    },
+    {
+      id: 'k1',
+      target: 'kiro',
+      flow_id: 'f',
+      flow_stage: 'directive-3-kiro',
+      flow_group: 'directive-stage-2',
+      status: 'done',
+      started_at: '2026-12-11T09:01:20.000Z',
+    },
+    {
+      id: 'k2',
+      target: 'kiro',
+      flow_id: 'f',
+      flow_stage: 'directive-4-kiro',
+      flow_group: 'directive-stage-2',
+      status: 'done',
+      started_at: '2026-12-11T09:01:20.100Z',
+    },
+    {
+      id: 'k3',
+      target: 'kiro',
+      flow_id: 'f',
+      flow_stage: 'directive-5-kiro',
+      flow_group: 'directive-stage-2',
+      status: 'done',
+      started_at: '2026-12-11T09:01:20.200Z',
+    },
+    {
+      id: 'g1',
+      target: 'grok',
+      flow_id: 'f',
+      flow_stage: 'directive-8-grok',
+      status: 'done',
+      started_at: '2026-12-11T09:03:00.000Z',
+    },
+  ];
+  const ordinals = buildStepOrdinals(jobs);
+  assert.equal(ordinals.get('c1'), '1.1');
+  assert.equal(ordinals.get('c2'), '1.2');
+  assert.equal(ordinals.get('k1'), '2.1');
+  assert.equal(ordinals.get('k2'), '2.2');
+  assert.equal(ordinals.get('k3'), '2.3');
+  assert.equal(ordinals.get('g1'), '3');
+});

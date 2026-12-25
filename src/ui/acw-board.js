@@ -53,7 +53,7 @@ const AcwBoard = (function () {
         `${e ? ` · 推理强度：${e}` : ''}`,
       modelTitleInherit: (e) =>
         `模型：未指定，继承宿主 CLI 默认（acw 未记录具体型号）${e ? ` · 推理强度：${e}` : ''}`,
-      modelTitleFlow: (n) => `蜂群：${n}（此处显示的是流程名，不是模型）`,
+      modelTitleFlow: (n) => `蜂群：${n}（此处显示的是蜂群名，不是模型）`,
       flowTitle: '蜂群',
       flowStep: (n, target) => `第 ${n} 步 · ${target}`,
       flowBranchStep: (stage, sub, target) => `${stage}.${sub} · ${target}`,
@@ -85,10 +85,10 @@ const AcwBoard = (function () {
       emptySessionSub: 'Tasks delegated from other sessions exist in this workspace.',
       emptyWorkspaceTitle: 'No delegated tasks yet',
       emptyWorkspaceSub:
-        'Tasks dispatched via AxisCrossWeave to agy, codex, claude, dsh, grok, cursor, kiro, or flow workflows appear here.',
+        'Tasks dispatched via AxisCrossWeave to agy, codex, claude, dsh, grok, cursor, kiro, or swarm runs appear here.',
       waitingSessionTitle: 'Waiting for active session',
       showWorkspaceBtn: (n) => `Show workspace (${n})`,
-      emptyFlowTitle: 'No workflows in this workspace',
+      emptyFlowTitle: 'No swarms in this workspace',
       emptyFlowSub: 'Run /acw-swarm to see execution paths and status here.',
       queryLabel: 'Query',
       replyLabel: 'Reply',
@@ -119,8 +119,8 @@ const AcwBoard = (function () {
         `(source: ${s || 'unknown'})${e ? ` · Effort: ${e}` : ''}`,
       modelTitleInherit: (e) =>
         `Model: not specified, inherits the host CLI default (exact model not recorded)${e ? ` · Effort: ${e}` : ''}`,
-      modelTitleFlow: (n) => `Flow: ${n} (this is a workflow name, not a model)`,
-      flowTitle: 'Workflows',
+      modelTitleFlow: (n) => `Swarm: ${n} (this is a swarm name, not a model)`,
+      flowTitle: 'Swarms',
       flowStep: (n, target) => `Step ${n} · ${target}`,
       flowBranchStep: (stage, sub, target) => `${stage}.${sub} · ${target}`,
       flowParallelStage: (n, count) => `Step ${n} · ${count} parallel`,
@@ -756,10 +756,47 @@ const AcwBoard = (function () {
 
   const DIRECTIVE_STAGE_RE = /^directive-(\d+)-([a-z0-9_-]+)$/iu;
 
-  function shortFlowStage(stage) {
+  function shortFlowStage(stage, flowId = '') {
     const value = String(stage || '').trim();
     const match = DIRECTIVE_STAGE_RE.exec(value);
-    return match ? `d-${Number(match[1])}` : value;
+    if (!match) return value;
+    const tag = swarmRandomTag(flowId);
+    return tag ? `dir-${tag}-${Number(match[1])}` : `d-${Number(match[1])}`;
+  }
+
+  // Map each step job id to its hive ordinal (`1.1`, `2.3`, ...), matching the
+  // batch/step labels in the swarm graph. The task list uses this instead of
+  // the prompt's linear "第 N/M 步" so parallel steps read as parallel.
+  // A single-step batch drops the ".1" suffix and reads just as the batch number.
+  function buildStepOrdinals(jobs) {
+    const ordinals = new Map();
+    for (const group of buildFlowGroups(jobs)) {
+      for (const stage of group.stages || []) {
+        stage.steps.forEach((step, position) => {
+          ordinals.set(
+            step.id,
+            stage.steps.length === 1 ? `${stage.index}` : `${stage.index}.${position + 1}`
+          );
+        });
+      }
+    }
+    return ordinals;
+  }
+
+  // The swarm id ends with a six-char random tag (`swarm-261225014955-fd2c55`).
+  // Reuse it as the short task name so every step of one swarm shares a label.
+  function swarmRandomTag(flowId) {
+    const suffix = displayFlowId(flowId).split('-').pop() || '';
+    return suffix.slice(-6);
+  }
+
+  function formatStepPreview(job, ordinal = '') {
+    const source = String(job?.prompt_preview || '').trim();
+    if (!ordinal || !job?.flow_id) return source;
+    const tag = swarmRandomTag(job.flow_id);
+    if (!tag) return source;
+    const target = String(job.target || '').trim();
+    return `[swarm · ${tag} · ${ordinal} · ${target}]`;
   }
 
   function displayFlowId(id) {
@@ -1102,6 +1139,7 @@ const AcwBoard = (function () {
       capExpanded: readSavedCapOpen(),
       scope: 'workspace',
       flowStepFocus: null,
+      stepOrdinals: new Map(),
       userPinnedScope: false,
       lastAutoSessionId: initial.sessionId || null,
       workspace: initial.workspaceLabel || '',
@@ -1743,9 +1781,9 @@ const AcwBoard = (function () {
 
       const modelTag =
         targetId === 'flow'
-          ? String(job.model || '').trim() || 'flow'
+          ? String(job.model || '').trim() || 'swarm'
           : shortModelLabel(job.model, job.effort, job.effective_model);
-      const nextRole = `${targetId} · ${modelTag}`;
+      const nextRole = `${targetId === 'flow' ? 'swarm' : targetId} · ${modelTag}`;
       if (rec.roleEl.textContent !== nextRole) rec.roleEl.textContent = nextRole;
       const labels = t();
       const modelTitle =
@@ -1785,10 +1823,11 @@ const AcwBoard = (function () {
           rec.pillsWrap.appendChild(wtPill);
         }
         if (job.target !== 'flow' && job.flow_stage) {
-          const stagePill = el('span', 'acw-pill is-flow acw-mono', shortFlowStage(job.flow_stage));
+          const stage = shortFlowStage(job.flow_stage, job.flow_id);
+          const stagePill = el('span', 'acw-pill is-flow acw-mono', stage);
           const role =
             job.flow_role && job.flow_role !== job.flow_stage ? ` · ${job.flow_role}` : '';
-          stagePill.title = `${job.flow_stage} · ${displayFlowId(job.flow_id || 'flow')}${role}`;
+          stagePill.title = `${stage} · ${displayFlowId(job.flow_id || 'flow')}${role}`;
           rec.pillsWrap.appendChild(stagePill);
         }
         if (job.readonly) {
@@ -1796,7 +1835,7 @@ const AcwBoard = (function () {
         }
       }
 
-      const nextPreview = job.prompt_preview || job.id;
+      const nextPreview = formatStepPreview(job, state.stepOrdinals.get(job.id)) || job.id;
       if (rec.preview.textContent !== nextPreview) rec.preview.textContent = nextPreview;
 
       if (isRunning && job.started_at) {
@@ -2021,7 +2060,7 @@ const AcwBoard = (function () {
         el(
           'div',
           'acw-swarm-step-meta acw-mono',
-          `${job.flow_stage || step.flow_stage || 'step'} · ${job.target || step.target || 'agent'} · ${formatClockDuration(job.elapsed_ms ?? step.elapsed_ms)}`
+          `${shortFlowStage(job.flow_stage || step.flow_stage || 'step', job.flow_id || step.flow_id)} · ${job.target || step.target || 'agent'} · ${formatClockDuration(job.elapsed_ms ?? step.elapsed_ms)}`
         ),
         el(
           'div',
@@ -2096,10 +2135,10 @@ const AcwBoard = (function () {
           {
             jobId: group.root.id || null,
             stageLabel: '',
-            title: tr.flowStart || 'flow',
-            sub: String(group.root.model || 'flow'),
+            title: 'swarm',
+            sub: String(group.root.model || 'swarm'),
             prompt: '',
-            model: String(group.root.model || 'flow'),
+            model: String(group.root.model || 'swarm'),
             state: flowStatusLabel(group.status, tr),
             status: hiveStatus(group.status),
             target: 'flow',
@@ -2349,9 +2388,9 @@ const AcwBoard = (function () {
         });
 
         const path = el('div', 'acw-swarm-path acw-swarm-fold');
-        const rootSub = String(group.root?.model || 'flow');
+        const rootSub = String(group.root?.model || 'swarm');
         const rootNode = createFlowNode(
-          'flow',
+          'swarm',
           rootSub,
           group.status,
           () => {
@@ -2435,6 +2474,7 @@ const AcwBoard = (function () {
     }
 
     function renderAll() {
+      state.stepOrdinals = buildStepOrdinals(state.jobs);
       renderHeaderAndCaps();
       renderFlows();
       // The workflow tab owns the path diagram and nothing else: no delegated
@@ -2697,7 +2737,15 @@ const AcwBoard = (function () {
 
   // `mount` is the only runtime entry point; exposing the label formatter lets
   // unit tests assert the exact model text without driving the whole DOM.
-  return { mount, shortModelLabel, buildFlowGroups, flowNodeLabel };
+  return {
+    mount,
+    shortModelLabel,
+    buildFlowGroups,
+    flowNodeLabel,
+    buildStepOrdinals,
+    formatStepPreview,
+    shortFlowStage,
+  };
 })();
 
 if (typeof globalThis !== 'undefined') {
