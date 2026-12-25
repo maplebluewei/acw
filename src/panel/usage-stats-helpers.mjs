@@ -469,3 +469,55 @@ export function buildTimingBreakdown(durationMs, apiMs, stages) {
     total
   );
 }
+
+// Track how often each host ran each model. The "\0" separator keeps target ids
+// and model ids in a single flat map key without risking collisions.
+export function addHostModelUsage(map, target, model, tokens, lastAt) {
+  const host = target || 'unknown';
+  const name = model || '未记录';
+  const key = `${host}\u0000${name}`;
+  const entry = map.get(key) || {
+    target: host,
+    model: name,
+    sessions: 0,
+    tokens: 0,
+    last_at: null,
+  };
+  entry.sessions += 1;
+  entry.tokens += tokens;
+  if (lastAt && (!entry.last_at || Date.parse(lastAt) > Date.parse(entry.last_at))) {
+    entry.last_at = lastAt;
+  }
+  map.set(key, entry);
+}
+
+// Cross-tabulate every known host with the models it actually used. Hosts with
+// no session in the selected range stay in the roster with an empty model list.
+export function buildHostModelUsage(map, knownHosts = []) {
+  const byTarget = new Map();
+  for (const host of knownHosts) byTarget.set(host, []);
+  for (const entry of map.values()) {
+    if (!byTarget.has(entry.target)) byTarget.set(entry.target, []);
+    byTarget.get(entry.target).push(entry);
+  }
+  return [...byTarget.entries()]
+    .map(([target, entries]) => {
+      const sessions = entries.reduce((sum, x) => sum + x.sessions, 0);
+      const tokens = entries.reduce((sum, x) => sum + x.tokens, 0);
+      return {
+        target,
+        sessions,
+        tokens,
+        models: [...entries]
+          .sort((a, b) => b.tokens - a.tokens)
+          .map((x) => ({
+            name: x.model,
+            sessions: x.sessions,
+            tokens: x.tokens,
+            share: tokens ? x.tokens / tokens : 0,
+            last_at: x.last_at,
+          })),
+      };
+    })
+    .sort((a, b) => b.tokens - a.tokens || a.target.localeCompare(b.target));
+}

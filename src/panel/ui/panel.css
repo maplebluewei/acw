@@ -2038,6 +2038,54 @@ body::before {
   opacity: 0.85;
 }
 
+/* ---- Context Insights: host-model usage ---- */
+
+.panel-stat-host-model-list {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  max-height: 268px;
+  overflow-y: auto;
+  padding-right: 2px;
+}
+
+.panel-stat-host-model-group {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+}
+
+.panel-stat-host-model-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  min-width: 0;
+  padding-bottom: 3px;
+  border-bottom: 1px dashed var(--stat-line);
+}
+
+.panel-stat-host-model-target {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--stat-blue);
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+.panel-stat-host-model-meta {
+  flex: none;
+  font-size: 10px;
+  color: var(--stat-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.panel-stat-host-model-empty {
+  padding: 2px 0 4px;
+  font-size: 10px;
+  color: var(--stat-muted);
+}
+
 /* ---- Context Insights: session cards ---- */
 
 .panel-stat-sessions {

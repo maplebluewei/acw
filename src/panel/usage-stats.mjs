@@ -1,6 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { acwHomeDir } from '../config.mjs';
+import { acwHomeDir, BUILTIN_CONFIG } from '../config.mjs';
 import { loadTrajectoryJobs } from '../job-store.mjs';
 import {
   MAX_EVENTS_PER_JOB,
@@ -8,9 +8,11 @@ import {
   MAX_SESSION_LIST,
   add,
   addLast,
+  addHostModelUsage,
   addTokenBuckets,
   approxTokens,
   buildDaily,
+  buildHostModelUsage,
   buildHeatmap,
   buildTimingBreakdown,
   buildTimeline,
@@ -452,6 +454,7 @@ function emptyStats(from, to) {
     skills: [],
     by_target: [],
     by_model: [],
+    host_models: [],
     top_tools: [],
     top_commands: [],
     range: { from: from || null, to: to || null },
@@ -472,6 +475,7 @@ function emptyContext() {
       toolLast: new Map(),
       commandLast: new Map(),
       skillLast: new Map(),
+      hostModels: new Map(),
     },
     samples: [],
     sessionList: [],
@@ -531,6 +535,7 @@ function accumulateSession(stats, ctx, meta, session) {
   for (const [name, count] of session.commands) addLast(m.commandLast, name, count, lastAt);
   for (const [name, count] of session.skills) addLast(m.skillLast, name, count, lastAt);
   for (const skill of session.skillLoads) addLast(m.skillLast, skill, 1, lastAt);
+  addHostModelUsage(m.hostModels, meta.target, model, total, lastAt);
   accumulateSampling(ctx, session);
   ctx.samples.push({ time, tokens: total, tool_calls: session.tool_calls, cost_cny: costCny });
   ctx.sessionList.push({
@@ -590,6 +595,7 @@ function finalizeStats(stats, ctx) {
     tokens: entry.count,
     share: stats.tokens.total ? entry.count / stats.tokens.total : 0,
   }));
+  stats.host_models = buildHostModelUsage(m.hostModels, Object.keys(BUILTIN_CONFIG.defaults));
   stats.skills = topEntriesWithLast(m.skillLast, MAX_TOP);
   stats.top_tools = topEntriesWithLast(m.toolLast, MAX_TOP);
   stats.top_commands = topEntriesWithLast(m.commandLast, MAX_TOP);

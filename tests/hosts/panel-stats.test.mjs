@@ -124,6 +124,36 @@ const SAMPLE = {
   skills: [{ name: 'sth-doc', count: 5, last_at: '2026-12-23T10:00:00.000Z' }],
   by_model: [{ model: 'gpt-6.2-sol', tokens: 11_500_586, share: 0.828 }],
   by_target: [{ target: 'codex', tokens: 11_500_586, share: 0.828 }],
+  host_models: [
+    {
+      target: 'codex',
+      sessions: 3,
+      tokens: 11_500_586,
+      models: [
+        {
+          name: 'gpt-6.2-sol',
+          sessions: 2,
+          tokens: 11_000_000,
+          share: 0.957,
+          last_at: '2026-12-23T10:00:00.000Z',
+        },
+        {
+          name: 'gpt-6.2-carbon',
+          sessions: 1,
+          tokens: 500_586,
+          share: 0.043,
+          last_at: '2026-12-22T10:00:00.000Z',
+        },
+      ],
+    },
+    {
+      target: 'claude',
+      sessions: 1,
+      tokens: 19_503,
+      models: [{ name: 'sonnet', sessions: 1, tokens: 19_503, share: 1, last_at: null }],
+    },
+    { target: 'kiro', sessions: 0, tokens: 0, models: [] },
+  ],
   top_tools: [{ name: 'run_command', count: 408, last_at: '2026-12-23T10:00:00.000Z' }],
   top_commands: [{ name: 'python', count: 228, last_at: '2026-12-23T10:00:00.000Z' }],
   range: { from: null, to: null, preset: 'all' },
@@ -194,7 +224,7 @@ test('stats view renders the Context Insights layout', () => {
     '耗时统计',
     '活跃度',
     '技能加载',
-    '命令执行',
+    '宿主模型使用',
     '输出速度 14 tok/s',
     '系统提示词',
     '工具定义',
@@ -220,7 +250,34 @@ test('stats view renders the Context Insights layout', () => {
   assert.match(all, /96\.66%/);
   assert.match(all, /¥1\.96/);
   assert.match(all, /sth-doc/);
-  assert.match(all, /python/);
+  assert.match(all, /gpt-6\.2-sol/);
+  assert.match(all, /3 个宿主 · 4 次会话/);
+  assert.ok(!all.includes('命令执行'), 'command execution card is gone');
+});
+
+test('stats view keeps idle hosts visible with an empty-model note', () => {
+  const AcwStats = loadStatsView(async () => ({ ok: true, json: async () => SAMPLE }));
+  const container = stubEl();
+  AcwStats.render(container, {
+    ...SAMPLE,
+    host_models: [
+      {
+        target: 'codex',
+        sessions: 2,
+        tokens: 1000,
+        models: [
+          { name: 'gpt-6.2-sol', sessions: 1, tokens: 800, share: 0.8, last_at: null },
+          { name: 'gpt-6.2-carbon', sessions: 1, tokens: 200, share: 0.2, last_at: null },
+        ],
+      },
+      { target: 'kiro', sessions: 0, tokens: 0, models: [] },
+    ],
+  });
+  const all = JSON.stringify(collect(container));
+  assert.match(all, /2 个宿主 · 2 次会话/);
+  assert.match(all, /kiro/);
+  assert.match(all, /暂无数据/);
+  assert.match(all, /×1/);
 });
 
 test('stats view handles empty data and /api/stats failure', async () => {
@@ -233,6 +290,7 @@ test('stats view handles empty data and /api/stats failure', async () => {
     skills: [],
     top_tools: [],
     top_commands: [],
+    host_models: [],
   });
   assert.equal(JSON.stringify(collect(empty)).split('暂无数据').length - 1, 3);
 
@@ -338,12 +396,24 @@ test('usageStats aggregates costs, cache hit, daily series and session cards', a
   assert.equal(stats.by_target[0].target, 'claude');
   assert.equal(stats.by_model[0].model, 'sonnet');
   assert.equal(stats.top_tools[0].name, 'Skill');
+  const hostUsage = stats.host_models.find((h) => h.target === 'claude');
+  assert.equal(hostUsage.sessions, 1);
+  assert.equal(hostUsage.models[0].name, 'sonnet');
+  assert.equal(hostUsage.models[0].sessions, 1);
+  assert.equal(hostUsage.models[0].share, 1);
+  assert.ok(hostUsage.models[0].last_at);
+  assert.ok(
+    stats.host_models.some((h) => h.models.length === 0),
+    'hosts with no sessions stay in the roster'
+  );
   assert.equal(stats.timeline.length, 12);
   assert.equal(stats.heatmap.cells.length, 84);
 
   const narrow = usageStats({ home: tmp, from: '2020-01-01', to: '2020-01-02' });
   assert.equal(narrow.sessions, 0, 'filters sessions by day range');
   assert.equal(narrow.session_list.length, 0);
+  assert.equal(narrow.host_models.length, stats.host_models.length);
+  assert.ok(narrow.host_models.every((h) => h.models.length === 0));
 });
 
 test('panel server exposes /api/stats with range filters and new styles', () => {
@@ -357,6 +427,7 @@ test('panel server exposes /api/stats with range filters and new styles', () => 
   assert.match(CSS_SOURCE, /\.panel-stat-kpi-grid/u);
   assert.match(CSS_SOURCE, /\.panel-stat-calendar-grid/u);
   assert.match(CSS_SOURCE, /\.panel-stat-session-grid/u);
+  assert.match(CSS_SOURCE, /\.panel-stat-host-model-list/u);
   assert.match(CSS_SOURCE, /\.panel-stats-view \{[\s\S]*?--stat-ink: var\(--ink\)/u);
   assert.match(CSS_SOURCE, /\.panel-stat-sessions-head \{[\s\S]*?justify-content: flex-start/u);
 });

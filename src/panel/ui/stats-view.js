@@ -4,7 +4,7 @@
 
   // Context Insights dashboard for the ACW panel. Layout follows the reference
   // screenshot: header range presets -> 6 KPIs + 7-day usage -> Token & timing
-  // donuts -> activity / skills / tools / commands -> session cards.
+  // donuts -> activity / skills / tools / host-model usage -> session cards.
   // All numbers come from /api/stats (aggregated ~/.acw/trajectories events).
 
   const DONUT_COLORS = [
@@ -551,10 +551,63 @@
     return card;
   }
 
+  // Usage of every host split by the models it actually ran. Hosts without any
+  // session in the selected range stay visible so the roster is always complete.
+  function hostModelCard(data) {
+    const hosts = data.host_models || [];
+    const sessions = hosts.reduce((sum, h) => sum + (h.sessions || 0), 0);
+    const card = statCard('宿主模型使用', `${hosts.length} 个宿主 · ${sessions} 次会话`);
+    const list = el('div', 'panel-stat-host-model-list');
+    if (!hosts.length) {
+      list.append(el('div', 'panel-stat-empty', '暂无数据'));
+      card.append(list);
+      return card;
+    }
+    const max = Math.max(1, ...hosts.flatMap((h) => (h.models || []).map((m) => m.sessions || 0)));
+    hosts.forEach((host, i) => {
+      const group = el('div', 'panel-stat-host-model-group');
+      const head = el('div', 'panel-stat-host-model-head');
+      head.append(
+        el('span', 'panel-stat-host-model-target', host.target),
+        el(
+          'span',
+          'panel-stat-host-model-meta',
+          `${host.sessions || 0} 次 · ${fmtTokens(host.tokens)}`
+        )
+      );
+      group.append(head);
+      const models = host.models || [];
+      if (!models.length) {
+        group.append(el('div', 'panel-stat-host-model-empty', '暂无数据'));
+      } else {
+        const rows = el('div', 'panel-stat-bar-list');
+        for (const model of models) {
+          const row = el('div', 'panel-stat-bar-row');
+          const rowHead = el('div', 'panel-stat-bar-head');
+          rowHead.append(
+            el('span', 'panel-stat-bar-name', model.name),
+            el('span', 'panel-stat-bar-count', '×' + (model.sessions || 0)),
+            el('span', 'panel-stat-bar-time', fmtTokens(model.tokens))
+          );
+          const track = el('span', 'panel-stat-bar-track');
+          const fill = el('span', 'panel-stat-bar-fill');
+          fill.style.width = `${Math.max(4, ((model.sessions || 0) / max) * 100).toFixed(1)}%`;
+          fill.style.background = DONUT_COLORS[i % DONUT_COLORS.length];
+          track.append(fill);
+          row.append(rowHead, track);
+          rows.append(row);
+        }
+        group.append(rows);
+      }
+      list.append(group);
+    });
+    card.append(list);
+    return card;
+  }
+
   function fourColumnRow(data, container) {
     const row = el('div', 'panel-stat-rank-grid');
     const toolTotal = (data.top_tools || []).reduce((sum, t) => sum + (t.count || 0), 0);
-    const cmdTotal = (data.top_commands || []).reduce((sum, c) => sum + (c.count || 0), 0);
     row.append(
       activityCard(data, container),
       skillCard(data, container),
@@ -564,12 +617,7 @@
         data.top_tools,
         '#6b8cff'
       ),
-      rankBarCard(
-        '命令执行',
-        `${(data.top_commands || []).length} 个程序 · ${cmdTotal} 次执行`,
-        data.top_commands,
-        '#4fe3d0'
-      )
+      hostModelCard(data)
     );
     return row;
   }
