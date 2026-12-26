@@ -19,12 +19,12 @@ export function buildJobArtifactPaths(jobsDir, id) {
   };
 }
 
-export function spawnDetachedWorkerProcess(id, cwd, logFile, subcmd = '_worker') {
+export function spawnDetachedWorkerProcess(id, cwd, logFile, subcmd = '_worker', env = null) {
   const logFd = fs.openSync(logFile, 'a');
   try {
     const child = spawn(process.execPath, [resolveAcwBinPath(), subcmd, id], {
       cwd,
-      env: process.env,
+      env: env ? { ...process.env, ...env } : process.env,
       detached: true,
       windowsHide: true,
       stdio: ['ignore', logFd, logFd],

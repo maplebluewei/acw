@@ -1877,12 +1877,10 @@ body[data-ds-dark-theme] .acw-board,
           todayAt: (hm) => `今天 ${hm}`,
           yesterdayAt: (hm) => `昨天 ${hm}`,
           refreshTip: '刷新当前工作区委派记录',
-          modelTitleExplicit: (m, e) => `模型：${m}${e ? ` · 推理强度：${e}` : ''}`,
-          modelTitleEffective: (m, e, s) =>
-            `模型：继承宿主 CLI 默认（acw 未向 CLI 指定 --model），派发时探测为 ${m}（来源：${s || 'unknown'}）` +
-            `${e ? ` · 推理强度：${e}` : ''}`,
-          modelTitleInherit: (e) =>
-            `模型：未指定，继承宿主 CLI 默认（acw 未记录具体型号）${e ? ` · 推理强度：${e}` : ''}`,
+          modelTitleExplicit: (m) => `模型：${bareModelId(m)}`,
+          modelTitleEffective: (m, s) =>
+            `模型：继承宿主 CLI 默认（acw 未向 CLI 指定 --model），派发时探测为 ${bareModelId(m)}（来源：${s || 'unknown'}）`,
+          modelTitleInherit: () => '模型：未指定，继承宿主 CLI 默认（acw 未记录具体型号）',
           modelTitleFlow: (n) => `蜂群：${n}（此处显示的是蜂群名，不是模型）`,
           flowTitle: '蜂群',
           flowStep: (n, target) => `第 ${n} 步 · ${target}`,
@@ -1943,12 +1941,12 @@ body[data-ds-dark-theme] .acw-board,
           todayAt: (hm) => `Today ${hm}`,
           yesterdayAt: (hm) => `Yesterday ${hm}`,
           refreshTip: 'Refresh workspace delegations',
-          modelTitleExplicit: (m, e) => `Model: ${m}${e ? ` · Effort: ${e}` : ''}`,
-          modelTitleEffective: (m, e, s) =>
-            `Model: inherits the host CLI default (acw did not pass --model), probed as ${m} at dispatch ` +
-            `(source: ${s || 'unknown'})${e ? ` · Effort: ${e}` : ''}`,
-          modelTitleInherit: (e) =>
-            `Model: not specified, inherits the host CLI default (exact model not recorded)${e ? ` · Effort: ${e}` : ''}`,
+          modelTitleExplicit: (m) => `Model: ${bareModelId(m)}`,
+          modelTitleEffective: (m, s) =>
+            `Model: inherits the host CLI default (acw did not pass --model), probed as ${bareModelId(m)} at dispatch ` +
+            `(source: ${s || 'unknown'})`,
+          modelTitleInherit: () =>
+            'Model: not specified, inherits the host CLI default (exact model not recorded)',
           modelTitleFlow: (n) => `Swarm: ${n} (this is a swarm name, not a model)`,
           flowTitle: 'Swarms',
           flowStep: (n, target) => `Step ${n} · ${target}`,
@@ -2771,9 +2769,17 @@ body[data-ds-dark-theme] .acw-board,
         return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
       }
 
-      function shortModelLabel(model, effort, effectiveModel = null) {
-        const base = String(model || '').trim();
-        const effective = String(effectiveModel || '').trim();
+      function bareModelId(raw) {
+        const s = String(raw || '').trim();
+        // Cursor CLI encodes fixed settings in the model id itself, e.g.
+        // `grok-4.6[effort=medium,fast=false]`. Delegation cards show only the
+        // primary model id, never effort/speed/context knobs.
+        return s.replace(/\[[^\]]*\]\s*$/u, '').trim();
+      }
+
+      function shortModelLabel(model, _effort, effectiveModel = null) {
+        const base = bareModelId(model);
+        const effective = bareModelId(effectiveModel);
         // A null model means the caller never picked one: the driver resolved an
         // `inherit`/`auto`/`default` sentinel to null so the host CLI keeps its own
         // default. Rendering that as "default" implied a model literally named
@@ -2785,13 +2791,9 @@ body[data-ds-dark-theme] .acw-board,
         // the "inherited, not explicitly chosen" nuance lives in the role tooltip
         // (modelTitleEffective) rather than competing with the id on the card.
         // Jobs without a snapshot (legacy, or a probe that failed) still show
-        // `inherit` so an unknown model is never implied.
-        if (!base) {
-          const label = effective || 'inherit';
-          return effort ? `${label} · ${effort}` : label;
-        }
-        if (effort && !base.endsWith(`-${effort}`)) return `${base} · ${effort}`;
-        return base;
+        // `inherit` so an unknown model is never implied. Effort is intentionally
+        // omitted from both the card and the tooltip.
+        return base || effective || 'inherit';
       }
 
       function formatWorkspaceLabel(raw) {
@@ -3620,14 +3622,13 @@ body[data-ds-dark-theme] .acw-board,
             targetId === 'flow'
               ? labels.modelTitleFlow(modelTag)
               : job.model
-                ? labels.modelTitleExplicit(String(job.model).trim(), job.effort)
+                ? labels.modelTitleExplicit(String(job.model).trim())
                 : job.effective_model
                   ? labels.modelTitleEffective(
                       String(job.effective_model).trim(),
-                      job.effort,
                       job.effective_model_source
                     )
-                  : labels.modelTitleInherit(job.effort);
+                  : labels.modelTitleInherit();
           if (rec.roleEl.title !== modelTitle) rec.roleEl.title = modelTitle;
 
           const nextPillsSig = JSON.stringify([

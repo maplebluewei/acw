@@ -154,7 +154,7 @@ test('progress view renders the four KPI cards, ring, bar and notice', () => {
     '任务进度监控',
     '全部 3',
     '普通任务 2',
-    '蜂巢任务 1',
+    '蜂群任务 1',
     '任务进度',
     '3/6',
     '进行中 2 · 等待依赖 1',
@@ -261,8 +261,13 @@ test('progressMonitor aggregates normal and swarm tasks from real state', () => 
 test('panel wires progress monitor inside tasks card and removes global tasks', () => {
   assert.ok(!PANEL_SOURCE.includes('全局任务'), 'no global tasks button');
   assert.ok(!PANEL_SOURCE.includes('toggleGlobal'), 'no global tasks toggle');
-  assert.match(PANEL_SOURCE, /app\.append\(buildTopbar\(\), noticeEl, mainGrid, statsView/u);
-  assert.match(PANEL_SOURCE, /sectionHead\('04 \/ TASKS'[\s\S]*?progressView,\s*boardMount/u);
+  assert.match(
+    PANEL_SOURCE,
+    /app\.append\(buildTopbar\(\), mainGrid, statsView, buildFooter\(\)\)/u
+  );
+  assert.match(PANEL_SOURCE, /document\.body\.append\(noticeEl\)/u);
+  assert.match(CSS_SOURCE, /\.panel-notice \{\s*position: fixed;\s*top: 50%;\s*left: 50%;/u);
+  assert.match(PANEL_SOURCE, /sectionHead\('03 \/ TASKS'[\s\S]*?progressView,\s*boardMount/u);
   assert.match(PANEL_SOURCE, /window\.AcwProgress\.mount\(progressView/u);
   assert.match(SERVER_SOURCE, /\/api\/progress/u);
   assert.match(SERVER_SOURCE, /\/progress-view\.js/u);

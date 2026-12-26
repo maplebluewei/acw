@@ -152,7 +152,11 @@ export function withStateLock(lock, change) {
         }
       }
     } else {
-      fs.rmSync(candidate, { recursive: true, force: true });
+      try {
+        fs.rmSync(candidate, { recursive: true, force: true });
+      } catch {
+        /* best-effort cleanup of an unacquired lock candidate */
+      }
     }
   }
 }

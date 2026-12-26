@@ -1,4 +1,4 @@
-/* global window, document, fetch, URLSearchParams, navigator, AcwBoard, MutationObserver, setTimeout, clearTimeout, AcwStats */
+/* global window, document, fetch, URLSearchParams, navigator, AcwBoard, MutationObserver, setTimeout, clearTimeout, AcwStats, AcwPlanPreview */
 (function () {
   'use strict';
 
@@ -89,8 +89,19 @@
     '</svg>';
 
   const app = document.getElementById('acw-panel-app');
+  // Toast popup lives on document.body with fixed positioning so notices never
+  // push the topbar/cards down or change the page layout.
   const noticeEl = el('div', 'panel-notice');
   noticeEl.hidden = true;
+  const noticeText = el('span', 'panel-notice-text');
+  const noticeClose = el('button', 'panel-notice-close', '×');
+  noticeClose.type = 'button';
+  noticeClose.setAttribute('aria-label', '关闭提示');
+  noticeClose.addEventListener('click', () => {
+    noticeEl.hidden = true;
+    if (noticeTimer) clearTimeout(noticeTimer);
+  });
+  noticeEl.append(noticeText, noticeClose);
   const workspaceSelect = el('select');
   const homeLabel = el('span', 'panel-home-chip panel-mono');
   const scanMeta = el('span', 'panel-section-meta panel-mono');
@@ -116,7 +127,7 @@
   }
 
   function showNotice(text, kind) {
-    noticeEl.textContent = String(text || '');
+    noticeText.textContent = String(text || '');
     noticeEl.dataset.kind = kind || 'info';
     noticeEl.hidden = false;
     if (noticeTimer) clearTimeout(noticeTimer);
@@ -157,7 +168,7 @@
     const refreshIcon = el('span', 'panel-refresh-icon');
     refreshIcon.innerHTML = REFRESH_ICON_SVG;
     refreshBtn.append(refreshIcon, el('span', '', '刷新扫描'));
-    refreshBtn.addEventListener('click', () => void loadHosts(true));
+    refreshBtn.addEventListener('click', () => void refreshScan(refreshBtn));
     const statsBtn = el('button', 'panel-btn panel-stats-btn');
     statsBtn.type = 'button';
     statsBtn.textContent = '大盘';
@@ -192,7 +203,7 @@
   function buildHostsCard() {
     const card = el('div', 'panel-card');
     card.append(
-      sectionHead('02 / DISCOVERY', '宿主列表', '三层扫描：CLI · 应用 · 插件', scanMeta),
+      sectionHead('01 / DISCOVERY', '宿主列表', '三层扫描：CLI · 应用 · 插件', scanMeta),
       hostGrid
     );
     return card;
@@ -204,10 +215,18 @@
     return wrap;
   }
 
+  const planPreview = AcwPlanPreview
+    ? AcwPlanPreview.create({
+        api,
+        showNotice,
+        hosts: () => (hostsData && hostsData.hosts) || [],
+      })
+    : null;
+
   function buildDispatchCard() {
     const card = el('div', 'panel-card');
     const head = sectionHead(
-      '03 / DISPATCH',
+      '02 / DISPATCH',
       '委派任务',
       '默认选中第一个可用宿主，也可通过宿主列表或下拉框切换'
     );
@@ -217,18 +236,22 @@
     const promptField = field('任务指令', dispatchPrompt, true);
     grid.append(promptField);
     const actions = el('div', 'panel-dispatch-actions');
+    const planBtn = el('button', 'panel-btn', '生成执行计划');
+    planBtn.type = 'button';
+    planBtn.addEventListener('click', () => void submitPlan(planBtn));
     const submit = el('button', 'panel-btn panel-btn-primary', '发起委派 →');
     submit.type = 'button';
     submit.addEventListener('click', () => void submitDispatch());
-    actions.append(submit);
+    actions.append(planBtn, submit);
     card.append(head, grid, actions);
+    if (planPreview) card.append(planPreview.element);
     return card;
   }
 
   function buildBoardCard() {
     const card = el('div', 'panel-card panel-board-card');
     card.append(
-      sectionHead('04 / TASKS', '任务面板', '三视图 / 本会话 / 工作区 / 蜂群'),
+      sectionHead('03 / TASKS', '任务面板', '三视图 / 本会话 / 工作区 / 蜂群'),
       progressView,
       boardMount
     );
@@ -375,22 +398,37 @@
     void loadModels(id);
   }
 
+  // `cursor --list-models` exposes CLI display names with effort/speed
+  // suffixes (e.g. `grok-4.7-low`, `cursor-grok-4.6-medium`). Those are not
+  // catalog IDs accepted by `--model` on fixed-settings plans such as Plus;
+  // normalize them to the base model ID both here and in the backend catalog.
+  const CURSOR_MODEL_SUFFIX_RE =
+    /(?:-(?:low|medium|high|xhigh|max|minimal|extra-high)(?:-fast)?|-fast)$/iu;
+
+  function normalizeModelId(hostId, value) {
+    const id = String(value || '').trim();
+    if (hostId !== 'cursor' || !id) return id;
+    const bare = id.replace(/^cursor-/iu, '');
+    return bare.replace(CURSOR_MODEL_SUFFIX_RE, '') || bare;
+  }
+
   // Repopulate the model dropdown from the selected host. An empty value keeps
   // acw's original behaviour: omit --model and let the host CLI choose. The
   // probed default is only shown as a hint on that option.
   function paintModelOptions(hostId, data) {
     dispatchModel.textContent = '';
-    const inherit = el(
-      'option',
-      '',
-      data?.default_model ? `继承宿主默认（${data.default_model}）` : '继承宿主默认'
-    );
+    const fallback = normalizeModelId(hostId, data?.default_model);
+    const inherit = el('option', '', fallback ? `继承宿主默认（${fallback}）` : '继承宿主默认');
     inherit.value = '';
     dispatchModel.appendChild(inherit);
-    for (const entry of data?.models || []) {
-      const option = el('option', '', entry.id);
-      option.value = entry.id;
-      option.title = `${entry.id} · ${entry.source}`;
+    const seen = new Set();
+    for (const raw of data?.models || []) {
+      const id = normalizeModelId(hostId, raw.id);
+      if (!id || seen.has(id)) continue;
+      seen.add(id);
+      const option = el('option', '', id);
+      option.value = id;
+      option.title = `${id} · ${raw.source}`;
       dispatchModel.appendChild(option);
     }
     dispatchModel.disabled = (data?.models || []).length === 0;
@@ -553,6 +591,49 @@
     }
   }
 
+  async function submitPlan(btn) {
+    const prompt = dispatchPrompt.value.trim();
+    if (!prompt) {
+      showNotice('请填写复杂任务后再生成执行计划', 'error');
+      dispatchPrompt.focus();
+      return;
+    }
+    if (!planPreview) {
+      showNotice('执行计划预览组件未加载', 'error');
+      return;
+    }
+    if (btn) {
+      btn.disabled = true;
+      btn.textContent = '正在生成执行计划…';
+    }
+    try {
+      const res = await api('api/plan', {
+        method: 'POST',
+        body: JSON.stringify({ prompt, workspace: currentWorkspace }),
+      });
+      planPreview.setPlan(res.plan);
+      dispatchPrompt.value = '';
+      const failed = Object.entries(res.connectivity || {})
+        .filter(([, item]) => item && item.ok === false)
+        .map(([host]) => host);
+      const checked = Object.keys(res.connectivity || {}).length;
+      const probeNote = checked
+        ? `连通性检查 ${checked} 个宿主${failed.length ? `，${failed.join('、')} 不可用已排除` : '，全部可用'}；`
+        : '';
+      showNotice(
+        `已生成执行计划 ${res.plan.plan_id}，${probeNote}请确认流程图后执行`,
+        failed.length ? 'warn' : 'ok'
+      );
+    } catch (err) {
+      showNotice(`生成执行计划失败：${err.message}`, 'error');
+    } finally {
+      if (btn) {
+        btn.disabled = false;
+        btn.textContent = '生成执行计划';
+      }
+    }
+  }
+
   async function loadWorkspaces() {
     try {
       const data = await api('api/workspaces');
@@ -575,8 +656,27 @@
     try {
       hostsData = await api(`api/hosts${refresh ? '?refresh=1' : ''}`);
       renderHosts();
+      return true;
     } catch (err) {
       showNotice(`宿主扫描失败：${err.message}`, 'error');
+      return false;
+    }
+  }
+
+  async function refreshScan(button) {
+    if (button.disabled) return;
+    button.disabled = true;
+    button.dataset.busy = 'true';
+    try {
+      const ok = await loadHosts(true);
+      if (!ok) return;
+      if (statsActive && window.AcwStats) void AcwStats.load(statsView, true);
+      const meta = hostsData && hostsData.scan_meta;
+      const count = hostsData && hostsData.hosts ? hostsData.hosts.length : 0;
+      showNotice(`已重新扫描宿主：${count} 个宿主 · ${meta ? meta.elapsed_ms : 0}ms · LIVE`, 'ok');
+    } finally {
+      button.disabled = false;
+      button.dataset.busy = 'false';
     }
   }
 
@@ -584,6 +684,7 @@
     statsActive = !statsActive;
     statsView.dataset.active = String(statsActive);
     button.dataset.active = String(statsActive);
+    button.textContent = statsActive ? '面板' : '大盘';
     mainGrid.hidden = statsActive;
     if (statsActive) void AcwStats.load(statsView, false);
   }
@@ -1141,7 +1242,8 @@
   }
 
   async function boot() {
-    app.append(buildTopbar(), noticeEl, mainGrid, statsView, buildFooter());
+    document.body.append(noticeEl);
+    app.append(buildTopbar(), mainGrid, statsView, buildFooter());
     workspaceSelect.addEventListener('change', () => {
       currentWorkspace = workspaceSelect.value;
       flowJobsByRoot = new Map();

@@ -5,7 +5,7 @@
   const MODES = [
     { id: 'all', label: '全部' },
     { id: 'normal', label: '普通任务' },
-    { id: 'swarm', label: '蜂巢任务' },
+    { id: 'swarm', label: '蜂群任务' },
   ];
   const SEGMENT_COLORS = {
     running: 'var(--blue)',

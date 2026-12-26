@@ -79,6 +79,64 @@ test('cursor model/effort resolution keeps account default and ignores effort', 
   });
 });
 
+test('cursor first-party models carry Plus fixed settings and keep explicit overrides', () => {
+  const emptyCfg = { defaults: {}, mappings: {} };
+  assert.equal(
+    resolveCursorModelAndEffort({ kind: 'send', model: 'grok-4.7', config: emptyCfg }).model,
+    'grok-4.7[context=256k,reasoning_effort=medium,fast=false]'
+  );
+  assert.equal(
+    resolveCursorModelAndEffort({ kind: 'send', model: 'grok-4.6', config: emptyCfg }).model,
+    'grok-4.6[effort=medium,fast=false]'
+  );
+  assert.equal(
+    resolveCursorModelAndEffort({ kind: 'send', model: 'grok-4.5', config: emptyCfg }).model,
+    'grok-4.5[effort=medium,fast=false]'
+  );
+  assert.equal(
+    resolveCursorModelAndEffort({ kind: 'send', model: 'composer-2.5', config: emptyCfg }).model,
+    'composer-2.5[fast=false]'
+  );
+  assert.equal(
+    resolveCursorModelAndEffort({
+      kind: 'send',
+      model: 'grok-4.7[reasoning_effort=high,fast=true]',
+      config: emptyCfg,
+    }).model,
+    'grok-4.7[reasoning_effort=high,fast=true]'
+  );
+  assert.equal(
+    resolveCursorModelAndEffort({ kind: 'send', model: 'grok-4.7-low', config: emptyCfg }).model,
+    'grok-4.7[context=256k,reasoning_effort=medium,fast=false]'
+  );
+});
+
+test('cursor inherit avoids a Plus-incompatible CLI default model', () => {
+  const emptyCfg = { defaults: {}, mappings: {} };
+  const home = fs.mkdtempSync(path.join(os.tmpdir(), 'acw-cursor-home-'));
+  try {
+    fs.mkdirSync(path.join(home, '.cursor'), { recursive: true });
+    fs.writeFileSync(
+      path.join(home, '.cursor/cli-config.json'),
+      JSON.stringify({ model: { modelId: 'grok-4.7-high-fast' } })
+    );
+    assert.deepEqual(resolveCursorModelAndEffort({ kind: 'send', config: emptyCfg, home }), {
+      model: 'composer-2.5[fast=false]',
+      effort: null,
+    });
+    fs.writeFileSync(
+      path.join(home, '.cursor/cli-config.json'),
+      JSON.stringify({ model: { modelId: 'composer-2.5' } })
+    );
+    assert.deepEqual(resolveCursorModelAndEffort({ kind: 'send', config: emptyCfg, home }), {
+      model: null,
+      effort: null,
+    });
+  } finally {
+    rmTree(home);
+  }
+});
+
 test('cursor buildInvocation covers 4 permission/readonly quadrants plus resume', () => {
   const base = {
     kind: 'send',

@@ -1,3 +1,6 @@
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
 import { createActivityTracker, excerpt } from '../observation.mjs';
 import { BUILTIN_CONFIG, loadEffectiveConfig } from '../targets.mjs';
 
@@ -5,6 +8,50 @@ import { BUILTIN_CONFIG, loadEffectiveConfig } from '../targets.mjs';
 // reasoning-effort flag. `inherit`/`auto`/`default` mean "keep the account default",
 // i.e. omit `--model` entirely instead of synthesizing a versioned ID.
 const INHERIT_MODEL_INPUTS = new Set(['inherit', 'auto', 'default']);
+const CURSOR_EFFORT_SUFFIX_RE = /-(?:low|medium|high|xhigh|max|minimal|extra-high)(?:-fast)?$/iu;
+
+// Cursor Plus only exposes one fixed variant per first-party model. Sending a
+// bare catalog ID without those params fails with `Model unavailable on Plus
+// ... with fixed settings`; the CLI accepts them as quoted bracket overrides.
+const CURSOR_PLUS_FIXED_PARAMS = {
+  'composer-2.5': 'fast=false',
+  'grok-4.5': 'effort=medium,fast=false',
+  'grok-4.6': 'effort=medium,fast=false',
+  'grok-4.7': 'context=256k,reasoning_effort=medium,fast=false',
+};
+const CURSOR_PLUS_SAFE_DEFAULT = 'composer-2.5[fast=false]';
+
+// On Plus, `--list-models` / `model.modelId` can point at an effort/fast variant
+// such as `grok-4.7-high-fast` that the plan rejects even when `--model` is
+// omitted. Detect that from the local CLI config so `inherit` does not inherit
+// an unusable default.
+function cursorCliDefaultIsPlusIncompatible(home = process.env.HOME || os.homedir()) {
+  try {
+    const data = JSON.parse(fs.readFileSync(path.join(home, '.cursor/cli-config.json'), 'utf8'));
+    const id = String(data?.model?.modelId || '').trim();
+    if (!id) return false;
+    const base = id.replace(/^cursor-/iu, '').split('[')[0];
+    return CURSOR_EFFORT_SUFFIX_RE.test(base) || /-fast$/iu.test(base);
+  } catch {
+    return false;
+  }
+}
+
+// Cursor CLI names such as `grok-4.7-low` or `cursor-grok-4.6-medium` are
+// display names with effort/speed overrides, not catalog IDs; fixed-settings
+// plans reject them with `Model unavailable on Plus ... with fixed settings`.
+function normalizeCursorCatalogModel(value) {
+  const raw = String(value || '').trim();
+  if (!raw || INHERIT_MODEL_INPUTS.has(raw.toLowerCase())) return raw;
+  const bracket = raw.indexOf('[');
+  const baseRaw = bracket >= 0 ? raw.slice(0, bracket) : raw;
+  const params = bracket >= 0 ? raw.slice(bracket) : '';
+  const bare = baseRaw.replace(/^cursor-/iu, '');
+  const base = bare.replace(CURSOR_EFFORT_SUFFIX_RE, '') || bare;
+  if (params) return `${base}${params}`;
+  const fixed = CURSOR_PLUS_FIXED_PARAMS[base.toLowerCase()];
+  return fixed ? `${base}[${fixed}]` : base;
+}
 
 function pickCursorBaseDefaults(defaults, kind) {
   const sendModel = defaults.model || defaults.sendModel || 'inherit';
@@ -14,17 +61,19 @@ function pickCursorBaseDefaults(defaults, kind) {
   return { defaultModel: sendModel };
 }
 
-export function resolveCursorModelAndEffort({ kind = 'send', model, config } = {}) {
+export function resolveCursorModelAndEffort({ kind = 'send', model, config, home } = {}) {
   const effective = config || loadEffectiveConfig().config;
   const defaults = { ...BUILTIN_CONFIG.defaults.cursor, ...(effective?.defaults?.cursor || {}) };
   const mappings = { ...BUILTIN_CONFIG.mappings.cursor, ...(effective?.mappings?.cursor || {}) };
   const { defaultModel } = pickCursorBaseDefaults(defaults, kind);
   const rawModel = model || defaultModel;
   const resolvedModel = INHERIT_MODEL_INPUTS.has(String(rawModel).toLowerCase())
-    ? null
-    : Object.hasOwn(mappings, rawModel)
-      ? mappings[rawModel]
-      : rawModel;
+    ? cursorCliDefaultIsPlusIncompatible(home || process.env.HOME || os.homedir())
+      ? CURSOR_PLUS_SAFE_DEFAULT
+      : null
+    : normalizeCursorCatalogModel(
+        Object.hasOwn(mappings, rawModel) ? mappings[rawModel] : rawModel
+      );
   // Deliberately always null: upstream has no --effort flag, and passing one would
   // make every acw --effort override fail on an unknown option.
   return { model: resolvedModel, effort: null };

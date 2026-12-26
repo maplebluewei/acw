@@ -64,6 +64,7 @@ const VALUE_FLAGS = new Set([
   '--port',
   '--home',
   '--cwd',
+  '--run',
 ]);
 
 const BOOL_FLAGS = new Set([

@@ -92,3 +92,42 @@ test('host config takes precedence over built-in aliases when no CLI listing exi
   assert.equal(result.default_model, 'claude-sonnet-5[1m]');
   assert.deepEqual(result.sources, ['host_config']);
 });
+
+test('cursor CLI effort variants normalize to base catalog model IDs', () => {
+  clearModelCatalogCache();
+  const home = tempHome('acw-model-cursor-');
+  fs.mkdirSync(path.join(home, '.cursor'), { recursive: true });
+  fs.writeFileSync(
+    path.join(home, '.cursor', 'cli-config.json'),
+    JSON.stringify({
+      model: { modelId: 'grok-4.7-low' },
+      selectedModel: { modelId: 'composer-2.5' },
+    })
+  );
+  const stdout = [
+    'composer-2.5 - Composer 2.5',
+    'grok-4.7-low - Grok 4.7 Low',
+    'grok-4.7-low-fast - Grok 4.7 Low (fast)',
+    'grok-4.7-medium - Grok 4.7 Medium',
+    'grok-4.7-xhigh-fast - Grok 4.7 Extra High (fast)',
+    'cursor-grok-4.6-medium - Grok 4.6 Medium',
+    'cursor-grok-4.5-medium - Grok 4.5 Medium',
+  ].join('\n');
+
+  const result = listHostModels('cursor', {
+    home,
+    homeCandidates: [home],
+    env: { HOME: home },
+    config: { defaults: { cursor: { model: 'inherit' } }, mappings: { cursor: {} } },
+    targets: { cursor: { binary: '/fake/cursor' } },
+    spawnSyncFn: () => ({ status: 0, stdout, stderr: '', error: null }),
+    now: Date.now(),
+  });
+
+  assert.deepEqual(
+    result.models.map((entry) => entry.id),
+    ['composer-2.5', 'grok-4.7', 'grok-4.6', 'grok-4.5']
+  );
+  assert.equal(result.default_model, 'composer-2.5');
+  assert.deepEqual(result.sources, ['cli']);
+});

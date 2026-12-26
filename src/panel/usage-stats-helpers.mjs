@@ -509,7 +509,10 @@ export function buildHostModelUsage(map, knownHosts = []) {
         sessions,
         tokens,
         models: [...entries]
-          .sort((a, b) => b.tokens - a.tokens)
+          .sort(
+            (a, b) =>
+              b.sessions - a.sessions || b.tokens - a.tokens || a.model.localeCompare(b.model)
+          )
           .map((x) => ({
             name: x.model,
             sessions: x.sessions,
@@ -519,5 +522,7 @@ export function buildHostModelUsage(map, knownHosts = []) {
           })),
       };
     })
-    .sort((a, b) => b.tokens - a.tokens || a.target.localeCompare(b.target));
+    .sort(
+      (a, b) => b.sessions - a.sessions || b.tokens - a.tokens || a.target.localeCompare(b.target)
+    );
 }

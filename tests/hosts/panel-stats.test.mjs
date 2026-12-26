@@ -416,6 +416,52 @@ test('usageStats aggregates costs, cache hit, daily series and session cards', a
   assert.ok(narrow.host_models.every((h) => h.models.length === 0));
 });
 
+test('host model usage sorts by session count descending', async () => {
+  const { buildHostModelUsage } = await import('../../src/panel/usage-stats-helpers.mjs');
+  const map = new Map([
+    [
+      'codex:gpt-6.2-sol',
+      {
+        target: 'codex',
+        model: 'gpt-6.2-sol',
+        sessions: 2,
+        tokens: 9_000_000,
+        last_at: '2026-12-26T00:00:00.000Z',
+      },
+    ],
+    [
+      'codex:glm-5.4',
+      {
+        target: 'codex',
+        model: 'glm-5.4',
+        sessions: 6,
+        tokens: 1000,
+        last_at: '2026-12-26T00:00:00.000Z',
+      },
+    ],
+    [
+      'grok:grok-4.7',
+      {
+        target: 'grok',
+        model: 'grok-4.7',
+        sessions: 11,
+        tokens: 100,
+        last_at: '2026-12-26T00:00:00.000Z',
+      },
+    ],
+  ]);
+  const usage = buildHostModelUsage(map, ['codex', 'grok', 'cursor']);
+  assert.deepEqual(
+    usage.map((h) => h.target),
+    ['grok', 'codex', 'cursor']
+  );
+  assert.deepEqual(
+    usage[1].models.map((m) => m.name),
+    ['glm-5.4', 'gpt-6.2-sol']
+  );
+  assert.match(STATS_SOURCE, /\(b\.sessions \|\| 0\) - \(a\.sessions \|\| 0\)/u);
+});
+
 test('panel server exposes /api/stats with range filters and new styles', () => {
   assert.match(SERVER_SOURCE, /\/api\/stats/u);
   assert.match(SERVER_SOURCE, /resolveStatsRange/u);
@@ -423,6 +469,10 @@ test('panel server exposes /api/stats with range filters and new styles', () => 
   assert.match(PANEL_SOURCE, /panel-stats-view/u);
   assert.match(PANEL_SOURCE, /AcwStats\.load/u);
   assert.match(PANEL_SOURCE, /mainGrid\.hidden = statsActive/u);
+  assert.match(PANEL_SOURCE, /button\.textContent = statsActive \? '面板' : '大盘'/u);
+  assert.match(PANEL_SOURCE, /refreshBtn\.addEventListener\('click', \(\) => void refreshScan/u);
+  assert.match(PANEL_SOURCE, /AcwStats\.load\(statsView, true\)/u);
+  assert.match(CSS_SOURCE, /panel-refresh-spin/u);
   assert.match(CSS_SOURCE, /\.panel-stats-view\[data-active='true'\]/u);
   assert.match(CSS_SOURCE, /\.panel-stat-kpi-grid/u);
   assert.match(CSS_SOURCE, /\.panel-stat-calendar-grid/u);

@@ -13,6 +13,7 @@ import { scanHosts } from './host-scan.mjs';
 import { listHostModels } from './model-catalog.mjs';
 import { usageStats, trajectoryRoot as usageTrajectoryRoot } from './usage-stats.mjs';
 import { progressMonitor } from './progress-monitor.mjs';
+import { handlePlanGet, handlePlanPost } from './plan-routes.mjs';
 
 const PANEL_DIR = path.dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = path.resolve(PANEL_DIR, '..', '..');
@@ -53,6 +54,10 @@ const STATIC_FILES = {
   },
   '/progress-view.js': {
     file: path.join(UI_DIR, 'progress-view.js'),
+    type: 'application/javascript; charset=utf-8',
+  },
+  '/plan-preview.js': {
+    file: path.join(UI_DIR, 'plan-preview.js'),
     type: 'application/javascript; charset=utf-8',
   },
   '/board.css': {
@@ -172,12 +177,14 @@ export function panelSessionId(home) {
     .slice(0, 16)}`;
 }
 
-// Dispatches made before this session id existed have caller_host='panel' but
-// no caller_session_id; fold them into the panel session so they are visible.
+// Dispatches made before this session id existed (including early plan jobs)
+// have no caller_session_id; fold panel-origin and unattributed jobs into the
+// panel session so they are visible in the "this session" view.
 export function applyPanelSession(board, conv, ctx) {
   if (!board || conv !== ctx.sessionId) return board;
   for (const job of board.jobs || []) {
-    if (job.caller_host === 'panel' && !job.caller_session_id) {
+    if (!job.caller_session_id && (!job.caller_host || job.caller_host === 'panel')) {
+      job.caller_host = 'panel';
       job.caller_session_id = ctx.sessionId;
       job.caller_match = true;
     }
@@ -371,6 +378,7 @@ function handleDeleteRoute(res, url, body, ctx) {
 }
 
 async function handlePostRoute(req, res, url, body, ctx) {
+  if (await handlePlanPost(res, url, body, ctx)) return true;
   if (url.pathname === '/api/cancel') {
     const id = String(body?.id || url.searchParams.get('id') || '').trim();
     if (!id) {
@@ -427,6 +435,7 @@ export async function startPanelServer({
         sendJson(res, 401, { ok: false, error: 'unauthorized' });
         return;
       }
+      if (req.method === 'GET' && handlePlanGet(res, url)) return;
       if (req.method === 'GET' && (await handleGetRoute(res, url, ctx))) return;
       if (req.method === 'POST') {
         let body;

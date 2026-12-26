@@ -21,6 +21,15 @@ export {
   resolveDirectiveInput,
 } from '../mcp/directive-input.mjs';
 import { buildDirectiveStages } from '../mcp/directive-input.mjs';
+import { withAbnormalSignalRetry } from './retry-signal.mjs';
+
+// Appended only when a host cancelled its own turn (e.g. a readonly step tried
+// to run a command needing interactive approval). Retries must not repeat it.
+const READONLY_RETRY_CONSTRAINT =
+  '## 重试约束（必须遵守）\n' +
+  '上一次执行因宿主会话在 headless 模式下无法审批命令而被取消。' +
+  '本次只通过阅读文件与静态推理完成分析，直接以文字输出结论；' +
+  '严禁调用任何终端/命令执行工具（如 node -e、脚本、测试命令），也不要请求审批或写文件。';
 
 function stepHeading(item, prefix) {
   const model = item.model ? ` · ${item.model}` : '';
@@ -48,6 +57,13 @@ function buildStepPrompt({ plan, step, index, total, prior, basePrompt, parallel
   const context = [plan.preamble, basePrompt].filter((item) => item && item.trim()).join('\n');
   if (context.trim()) parts.push(`整体任务背景：\n${context.trim()}`);
   parts.push(renderPriorBlock(prior));
+  if (step.readonly || plan.readonly) {
+    parts.push(
+      '访问模式：只读分析（read-only）。仅通过阅读文件与静态推理完成，' +
+        '禁止执行终端命令、脚本或任何需要交互审批的操作；' +
+        'headless 会话无法审批，这类操作会直接取消整个任务。'
+    );
+  }
   parts.push(
     `## 本步骤任务\n\n${step.task}\n\n` +
       `请基于前序结果完成本步骤任务，输出清晰、可独立理解的结论；` +
@@ -203,7 +219,7 @@ export function createDirectiveRunner(plan, { runStep } = {}) {
   }
   const stages =
     Array.isArray(plan?.stages) && plan.stages.length ? plan.stages : buildDirectiveStages(steps);
-  const invoke =
+  const baseInvoke =
     runStep ||
     (async (step, stepPrompt, callOpts) => {
       const { agent } = await import('./primitives.mjs');
@@ -235,6 +251,19 @@ export function createDirectiveRunner(plan, { runStep } = {}) {
   return async (flowArgs = {}) => {
     const { ensureFlowContext, publishFlowStage } = await import('./runtime.mjs');
     const ctx = ensureFlowContext();
+    const invoke = withAbnormalSignalRetry(baseInvoke, {
+      isAborted: () => Boolean(ctx.closed || ctx.signal?.aborted),
+      retryPrompt: (prompt) => `${prompt}\n\n${READONLY_RETRY_CONSTRAINT}`,
+      onRetry: ({ step, callOpts, attempt, kind }) =>
+        publishFlowStage(ctx, {
+          phase: callOpts.role || callOpts.stage,
+          status: 'running',
+          text:
+            kind === 'host'
+              ? `${step.token} 宿主会话被中断，正以只读约束自动重试（第 ${attempt} 次）…`
+              : `${step.token} 外部信号中断，正在自动重试（第 ${attempt} 次）…`,
+        }),
+    });
     const basePrompt = String(flowArgs.prompt || '').trim();
     const prior = [];
     const results = [];

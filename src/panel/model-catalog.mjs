@@ -64,13 +64,30 @@ function parseGrok(text) {
   return { models, default: defaultModel };
 }
 
+// `cursor --list-models` prints CLI display names with reasoning-effort and
+// speed suffixes (e.g. `grok-4.7-low`, `grok-4.7-xhigh-fast`,
+// `cursor-grok-4.6-medium`). Those are not catalog IDs accepted by `--model`:
+// on fixed-settings plans such as Plus, passing one fails with
+// `ActionRequiredError: Model unavailable on Plus ... with fixed settings`.
+// Normalize to the base catalog ID (`composer-2.5`, `grok-4.7`, `grok-4.6`, ...)
+// so the dropdown only offers IDs the account can actually run.
+const CURSOR_EFFORT_SUFFIX_RE = /-(?:low|medium|high|xhigh|max|minimal|extra-high)(?:-fast)?$/iu;
+
+function normalizeCursorModelId(value) {
+  const id = cleanModelId(value);
+  if (!id) return null;
+  const bare = id.replace(/^cursor-/iu, '');
+  const base = bare.replace(CURSOR_EFFORT_SUFFIX_RE, '');
+  return cleanModelId(base || bare);
+}
+
 function parseCursor(text) {
   const models = [];
   for (const line of String(text || '').split(/\r?\n/u)) {
     const entry = /^(\S+)\s+-\s+/u.exec(line.trim());
     if (!entry) continue;
-    const id = cleanModelId(entry[1]);
-    if (id) models.push(id);
+    const id = normalizeCursorModelId(entry[1]);
+    if (id && !models.includes(id)) models.push(id);
   }
   return { models, default: null };
 }
@@ -188,7 +205,7 @@ const HOST_CONFIG_READERS = {
   dsh: addDshConfig,
   cursor: (add, homes) => {
     const data = readJson(homes, '.cursor/cli-config.json');
-    add(data?.selectedModel?.modelId || data?.model?.modelId);
+    add(normalizeCursorModelId(data?.selectedModel?.modelId || data?.model?.modelId));
   },
   kiro: (add, homes) => {
     const data = readJson(homes, '.kiro/settings/cli.json');
@@ -220,7 +237,7 @@ const HOST_DEFAULT_READERS = {
   codex: (homes, env) => loadCodexModel(homes, env),
   cursor: (homes) => {
     const data = readJson(homes, '.cursor/cli-config.json');
-    return data?.selectedModel?.modelId || data?.model?.modelId;
+    return normalizeCursorModelId(data?.selectedModel?.modelId || data?.model?.modelId);
   },
   kiro: (homes) => {
     const data = readJson(homes, '.kiro/settings/cli.json');
@@ -343,7 +360,7 @@ function collectHostModels(id, shared) {
   const models = [];
   const sources = new Set();
   const add = (value, source) => {
-    const modelId = cleanModelId(value);
+    const modelId = id === 'cursor' ? normalizeCursorModelId(value) : cleanModelId(value);
     if (!modelId || seen.has(modelId)) return;
     seen.add(modelId);
     models.push({ id: modelId, source });
@@ -372,8 +389,10 @@ function collectHostModels(id, shared) {
   }
   for (const modelId of candidates) add(modelId, source);
 
-  const defaultCandidate =
+  const rawDefault =
     cli.default || hostConfigDefault(id, homes, env) || cleanModelId(config?.defaults?.[id]?.model);
+  const defaultCandidate =
+    id === 'cursor' ? normalizeCursorModelId(rawDefault) : cleanModelId(rawDefault);
   const defaultModel = models.some((entry) => entry.id === defaultCandidate)
     ? defaultCandidate
     : null;

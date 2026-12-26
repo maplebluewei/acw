@@ -554,7 +554,11 @@
   // Usage of every host split by the models it actually ran. Hosts without any
   // session in the selected range stay visible so the roster is always complete.
   function hostModelCard(data) {
-    const hosts = data.host_models || [];
+    const byUsage = (a, b) =>
+      (b.sessions || 0) - (a.sessions || 0) ||
+      (b.tokens || 0) - (a.tokens || 0) ||
+      String(a.target || a.name || '').localeCompare(String(b.target || b.name || ''));
+    const hosts = [...(data.host_models || [])].sort(byUsage);
     const sessions = hosts.reduce((sum, h) => sum + (h.sessions || 0), 0);
     const card = statCard('宿主模型使用', `${hosts.length} 个宿主 · ${sessions} 次会话`);
     const list = el('div', 'panel-stat-host-model-list');
@@ -581,7 +585,7 @@
         group.append(el('div', 'panel-stat-host-model-empty', '暂无数据'));
       } else {
         const rows = el('div', 'panel-stat-bar-list');
-        for (const model of models) {
+        for (const model of [...models].sort(byUsage)) {
           const row = el('div', 'panel-stat-bar-row');
           const rowHead = el('div', 'panel-stat-bar-head');
           rowHead.append(

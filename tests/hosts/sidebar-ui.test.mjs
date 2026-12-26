@@ -191,7 +191,7 @@ test('parallel flow stages are grouped side by side from shared flow_group ids',
   assert.match(css, /\.acw-swarm-branch-steps/u);
 });
 
-test('model labels keep full ids and prefer the effective model snapshot', () => {
+test('model labels show only the primary model id without effort or fixed settings', () => {
   const boardPath = path.join(ROOT_DIR, 'src/ui/acw-board.js');
   const boardSource = fs.readFileSync(boardPath, 'utf8');
   // Supply a throwaway `globalThis` so the browser-side global assignment at the
@@ -202,21 +202,29 @@ test('model labels keep full ids and prefer the effective model snapshot', () =>
   assert.equal(shortModelLabel('deepseek-3.2', null), 'deepseek-3.2');
   assert.equal(shortModelLabel('grok-4.7', null), 'grok-4.7');
   assert.equal(shortModelLabel('claude-sonnet-5-5', null), 'claude-sonnet-5-5');
-  assert.equal(shortModelLabel('gpt-6.2-sol', 'high'), 'gpt-6.2-sol · high');
+  assert.equal(shortModelLabel('gpt-6.2-sol', 'high'), 'gpt-6.2-sol');
   assert.equal(shortModelLabel('gemini-4-hydrogen-high', 'high'), 'gemini-4-hydrogen-high');
+  assert.equal(shortModelLabel('grok-4.6[effort=medium,fast=false]', 'medium'), 'grok-4.6');
+  assert.equal(
+    shortModelLabel('grok-4.7[context=256k,reasoning_effort=medium,fast=false]', 'medium'),
+    'grok-4.7'
+  );
   assert.equal(shortModelLabel(null, null), 'inherit');
-  assert.equal(shortModelLabel(null, 'low'), 'inherit · low');
+  assert.equal(shortModelLabel(null, 'low'), 'inherit');
   assert.equal(shortModelLabel('', null), 'inherit');
   assert.equal(shortModelLabel(null, null, 'grok-4.7'), 'grok-4.7');
-  assert.equal(shortModelLabel(null, 'high', 'deepseek-3.2'), 'deepseek-3.2 · high');
+  assert.equal(shortModelLabel(null, 'high', 'deepseek-3.2'), 'deepseek-3.2');
   assert.equal(shortModelLabel('', null, 'composer-2.5'), 'composer-2.5');
-  assert.equal(shortModelLabel(null, 'low', 'gpt-6-astra'), 'gpt-6-astra · low');
+  assert.equal(shortModelLabel(null, 'low', 'gpt-6-astra'), 'gpt-6-astra');
+  assert.equal(shortModelLabel(null, 'medium', 'grok-4.6[effort=medium,fast=false]'), 'grok-4.6');
   assert.equal(shortModelLabel('grok-4.7', null, 'ignored-snapshot'), 'grok-4.7');
 
   assert.doesNotMatch(boardSource, /replace\(\/\^deepseek-\//);
   assert.doesNotMatch(boardSource, /return 'default'/);
   // The snapshot replaces the old "· inherit" suffix; the nuance is in the tooltip.
   assert.doesNotMatch(boardSource, /· inherit/);
+  assert.doesNotMatch(boardSource, /推理强度：/);
+  assert.doesNotMatch(boardSource, /· Effort:/);
   const bundle = fs.readFileSync(path.join(ROOT_DIR, 'dsh', 'client.js'), 'utf8');
   assert.match(bundle, /modelTitleInherit/);
   assert.match(bundle, /modelTitleEffective/);
